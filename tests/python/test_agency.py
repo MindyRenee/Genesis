@@ -22,6 +22,7 @@ def _make_loop(
     on_store_memory: Any = None,
     on_neuro_impulse: Any = None,
     on_live_thought: Any = None,
+    executive: Any = None,
 ) -> ActingLoop:
     """Build an ActingLoop over a fresh data dir + project root."""
     data_dir = Path(tmp) / "data"
@@ -42,6 +43,7 @@ def _make_loop(
         on_store_memory=on_store_memory,
         on_neuro_impulse=on_neuro_impulse,
         on_live_thought=on_live_thought,
+        executive=executive,
     )
 
 
@@ -507,3 +509,163 @@ def test_observe_internals_absent() -> None:
         result = ActingResult(intention=Intention("observe", "internals", "wander"))
         loop._execute_observe(result.intention, result)
         assert not result.success
+
+
+def test_draw_once_only_opens_the_studio(tmp_path) -> None:
+    """The draw urge opens the studio; it does not paint anything."""
+    from Outer_World.Python.art.canvas import Canvas
+    from Outer_World.Python.art.studio import register_studio_tools
+
+    loop = _make_loop(str(tmp_path))
+    canvas = Canvas(data_dir=tmp_path / "drawings")
+    register_studio_tools(loop.tools, canvas)
+    result = loop.draw_once()
+    assert result.success
+    assert [step.tool for step in result.steps] == ["studio_open"]
+    assert canvas.sheet is None
+    assert not list((tmp_path / "drawings").glob("drawing_*.webp"))
+
+    # She can still choose the controls herself through her agency.
+    assert loop.studio_command("studio_sheet width=64 height=48")
+    assert loop.studio_command("studio_color r=20 g=80 b=160")
+    assert loop.studio_command('studio_stroke points="4,4; 40,30"')
+    assert loop.studio_command("studio_done description=mine")
+    saved = list((tmp_path / "drawings").glob("drawing_*.webp"))
+    assert saved
+
+
+def test_executive_studio_intention_runs_her_chosen_call(tmp_path) -> None:
+    """Her executive can queue one studio call; the loop executes it exactly."""
+    from Outer_World.Python.art.canvas import Canvas
+    from Outer_World.Python.art.studio import register_studio_tools
+    from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
+
+    executive = ExecutiveFunction()
+    loop = _make_loop(str(tmp_path), executive=executive)
+    canvas = Canvas(data_dir=tmp_path / "drawings")
+    register_studio_tools(loop.tools, canvas)
+
+    calls = [
+        ("studio_sheet", {"width": 64, "height": 48}),
+        ("studio_color", {"r": 20, "g": 80, "b": 160}),
+        ("studio_stroke", {"points": "4,4; 40,30"}),
+        ("studio_done", {"description": "mine"}),
+    ]
+    for tool, kwargs in calls:
+        target = loop.encode_studio_call(tool, **kwargs)
+        objective = f"studio:{target}"
+        executive.form_intention(objective, reason="her choice", priority=0.99, confidence=0.99)
+        result = loop.act_once()
+        assert result is not None
+        assert result.success
+        assert [step.tool for step in result.steps] == [tool]
+        # The objective completed — it does not run again on its own.
+        assert executive._intentions[objective.lower()].status == "completed"
+
+    assert list((tmp_path / "drawings").glob("drawing_*.webp"))
+
+
+def test_studio_command_allows_tool_named_argument(tmp_path) -> None:
+    """studio_tool key=value works even when the key is named tool."""
+    from Outer_World.Python.art.canvas import Canvas
+    from Outer_World.Python.art.studio import register_studio_tools
+
+    loop = _make_loop(str(tmp_path))
+    canvas = Canvas(data_dir=tmp_path / "drawings")
+    register_studio_tools(loop.tools, canvas)
+    assert loop.studio_command("studio_sheet width=64 height=48")
+    taken = loop.studio_command("studio_tool tool=pencil size=4")
+    assert taken and "pencil" in taken
+    assert loop.studio_command('studio_stroke points="1,1; 20,20"')
+    assert loop.studio_command("studio_done")
+    assert "pencil" in canvas.studio_presets()
+
+
+def test_studio_command_only_accepts_studio_tools(tmp_path) -> None:
+    """The agency's studio call path cannot be used for other tools."""
+    loop = _make_loop(str(tmp_path))
+    assert loop.studio_command("read_file path=x") is None
+    assert loop.studio_command("studio_not_a_tool") is None
+    assert loop.studio_command("") is None
+
+
+def test_self_invoke_studio_passes_her_call_to_agency() -> None:
+    """The self-invoked /studio command forwards her arguments unchanged."""
+    from typing import ClassVar
+
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
+
+    class _Stub(VolitionMixin):
+        _SELF_COMMANDS: ClassVar[dict[str, str]] = {"/studio": "studio_call"}
+
+        def __init__(self) -> None:
+            self.args: list[str] = []
+
+        def studio_call(self, args: str = "") -> str | None:
+            self.args.append(args)
+            return "ran"
+
+    stub = _Stub()
+    assert stub.self_invoke("/studio", "studio_sheet width=64 height=48") == "ran"
+    assert stub.args == ["studio_sheet width=64 height=48"]
+    assert "/studio" in stub.self_invokeable_commands()
+
+
+def test_live_studio_command_routes_through_self_invoke() -> None:
+    """The live /studio CLI command issues her call through self_invoke."""
+    import Self_World.Python.genesis_cli as genesis_cli
+
+    class _Stub:
+        is_sleeping = False
+        is_meditating = False
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str]] = []
+
+        def self_invoke(self, command: str, args: str = "") -> str | None:
+            self.calls.append((command, args))
+            return "new sheet 64x48" if args else None
+
+    mind = _Stub()
+    assert genesis_cli._COMMAND_HANDLERS["/studio"] is genesis_cli._cmd_studio
+    assert "new sheet 64x48" in genesis_cli._cmd_studio(mind, "studio_sheet width=64 height=48")
+    assert mind.calls == [("/studio", "studio_sheet width=64 height=48")]
+    assert "No studio call ran" in genesis_cli._cmd_studio(mind, "")
+
+
+def test_draw_once_completes_its_executive_objective(tmp_path) -> None:
+    """The draw urge's executive objective is observed as completed."""
+    from Outer_World.Python.art.canvas import Canvas
+    from Outer_World.Python.art.studio import register_studio_tools
+    from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
+
+    executive = ExecutiveFunction()
+    loop = _make_loop(str(tmp_path), executive=executive)
+    canvas = Canvas(data_dir=tmp_path / "drawings")
+    register_studio_tools(loop.tools, canvas)
+
+    result = loop.draw_once()
+    assert result.success
+    assert result.executive_intention is not None
+    assert result.executive_intention.status == "completed"
+    assert not [i for i in executive.actionable_intentions if i.kind == "draw"]
+
+
+def test_act_once_does_not_paint_when_studio_is_open(tmp_path) -> None:
+    """Opening the studio does not let the acting loop choose marks for her."""
+    from Outer_World.Python.art.canvas import Canvas
+    from Outer_World.Python.art.studio import register_studio_tools
+
+    loop = _make_loop(str(tmp_path), get_agency_topic=lambda: None)
+    canvas = Canvas(data_dir=tmp_path / "drawings")
+    register_studio_tools(loop.tools, canvas)
+    loop.draw_once()
+    assert loop.studio_command("studio_sheet width=64 height=48")
+    assert loop.studio_command('studio_stroke points="5,5; 20,20"')
+    before = bytes(canvas.sheet._paint.get_data())
+
+    result = loop.act_once()
+    if result is not None:
+        assert result.intention.kind not in {"studio", "draw"}
+        assert not any(step.tool.startswith("studio_") for step in result.steps)
+    assert bytes(canvas.sheet._paint.get_data()) == before

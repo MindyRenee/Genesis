@@ -435,6 +435,70 @@ def test_retina_launches_before_the_daemon(tmp_path):
     assert calls[:2] == ["retina", "daemon"]
 
 
+def test_status_after_startup_reads_firing_from_interoception() -> None:
+    """A fresh /status reads firing telemetry through interoception."""
+    from types import SimpleNamespace
+
+    from Self_World.Python.frontal_lobe.status import StatusMixin
+    from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
+
+    class _StartedMind(StatusMixin):
+        def __init__(self) -> None:
+            self.regulator = EmotionalRegulator()
+            self.is_teaching = False
+            self.teaching_topic = ""
+            self.queued_question_count = 0
+
+        def status(self) -> dict:
+            return {
+                "phase": "active",
+                "emotion": "calm",
+                "arousal": 0.5,
+                "valence": 0.0,
+                "plasticity": 0.5,
+                "stm_count": 0,
+                "ltm_count": 0,
+                "interactions": 0,
+                "language": "generative",
+                "firing": self._firing_status(),
+            }
+
+        def brain_waves(self):
+            return None
+
+    mind = _StartedMind()
+    out = genesis_cli._cmd_status(mind, "")
+    assert "Genesis Status" in out
+    assert mind._firing_status() == {"subsystems": [], "modules": []}
+
+    mind.regulator.interoception.update_subsystem_telemetry(
+        SimpleNamespace(
+            subsystems=[
+                SimpleNamespace(
+                    subsystem_name="cognitive",
+                    pid=123,
+                    cpu=0.8,
+                    io=0.1,
+                    cache_miss_rate=0.02,
+                    branch_miss_rate=0.03,
+                )
+            ],
+            modules=[
+                SimpleNamespace(
+                    module_name="reasoning",
+                    status_name="Running",
+                    cpu_share=0.7,
+                    task_id=1,
+                    error_code=0,
+                )
+            ],
+        )
+    )
+    firing = mind._firing_status()
+    assert firing["subsystems"][0]["name"] == "cognitive"
+    assert firing["modules"][0]["name"] == "reasoning"
+
+
 def test_shutdown_reports_failed_final_save(tmp_path):
     from Self_World.Python.mind import Mind
 

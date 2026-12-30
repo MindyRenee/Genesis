@@ -1937,6 +1937,38 @@ def _cmd_draw(mind: Mind, rest: str) -> str:
     )
 
 
+def _cmd_studio(mind: Mind, rest: str) -> str:
+    """Issue one of her own /studio calls in a live sitting.
+
+    Routes through her self-invoked command path, so the exact studio
+    call goes through her agency. Nothing is chosen or painted for her.
+    """
+    if mind.is_sleeping:
+        return (
+            _compose(
+                mind,
+                "asleep, needs to be woken first",
+                fallback="[asleep]",
+                confidence=0.4,
+            )
+            + "\n  Use /wake to wake it first.\n"
+        )
+    if mind.is_meditating:
+        return (
+            _compose(
+                mind,
+                "meditating, try again after",
+                fallback="[meditating]",
+                confidence=0.4,
+            )
+            + "\n"
+        )
+    result = mind.self_invoke("/studio", rest)
+    if not result:
+        return "  No studio call ran. Use: /studio studio_tool key=value ...\n"
+    return f"  {result}\n"
+
+
 def _cmd_meditate(mind: Mind, rest: str) -> str:
     """Put Genesis into meditation for quiet restoration.
 
@@ -2211,6 +2243,7 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/wake": _cmd_wake,
     "/nap": _cmd_nap,
     "/draw": _cmd_draw,
+    "/studio": _cmd_studio,
     "/meditate": _cmd_meditate,
     "/teach": _cmd_teach,
     "/endteach": _cmd_endteach,
@@ -2384,6 +2417,7 @@ def _print_help() -> None:
     logger.info("    /voice        — speak to Genesis (one utterance)")
     logger.info("    /voice-mode   — continuous voice conversation")
     logger.info("    /draw         — sit it at the easel; what it makes is its own")
+    logger.info("    /studio <studio_tool key=value ...> — make one studio call yourself")
     logger.info("    /register-face <name> — teach it your face")
     logger.info("    /faces        — show known faces and who it last saw")
     logger.info("    /mission [text] — set or show its top-level mission")

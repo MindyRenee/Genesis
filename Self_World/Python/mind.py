@@ -49,7 +49,6 @@ from Inner_World.Python.brain_waves import BrainWave, add_brain_wave_drive, add_
 from Inner_World.Python.latent_geometry import SelfLatentSpaceArchitecture
 from Inner_World.Python.memory import MemorySystem
 from Outer_World.Python.art.canvas import Canvas
-from Outer_World.Python.art.painting import Painter
 from Outer_World.Python.discord.board import ChannelBoard
 from Outer_World.Python.discord.feed import DiscordFeed
 from Outer_World.Python.tools.code_learner import CodeLearner
@@ -182,6 +181,7 @@ class Mind(
         "/arcade": "arcade_status",
         "/close-eyes": "close_eyes",
         "/open-eyes": "open_eyes",
+        "/studio": "studio_call",
     }
     # The voluntary lid's held positions — openness [0, 1] over SET_LID.
     # _LID_REST is a shut eye, not a shutter: a few percent of light
@@ -507,7 +507,6 @@ class Mind(
             offline=self._offline,
             get_emotion=self.feel,
             get_agency_topic=self.inner_life.pop_agency_topic,
-            get_waves=self.brain_waves,
             on_event=lambda desc: self.world.it_acted(desc),
             on_store_memory=self._learner_store_memory,
             on_neuro_impulse=self._learner_neuro_impulse,
@@ -803,6 +802,19 @@ class Mind(
         floor)."""
         return self.client.set_lid(self._LID_OPEN)
 
+    def studio_call(self, args: str = "") -> str | None:
+        """Issue one studio tool call she chose, through her agency.
+
+        Used by the self-invoked ``/studio`` command after she has sat
+        down: ``studio_tool key=value ...``. The acting loop checks the
+        tool against its scopes, runs exactly the call she wrote, and
+        records it. No mark, color, or finish is invented for her.
+        """
+        agency = getattr(self, "agency", None)
+        if agency is None:
+            return None
+        return agency.studio_command(args)
+
     @property
     def is_resting(self) -> bool:
         """Whether discretionary (waking-mode) cognition is paused.
@@ -1097,7 +1109,6 @@ class Mind(
         # and path is hers to issue. What she makes is hers: nothing
         # prescribes the subject, colors, tools, or marks.
         self.canvas = Canvas(data_dir=Path(self.data_dir) / "drawings")
-        self.painter = Painter()
         from Outer_World.Python.art.studio import register_studio_tools
         from Outer_World.Python.tools.framework import get_tools
 
@@ -1105,7 +1116,6 @@ class Mind(
             get_tools(),
             self.canvas,
             on_finished=self._on_drawing_finished,
-            mood=self._studio_mood,
         )
 
         # Her eye is not a tool — its organs live in the eye build

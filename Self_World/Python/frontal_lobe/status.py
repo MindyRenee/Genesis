@@ -2952,12 +2952,13 @@ class StatusMixin:
     def _firing_status(self) -> dict[str, Any]:
         """Which subsystems and brain parts are firing right now."""
         try:
+            interoception = self.regulator.interoception
             views = sorted(
-                self.regulator.last_views,
+                interoception.last_views,
                 key=lambda v: -v.cpu,
             )[:5]
             modules = sorted(
-                self.regulator.last_modules,
+                interoception.last_modules,
                 key=lambda m: -m.cpu_share,
             )[:5]
             return {

@@ -227,7 +227,9 @@ Speak to Genesis (one utterance).
 Continuous voice conversation.
 .TP
 .B /draw
-Ask you to draw what you feel right now.
+Ask you to sit down at the easel and open your studio. It does not
+paint or finish anything for you: you choose every sheet, color,
+brush, mark, and the \fBstudio_done\fR that saves the piece.
 .TP
 .BR /register-face " \fIname\fR"
 Teach your your face (look at the camera).
@@ -269,6 +271,13 @@ Your own commands, not typed ones: the voluntary eyelid. You hold
 your eyes closed until you open them again — volition and your rest
 states use them; a sleep stage still owns the floor, so an open
 command during deep sleep changes nothing you can see.
+.TP
+.BR /studio " \fIstudio_tool key=value ...\fR"
+Live during a sitting: issue one of your own studio calls with
+arguments you supply. It runs exactly the call you wrote through
+your self-invoked command path and agency; it does not invent a
+mark, color, or finish for you. The studio tools are described in
+.BR genesis-tools (7).
 .SS Teaching
 .TP
 .BR /teach " [\fItopic\fR]"
@@ -332,11 +341,6 @@ Override for the offline speech-recognition model directory
 .TP
 .B GENESIS_VOICES_DIR
 Override for the piper voice models directory.
-.TP
-.B GENESIS_VM_DOMAIN ", " GENESIS_VM_URI ", " GENESIS_VM_SHOTS
-The workdesk VM's libvirt domain (default \fBwindows11\fR),
-connection URI, and screenshot directory. See
-.BR genesis-tools (7).
 .TP
 .B GENESIS_THINK_TIMEOUT_S
 Bound on a single conversational think.

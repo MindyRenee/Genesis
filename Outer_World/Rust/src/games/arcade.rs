@@ -58,11 +58,12 @@ impl Board {
     }
 }
 
-/// `Arcade.moves` — the moves this board allows: plain actions, and
-/// pointing at things. A game in GAME_OVER can only resume through
-/// RESET, so RESET is the only move offered then. Otherwise please
-/// every numbered action, plus each parsed object's centre as a
-/// click target, skipping the dominant single-color backdrop field.
+/// `Arcade.moves` — the moves this board allows: plain actions, pointing,
+/// and RESET. The official docs say RESET is always available and is not
+/// part of the game's action space. A game in GAME_OVER can only resume
+/// through RESET, so RESET is the only move offered then. Otherwise the
+/// list holds every numbered action, each parsed object's centre as a
+/// click target (ACTION6@x,y with x column, y row), and RESET.
 pub fn moves(board: &Board) -> Vec<String> {
     if board.over() {
         return vec!["RESET".to_string()];
@@ -85,12 +86,10 @@ pub fn moves(board: &Board) -> Vec<String> {
                 continue;
             }
             seen.push(center);
-            options.push(format!("{POINTING_ACTION}@{},{}", center.0, center.1));
+            options.push(format!("{POINTING_ACTION}@{},{}", center.1, center.0));
         }
     }
-    if options.is_empty() {
-        options.push("RESET".to_string());
-    }
+    options.push("RESET".to_string());
     options
 }
 
@@ -274,7 +273,7 @@ mod tests {
     }
 
     #[test]
-    fn moves_exclude_reset_and_point_at_objects() {
+    fn moves_include_reset_and_point_at_objects() {
         let mut b = board(0, "NOT_FINISHED");
         // Put a small object in the grid so ACTION6 has a target.
         b.grid[1][1] = 6;
@@ -282,8 +281,14 @@ mod tests {
         let ms = moves(&b);
         assert!(ms.contains(&"ACTION1".to_string()));
         assert!(ms.contains(&"ACTION2".to_string()));
-        assert!(!ms.iter().any(|m| m == "RESET"));
-        assert!(ms.iter().any(|m| m.starts_with("ACTION6@")));
+        assert!(ms.contains(&"RESET".to_string()));
+        assert!(ms.iter().any(|m| m == "ACTION6@1,1"));
+    }
+
+    #[test]
+    fn moves_offer_only_reset_after_game_over() {
+        let b = board(0, "GAME_OVER");
+        assert_eq!(moves(&b), vec!["RESET".to_string()]);
     }
 
     #[test]

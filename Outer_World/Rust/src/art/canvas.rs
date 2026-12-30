@@ -64,6 +64,19 @@ impl Canvas {
         dst[3] = oa;
     }
 
+    /// Copy the whole raster so an op can be taken back (undo).
+    pub fn snapshot(&self) -> Vec<Pixel> {
+        self.pixels.clone()
+    }
+
+    /// Put a snapshot back on this raster (undo/redo), when the shape
+    /// still matches; a mismatch is ignored rather than resized.
+    pub fn restore(&mut self, snapshot: &[Pixel]) {
+        if snapshot.len() == self.pixels.len() {
+            self.pixels.copy_from_slice(snapshot);
+        }
+    }
+
     /// Paint a solid rectangle (clamped to the canvas).
     pub fn fill_rect(&mut self, x: isize, y: isize, w: usize, h: usize, color: Pixel) {
         for dy in 0..h as isize {
@@ -180,6 +193,16 @@ mod tests {
         for i in 0..10 {
             assert_eq!(c.get(i, i)[3], 1.0, "gap at ({i},{i})");
         }
+    }
+
+    #[test]
+    fn snapshot_and_restore_undo_a_mark() {
+        let mut c = Canvas::new(4, 3);
+        let blank = c.snapshot();
+        c.fill_rect(1, 1, 2, 1, [1.0, 0.0, 0.0, 1.0]);
+        assert!(c.get(1, 1)[3] > 0.0);
+        c.restore(&blank);
+        assert_eq!(c.get(1, 1), [0.0; 4]);
     }
 
     #[test]

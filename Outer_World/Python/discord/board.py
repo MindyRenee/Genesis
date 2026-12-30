@@ -154,23 +154,10 @@ class ChannelBoard:
         if feed is None or now < self._next_board_at:
             return
         self._next_board_at = now + _CHANNEL_BOARD_S
-        # While a sheet is under work the live message carries her
-        # painting instead of the vitals card — one message kept
-        # current, the newest frame only. When the sitting ends the
-        # card reverts to state readout on the next cadence.
-        frame = None
-        canvas = getattr(self._h, "canvas", None)
-        frame_png = getattr(canvas, "frame_png", None)
-        if frame_png is not None:
-            try:
-                frame = frame_png()
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"discord.board.update.frame: {e!r}")
+        # The board is vitals only. Art stays out of Discord — a
+        # painting in progress is not mirrored to the channel.
         try:
-            if frame:
-                feed.update_live(frame, caption="studio — work in progress", author="Genesis")
-            else:
-                feed.update_live_text(self.board_text())
+            feed.update_live_text(self.board_text())
         except Exception as e:  # noqa: BLE001
             logger.debug(f"discord.board.update: {e!r}")
         self._save_guide_id(feed)

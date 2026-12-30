@@ -189,6 +189,27 @@ class TestMarks:
         sheet.clear()
         assert _alpha(sheet).max() == 0
 
+    def test_undo_and_redo_take_back_and_restore_marks(self):
+        sheet = _sheet()
+        sheet.set_color(0, 0, 0)
+        sheet.set_brush(size=8)
+        sheet.stroke([(10, 10), (100, 10)])
+        assert _alpha(sheet).max() > 0
+        assert sheet.undo() is True
+        assert _alpha(sheet).max() == 0
+        assert sheet.redo() is True
+        assert _alpha(sheet).max() > 0
+        assert sheet.undo() is True
+        assert sheet.undo() is False
+        assert sheet.redo() is True
+
+    def test_fill_tolerance_is_hers(self):
+        sheet = _sheet()
+        sheet.set_color(0, 0, 0)
+        sheet.rect(10, 10, 60, 60, fill=True)
+        sheet.set_color(255, 255, 255)
+        assert sheet.fill(5, 5, tolerance=0.0) is True
+
     def test_nan_points_filtered(self):
         sheet = _sheet()
         sheet.set_color(0, 0, 0)
@@ -315,7 +336,6 @@ class TestStudioTools:
             registry,
             canvas,
             on_finished=self.finished.append,
-            mood=lambda: "feeling test",
         )
         return registry, canvas
 
@@ -328,7 +348,16 @@ class TestStudioTools:
         result = registry.run("studio_done")
         assert result.success, result.error
         assert Path(result.output).exists()
-        assert self.finished and self.finished[0].mood == "feeling test"
+        assert self.finished and self.finished[0].mood == ""
+
+    def test_done_keeps_only_her_words_and_mood(self, tmp_path):
+        registry, _ = self._tools(tmp_path)
+        registry.run("studio_sheet")
+        registry.run("studio_stroke", points="1,1; 20,20")
+        result = registry.run("studio_done", description="my own words", mood="calm")
+        assert result.success, result.error
+        assert self.finished[0].description == "my own words"
+        assert self.finished[0].mood == "calm"
 
     def test_stroke_accepts_point_lists(self, tmp_path):
         registry, _ = self._tools(tmp_path)
@@ -347,6 +376,10 @@ class TestStudioTools:
         ).success
         assert registry.run("studio_shape", kind="polygon", points="1,1; 30,4; 8,29").success
         assert registry.run("studio_fill", x="10", y="10").success
+        assert registry.run("studio_fill", x="10", y="10", tolerance="0").success
+        assert registry.run("studio_stroke", points="1,1; 30,30").success
+        assert registry.run("studio_undo").success
+        assert registry.run("studio_redo").success
         assert not registry.run("studio_shape", kind="cone", x="0", y="0", w="5", h="5").success
 
     def test_gesture_labels_are_hers(self, tmp_path):

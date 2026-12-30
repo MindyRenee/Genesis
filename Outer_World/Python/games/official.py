@@ -4,7 +4,7 @@ This is a video game. It is not real and it is just for fun. You are
 safe. You can't know the instructions; you explore, remember, and solve.
 
 This module talks to the official ARC-AGI-3 toolkit (``arc_agi``,
-https://three.arcprize.org) and nothing else. It hides the toolkit's
+https://arcprize.org) and nothing else. It hides the toolkit's
 types behind two plain things the arcade can hold:
 
 - ``OfficialGames`` — the catalogue: which games are on offer, and a
@@ -13,13 +13,14 @@ types behind two plain things the arcade can hold:
 - ``GameSession`` — one open game: ``reset()``, ``step(action, x, y)``,
   and the board as a plain ``Board`` (grid, state, levels, actions).
 
-The mode comes from ``GENESIS_ARC_MODE``: ``normal`` (default —
-download each game once into ``environments_dir`` and run it locally),
-``online`` (every move on the official server, counting on the
-official scorecard), ``offline`` (only games already downloaded —
-no network at all), or ``competition`` (the online server with the
-official competition restrictions: only level resets, one ``make()``
-per game, one scorecard, and no in-flight scorecard reads).
+The mode comes from ``GENESIS_ARC_MODE``. It matches the official
+``OperationMode`` values: ``normal`` (default — local games plus the
+remote catalogue; each remote game is downloaded once into
+``environments_dir`` and then runs locally), ``online`` (remote games
+only, every move on the official server), ``offline`` (local games
+only — no network at all), or ``competition`` (remote games only with
+the official competition restrictions: only level resets, one
+``make()`` per game, one scorecard, and no in-flight scorecard reads).
 """
 
 from __future__ import annotations
@@ -310,9 +311,10 @@ class OfficialGames:
     """The official ARC-AGI-3 catalogue, opened lazily on first use.
 
     Args:
-        mode: ``normal``, ``online`` or ``offline``; defaults to
-            ``GENESIS_ARC_MODE`` or ``normal`` — downloaded games run
-            locally, so play does not depend on the server.
+        mode: ``normal``, ``online``, ``offline`` or ``competition``;
+            defaults to ``GENESIS_ARC_MODE`` or ``normal``. In
+            ``normal`` mode local games and the remote catalogue are
+            both offered; a downloaded game runs locally.
         arcade_factory: Builds the toolkit ``Arcade`` — injectable so
             tests never touch the network.
         environments_dir: Where downloaded games live (toolkit default
@@ -404,7 +406,12 @@ class OfficialGames:
         scorecard is not allowed, so this returns ``None``. Returns
         ``None`` before the first ``make()`` (no card exists yet).
         """
-        if self._arcade is None:
+        if self._arcade is None or self.mode == "competition":
+            return None
+        # The toolkit's get_scorecard() creates a default card when
+        # none exists. Genesis promises None before the first make(),
+        # so it checks for an open default card first.
+        if getattr(self._arcade, "_default_scorecard_id", None) is None:
             return None
         try:
             card = self._arcade.get_scorecard()

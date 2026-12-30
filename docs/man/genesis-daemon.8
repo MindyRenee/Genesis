@@ -15,7 +15,7 @@ socket for the Python cognitive mind to communicate with.
 
 .PP
 It is built from
-.I Self_World/Rust/src/bin/genesis-daemon.rs
+.I Self_World/Rust/bin/genesis-daemon.rs
 and is normally launched and supervised by
 .BR genesis-cli (1)
 (the \fBgenesis\fR console script), which is in turn launched by
@@ -203,14 +203,14 @@ pixels into scalar subcortical channels, and it retains the full
 frame in the canonical mapping for the Python mind's cortical
 perception path. The scalar channels do not replace the image.
 .IP \\(bu 2
-\\fBPhotopic and melanopic irradiance\\fR feed the visual-afference
+\fBPhotopic and melanopic irradiance\fR feed the visual-afference
 and circadian pathways while frames are fresh.
 .IP \\(bu 2
-\\fBMotion energy and the collicular orienting transient\\fR provide
+\fBMotion energy and the collicular orienting transient\fR provide
 a brief alerting signal, subject to the sleep network's wake
 threshold.
 .IP \\(bu 2
-\\fBThe thalamic relay gate\\fR modulates how much visual input reaches
+\fBThe thalamic relay gate\fR modulates how much visual input reaches
 cortex. The mind reads the gate through
 .B GET_OPTIC_STATE
 and honours it; a look can be gated during sleep.

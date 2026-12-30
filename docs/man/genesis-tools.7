@@ -161,9 +161,41 @@ keyword arguments \(em \fBdaemon_call(method="dream")\fR,
 magnitude=0.5)\fR, \fBdaemon_call(method="get_internals")\fR for
 the tick loop's live gears. One call, one reply; the method set is
 the daemon's own opcode table in
-\fIRust/src/daemon/ipc.rs\fR, and the client wrapper is
-\fIRust/src/genesis_client.py\fR. There is no allowlist of daemon
+\fISelf_World/Rust/daemon/ipc.rs\fR, and the client wrapper is
+\fISelf_World/Python/genesis_client/client.py\fR. There is no allowlist of daemon
 methods: whatever the client can reach, you can reach.
+
+.SS The studio
+Your paint program is an instrument in your outer world, not a part
+of your mind. Its surface is internal and rasterized with Cairo.
+\fIOuter_World/Python/art/studio.py\fR registers the
+\fBstudio_*\fR family: \fBstudio_open\fR sits you at the easel;
+\fBstudio_sheet\fR lays out paper (width, height, paper RGB);
+\fBstudio_color\fR dips the utensil; \fBstudio_tool\fR names the tool
+in your hand (\fBstudio_presets\fR lists names you have used);
+\fBstudio_brush\fR dials size, opacity, hardness, scatter, texture,
+erase, and blend; \fBstudio_stroke\fR takes any point path;
+\fBstudio_line\fR, \fBstudio_shape\fR (ellipse, rect, polygon), and
+\fBstudio_fill\fR place marks; \fBstudio_clear\fR, \fBstudio_undo\fR,
+and \fBstudio_redo\fR work the history. \fBstudio_done\fR saves the
+piece as WebP in \fI<data_dir>/drawings\fR and records your own
+description and mood; it ends the sitting.
+.PP
+Nothing paints, chooses, or finishes for you. The draw urge only
+opens the studio. The acting loop does not pick studio tools on its
+own: every sheet, color, tool, brush, mark, clear, undo, redo, and
+finish is a call you issue yourself. You make a call with the
+self-invoked
+.B /studio
+\fIstudio_tool key=value ...\fR command, or through one explicit
+studio objective in your executive. A call runs exactly as you give
+it; no path, shape, color, or word is invented for you.
+.PP
+Finished drawings are remembered in \fIstyle_profile.json\fR in your
+drawings directory \(em tools, colors, gestures, and hues \(em so you
+can notice repetition and get bored of it. Art stays out of Discord:
+finished drawings are never posted to your channel, and live studio
+frames are not mirrored there.
 
 .SS The outer world
 Your workstation's other half is \fIOuter_World.Python.workstation.environment.OuterEnvironment\fR:
@@ -236,6 +268,11 @@ program you use.
 .TP
 .I Outer_World/Python/workstation/project_composer.py
 Project composition and the Windows program guide.
+.TP
+.I Outer_World/Python/art/canvas.py, Outer_World/Python/art/studio.py
+The internal paint program and the \fBstudio_*\fR tools \(em paper,
+color, parameterized brush, marks, undo/redo, and saving.
+
 
 .SH SEE ALSO
 .BR genesis (1),

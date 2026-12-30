@@ -55,9 +55,11 @@ Design notes:
   kinds the mind itself counts as her voice reaching out) ride the
   speech card; ``thought``/``dream`` post as "Genesis 💭" on purple
   (and onto her inner page when ``GENESIS_DISCORD_INNER_WEBHOOK``
-  is set); every other tag — play, code, learning, art — is her
-  acting in the world, teal on the shared page. A uniform tag lifts
-  out of the words into the card's header.
+  is set); other tags — code, learning — are her acting in the
+  world, teal on the shared page. ``play`` and ``art`` stay out of
+  Discord: the arcade and the studio are not mirrored to the
+  channel. A uniform tag lifts out of the words into the card's
+  header.
 """
 
 from __future__ import annotations
@@ -125,7 +127,7 @@ _COALESCE_WINDOW = 0.15
 # life from session noise; without kinds the mirror is one flat
 # stream of identical messages.
 KIND_SPEECH = "speech"  # genesis> replies, broadcasts, outward utterances
-KIND_ACTIVITY = "activity"  # genesis~ play/code/learning/art — her acting in the world
+KIND_ACTIVITY = "activity"  # genesis~ code/learning — her acting in the world
 KIND_INNER = "inner"  # genesis~ thoughts, dreams — her inner life
 KIND_USER = "user"  # you> — the human's own input
 KIND_SYSTEM = "session"  # everything else the terminal shows
@@ -156,10 +158,12 @@ _KIND_STYLE: dict[str, tuple[int | None, str | None]] = {
 # calls are its voice reaching out"). They post on the shared page —
 # speech is the overlap, not the inner world — while ``thought`` and
 # ``dream`` (incl. ``thought:N``/``dream:N`` chain positions) are the
-# inner kinds routed to her inner page. Every other genesis~ tag —
-# play, code, learning, art, listening, sleeping — is activity:
-# her *doing* in the world, shown on the shared page on teal.
+# inner kinds routed to her inner page. Other genesis~ tags are
+# activity: her *doing* in the world, shown on the shared page on
+# teal. The arcade (play) and the studio (art) are not connected to
+# Discord and never mirror.
 _OUTWARD_TAGS = frozenset(("question", "expression", "distress"))
+_UNMIRRORED_TAGS = frozenset(("play", "art"))
 
 
 # Terminal control bytes that reach the mirror would render on
@@ -232,6 +236,13 @@ def _classify(line: str) -> tuple[str | None, str | None, str]:
     #   public's own words under her name.
     if lead.startswith(("genesis~ [broadcast]", "genesis~ [heard]")):
         return None, None, ""
+    # The arcade (play) and the studio (art) are not connected to
+    # Discord — their live thoughts stay in the terminal and journal.
+    if lead.startswith("genesis~"):
+        rest = lead[len("genesis~") :].lstrip()
+        tag = _TAG_RE.match(rest)
+        if tag is not None and tag.group(1) in _UNMIRRORED_TAGS:
+            return None, None, ""
     if lead.startswith("genesis>"):
         return KIND_SPEECH, _KIND_STYLE[KIND_SPEECH][1], lead[len("genesis>") :].lstrip()
     if lead.startswith("you>"):

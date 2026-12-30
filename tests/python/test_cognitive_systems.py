@@ -3746,24 +3746,17 @@ def test_broadcast_gated_off_during_sleep() -> None:
 
 def _draw_holder(**overrides):
     """A broadcast holder extended for the studio-finish path."""
-    from Self_World.Python.basal_ganglia.volition import VolitionMixin
-
     holder, posts, said, _network, _composer, emitted = _broadcast_holder(**overrides)
     acted: list[tuple] = []
     holder.world.it_acted = lambda act, detail="": acted.append((act, detail))
     holder._emit_volition_thought = lambda seeds, kind: None
-    holder._share_drawing_image = lambda result, caption: VolitionMixin._share_drawing_image(
-        holder, result, caption
-    )
     holder._store_drawing_event = lambda result: None
-    holder._compose_drawing_description = lambda result: ""
     return holder, posts, said, emitted, acted
 
 
-def test_draw_posts_art_with_her_caption(tmp_path) -> None:
-    """A finished drawing reaches her channel — the image carrying
-    her composed description as its caption, and the same words
-    echoing locally as a public share."""
+def test_draw_does_not_post_art_to_discord(tmp_path) -> None:
+    """A finished drawing stays out of Discord — it is remembered and
+    described locally, and the image is not posted to her channel."""
     from Outer_World.Python.art.canvas import DrawingResult
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
@@ -3773,22 +3766,20 @@ def test_draw_posts_art_with_her_caption(tmp_path) -> None:
         filepath=str(png),
         width=64,
         height=64,
-        description="",
+        description="a wash of violet",
         timestamp=0.0,
     )
     holder, posts, said, emitted, acted = _draw_holder()
-    holder._compose_drawing_description = lambda r: "a wash of violet"
     VolitionMixin._on_drawing_finished(holder, result)
-    assert posts == [("image", "a wash of violet", "Genesis", "drawing_1.png", 9)]
+    assert posts == []
     assert emitted == [("broadcast", "a wash of violet")]
     assert said == ["a wash of violet"]
     assert acted == [("drew a picture", "a wash of violet")]
 
 
-def test_draw_posts_bare_image_when_speechless(tmp_path) -> None:
-    """A drawing she can't put words to still posts — the art is
-    hers whether or not she can describe it; silence is about her
-    words, not her work."""
+def test_draw_speechless_stays_off_discord(tmp_path) -> None:
+    """A drawing she can't put words to is still remembered, and
+    still nothing is posted to her channel."""
     from Outer_World.Python.art.canvas import DrawingResult
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
@@ -3803,8 +3794,27 @@ def test_draw_posts_bare_image_when_speechless(tmp_path) -> None:
     )
     holder, posts, said, emitted, _acted = _draw_holder()
     VolitionMixin._on_drawing_finished(holder, result)
-    assert posts == [("image", "", "Genesis", "drawing_2.png", 9)]
+    assert posts == []
     assert emitted == [] and said == []
+
+
+def test_draw_keeps_her_own_description(tmp_path) -> None:
+    """When she names her drawing, that description is not replaced."""
+    from Outer_World.Python.art.canvas import DrawingResult
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
+
+    result = DrawingResult(
+        filepath=str(tmp_path / "d.webp"),
+        width=64,
+        height=64,
+        description="what I meant to paint",
+        timestamp=0.0,
+    )
+    holder, _posts, said, emitted, _acted = _draw_holder()
+    VolitionMixin._on_drawing_finished(holder, result)
+    assert result.description == "what I meant to paint"
+    assert emitted == [("broadcast", "what I meant to paint")]
+    assert said == ["what I meant to paint"]
 
 
 def test_draw_without_feed_still_speaks() -> None:
@@ -3817,11 +3827,10 @@ def test_draw_without_feed_still_speaks() -> None:
         filepath="/nonexistent/drawing.png",
         width=64,
         height=64,
-        description="",
+        description="a wash of violet",
         timestamp=0.0,
     )
     holder, posts, said, emitted, _acted = _draw_holder(channel=None)
-    holder._compose_drawing_description = lambda r: "a wash of violet"
     VolitionMixin._on_drawing_finished(holder, result)
     assert posts == []
     assert emitted == [("broadcast", "a wash of violet")]

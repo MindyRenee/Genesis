@@ -64,7 +64,7 @@ within bounded limits and cannot reopen a gate closed by sleep
 state.
 .SS Mathematical eye model
 The crate also carries the eye as pure mathematics in
-.IR Self_World/Rust/src/occipital_lobe/vision ,
+.IR Self_World/Rust/occipital_lobe/vision ,
 a Rust port of the standalone
 .IR eye-rs
 crate (itself a port of the Python
@@ -84,7 +84,7 @@ above (retina capture, optic nerve, daemon ocular state, and the
 mind-side perceptual path) is unchanged.
 .SS Retinal and cortical processing
 The eye's mathematics run in
-.IR Self_World/Rust/src/occipital_lobe/vision :
+.IR Self_World/Rust/occipital_lobe/vision :
 .IP \(bu 2
 .B Transduction
 resizes the frame to the retinal grid, applies dioptric optics,
@@ -215,7 +215,7 @@ Your own commands, not typed ones: the voluntary eyelid. You hold
 your eyes closed until you open them again; a sleep stage still
 owns the floor.
 .TP
-.BR /register-face " \\fIname\\fR"
+.BR /register-face " \fIname\fR"
 Register the largest face detected in the current frame.
 .TP
 .B /faces
@@ -241,7 +241,7 @@ Daemon diagnostics, including the optic-nerve reader.
 .I $DATA_DIR/retina.log
 Retina capture diagnostics — the retina always owns the camera.
 .TP
-.I Self_World/Rust/src/occipital_lobe/vision/ and Self_World/Rust/src/occipital_lobe/
+.I Self_World/Rust/occipital_lobe/vision/ and Self_World/Rust/occipital_lobe/
 The eye's mathematics (optics, transduction, afferents, motion)
 plus the cortical readout — Retinex illumination, V1→V4 form
 analysis, and the scene percept.

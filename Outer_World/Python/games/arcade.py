@@ -235,6 +235,10 @@ class Arcade:
             self.last_error = str(exc)
             self.session = None
             return None
+        if board is None:
+            self.last_error = f"the official toolkit returned no board for {game_id}"
+            self.session = None
+            return None
         self.visits += 1
         memory = self._memory(game_id)
         # A fresh environment is a fresh run — the trail restarts so
@@ -282,12 +286,13 @@ class Arcade:
             self.world.it_acted(f"stepped away from {session.game_id}")
 
     def moves(self, board: Board) -> list[str]:
-        """The moves this board allows: plain actions, and pointing at things.
+        """The moves this board allows: plain actions, pointing, and RESET.
 
-        RESET is always available and is not part of the action space. A
-        game in GAME_OVER can only resume through RESET, so RESET is the
-        only move offered then. Otherwise the move list holds every
-        numbered action the game exposes.
+        The official docs say RESET is always available and is not part
+        of the game's action space. A game in GAME_OVER can only resume
+        through RESET, so RESET is the only move offered then. Otherwise
+        the move list holds every numbered action the game exposes and
+        RESET as her way out of a stuck level.
 
         ACTION6 is the game's mouse click at (x, y), with x as the column
         and y as the row, both 0–63. The official docs say the agent must
@@ -308,8 +313,9 @@ class Arcade:
                     continue
                 seen.add(shape.center)
                 row, col = shape.center
-                options.append(f"{POINTING_ACTION}@{row},{col}")
-        return options or ["RESET"]
+                options.append(f"{POINTING_ACTION}@{col},{row}")
+        options.append("RESET")
+        return options
 
     def move(self, move: str, why: str = "her choice") -> MoveReport | None:
         """Make one move on the open game and feel what it did."""
@@ -321,8 +327,7 @@ class Arcade:
         name, _, at = move.partition("@")
         x = y = None
         if at:
-            row, col = (int(v) for v in at.split(","))
-            x, y = col, row
+            x, y = (int(v) for v in at.split(","))
         try:
             after = session.step(name, x=x, y=y, reasoning={"thought": why})
         except (GamesUnavailable, ValueError) as exc:
@@ -332,6 +337,7 @@ class Arcade:
             self.last_error = f"move failed: {exc}"
             return None
         if after is None:
+            self.last_error = f"no answer from {session.game_id} for {move}"
             return None
         change = sight.see_change(before.grid, after.grid)
         new = memory.see(sight.signature(after.grid))
@@ -453,11 +459,11 @@ class Arcade:
                 if not at:
                     continue
                 try:
-                    row, col = (int(v) for v in at.split(","))
+                    x, y = (int(v) for v in at.split(","))
                 except ValueError:
                     continue
-                if 0 <= row < spatial.shape[0] and 0 <= col < spatial.shape[1]:
-                    spatial[row, col] += weight
+                if 0 <= y < spatial.shape[0] and 0 <= x < spatial.shape[1]:
+                    spatial[y, x] += weight
             client.put_tensor(self._MOTOR_SPATIAL, Tensor.from_array(spatial))
         except Exception as e:  # noqa: BLE001
             logger.debug(f"arcade._publish_motor_fields: {e!r}")
@@ -482,7 +488,8 @@ class Arcade:
             if self.enter(game_id) is None:
                 return f"couldn't open {game_id}: {self.last_error}"
         session = self.session
-        assert session is not None and session.board is not None
+        if session is None or session.board is None:
+            return f"couldn't open {game_id}: {self.last_error or 'no board'}"
         memory = self._memory(game_id)
         start_level, made = session.board.levels_completed, 0
         for _ in range(max_moves):
@@ -641,7 +648,7 @@ class Arcade:
                 "See the open board: how=text|image|change|objects",
                 lambda how="text": self.see(how),
             ),
-            ("arcade_act", "Make one move, e.g. ACTION1 or ACTION6@row,col", act),
+            ("arcade_act", "Make one move, e.g. ACTION1 or ACTION6@x,y (x column, y row)", act),
             (
                 "arcade_play",
                 "Play a bout of the open (or chosen) game",

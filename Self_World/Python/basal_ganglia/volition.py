@@ -6,7 +6,6 @@ import logging
 import math
 import re
 import time
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 from Outer_World.Python.art.canvas import DrawingResult
@@ -104,7 +103,8 @@ class VolitionMixin:
         Args:
             command: The slash command name (e.g. "/introspect").
             args: Optional argument string (e.g. a mission description
-                for /mission, or a path for /explore).
+                for /mission, a path for /explore, or a
+                ``studio_tool key=value ...`` call for /studio).
 
         Returns:
             The result string from the underlying method, or None if
@@ -130,6 +130,10 @@ class VolitionMixin:
                 return self.get_mission()
             if command == "/explore":
                 return self.explore_files(args.strip() or None)
+            if command == "/studio":
+                # One studio tool call she chose herself, run through
+                # her acting loop. Exact call — nothing paints for her.
+                return self.studio_call(args)
             # Default: call the mapped method with no args
             method = getattr(self, method_name, None)
             if method is None:
@@ -593,55 +597,6 @@ class VolitionMixin:
                     return
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._emit_volition_thought: {e!r}")
-
-    def _compose_drawing_description(self, result) -> str:
-        """Compose a description of a drawing from its own understanding.
-
-        Tries to compose from the implements she reached for (the
-        labels she gave her brushes — "pencil", "spray", whatever she
-        called them) and the colors she used, since those are what
-        her choices were made of. Falls back to generic art concepts
-        ("drawing", "art", "color", "expression") if those names
-        aren't in its network.
-
-        The file path is metadata, not something it says — it
-        describes its art from its own understanding, not from a
-        template that announces a file path.
-        """
-        try:
-            emotion = self.feel()
-            # Try the names she gave her own tools first — those are
-            # what she drew with.
-            for seed in result.tools_used:
-                concept_name = seed.replace("_", " ")
-                concept = self.brain.frontal.network.get_concept(concept_name)
-                if concept is None or concept.confidence < 0.3:
-                    continue
-                thought = self.brain.frontal.composer.compose_about(
-                    concept_name, emotion, focused=True
-                )
-                if thought and thought.content and thought.confidence > 0.3:
-                    thought.metadata["drawing_path"] = result.filepath
-                    thought.metadata["tools_used"] = result.tools_used
-                    return self.language.render(thought, emotion)
-            # Fall back to generic art concepts
-            for seed in ("drawing", "art", "color", "expression"):
-                concept = self.brain.frontal.network.get_concept(seed)
-                if concept is None or concept.confidence < 0.3:
-                    continue
-                thought = self.brain.frontal.composer.compose_about(seed, emotion, focused=True)
-                if thought and thought.content and thought.confidence > 0.3:
-                    thought.metadata["drawing_path"] = result.filepath
-                    thought.metadata["tools_used"] = result.tools_used
-                    return self.language.render(thought, emotion)
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._compose_drawing_description: {e!r}")
-        # If it can't articulate it from its own understanding, it
-        # stays silent rather than reciting a file-path template. The
-        # drawing event is already stored in STM with its description;
-        # it doesn't need to announce a path it can't express
-        # meaningfully.
-        return ""
 
     def _perform_learn(self) -> None:
         """Run one bounded learner step for the selected learn urge.
@@ -1336,11 +1291,12 @@ class VolitionMixin:
         This is the public entry point for drawing — used by both the
         volition system (via :meth:`_perform_draw`) and the ``/draw``
         CLI command. Sitting down opens the surface; the sitting
-        itself is then worked through the ``studio_*`` tools by the
-        acting loop while the impulse is live — no scripted sitting:
-        the sheet, colors, and marks are sampled from felt state,
-        not a menu. A finished piece leaves through ``studio_done``
-        and lands in :meth:`_on_drawing_finished`.
+        itself is then worked through the ``studio_*`` tools by her own
+        explicit calls. There is no scripted painter and no automatic
+        chooser: sheet, paper, colors, tools, and every mark are her
+        choices through the studio tools. A finished piece leaves
+        through ``studio_done`` and lands in
+        :meth:`_on_drawing_finished`.
 
         Brain-wave-gated: delta-dominant (deep rest) skips drawing —
         creative expression needs at least theta-level arousal. Theta
@@ -1367,81 +1323,44 @@ class VolitionMixin:
             # The paper is her call — she lays out a sheet
             # (studio_sheet) whenever she wants one.
             if canvas.open_studio():
-                # The sitting is the impulse made visible: the acting
-                # loop issues the studio ops while it is live — every
-                # sheet, color, and mark sampled from felt state.
+                # The sitting only opens the studio. Every sheet,
+                # color, tool, mark, and finish call is her choice
+                # through the studio tools; nothing paints for her.
                 agency = getattr(self, "agency", None)
                 if agency is not None:
                     try:
-                        agency.draw_once()
-                        return "sitting at the easel"
+                        outcome = agency.draw_once()
+                        return (
+                            "sitting at the easel" if getattr(outcome, "success", False) else None
+                        )
                     except Exception as e:  # noqa: BLE001
                         logger.debug(f"mind.volition.draw: {e!r}")
-                # No acting loop to drive the sitting — her hand
-                # paints freehand instead: exploratory mark-making,
-                # novelty-weighted, finished through the same
-                # _on_drawing_finished path as a tool-driven piece.
-                painter = getattr(self, "painter", None)
-                if painter is not None:
-                    try:
-                        result = painter.paint(canvas, emotion=self.feel())
-                    except Exception as e:  # noqa: BLE001
-                        logger.debug(f"mind.volition.draw: painter: {e!r}")
-                        result = None
-                    if result is not None:
-                        try:
-                            self._on_drawing_finished(result)
-                        except Exception as e:  # noqa: BLE001
-                            logger.debug(f"mind.volition.draw: finish: {e!r}")
-                        return "sat at the easel and painted"
+                # No acting loop — the studio stays open for her;
+                # nothing paints on her behalf.
                 return "sitting at the easel"
             return "no painting surface — the sketchbook can't open"
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition.draw: {e!r}")
             return None
 
-    def _studio_mood(self) -> str:
-        """Her felt state right now, phrased for an art-history tag."""
-        try:
-            emotion = self.feel()
-            if emotion is not None:
-                return f"feeling {emotion.label}"
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._studio_mood: {e!r}")
-        return ""
-
     def _on_drawing_finished(self, result: DrawingResult) -> None:
-        """A finished piece left the studio — remember it and share it.
+        """A finished piece left the studio — remember it.
 
         Fired by the ``studio_done`` tool whenever she closes a sheet,
         however the sitting happened — the volition path and her own
-        tool use arrive at the same place. Composes her words for it
-        first (silence is allowed — the work is hers whether or not
-        she can articulate it), then stores the drawing as a memory
-        event carrying that description, posts the image to her
-        channel, and records the act on her world.
+        tool use arrive at the same place. Her description is kept
+        exactly, including silence: nothing is composed or spoken for
+        her. It stores the drawing as a memory event and records the
+        act on her world. Art stays out of Discord: nothing is posted
+        to her channel.
         """
-        # Compose first: the memory event stores result.description,
-        # so it must run after the composed words land on the result —
-        # otherwise the STM record keeps whatever (possibly empty)
-        # description the studio_done call carried.
-        desc = ""
-        try:
-            desc = self._compose_drawing_description(result) or ""
-            if desc:
-                result.description = desc
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
+        desc = str(result.description or "").strip()
         try:
             self._store_drawing_event(result)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
         try:
             self.world.it_acted("drew a picture", detail=desc[:200])
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
-        try:
-            self._share_drawing_image(result, desc)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._on_drawing_finished: {e!r}")
         if desc:
@@ -1484,8 +1403,8 @@ class VolitionMixin:
         thought, then sits her at the easel. What she makes there is
         entirely hers: nothing prescribes the subject, the colors,
         the tools, or the marks — she issues them through the studio
-        tools as the impulse moves her. When she closes the sheet,
-        :meth:`_on_drawing_finished` remembers the piece and shares it.
+        tools herself. When she closes the sheet,
+        :meth:`_on_drawing_finished` remembers the piece.
         """
         if self.is_resting or self._is_teaching:
             return
@@ -1513,30 +1432,6 @@ class VolitionMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_draw: {e!r}")
         self._emit_live_thought("art", reason)
-
-    def _share_drawing_image(self, result: DrawingResult, caption: str) -> None:
-        """Post the drawing PNG to her public channel.
-
-        The image can't ride the session mirror — the mirror carries
-        terminal text only — so the artifact itself posts explicitly.
-        Her composed description goes as the post caption: one
-        message, image plus her words. No feed means no channel —
-        her work is still saved, remembered, and shown locally.
-        """
-        channel = getattr(getattr(self, "world", None), "channel", None)
-        feed = channel.feed if channel is not None else None
-        if feed is None or not result.filepath:
-            return
-        try:
-            path = Path(result.filepath)
-            feed.post_image(
-                path.read_bytes(),
-                caption=caption[:1900],
-                author="Genesis",
-                filename=path.name,
-            )
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._share_drawing_image: {e!r}")
 
     def _store_creation_memory(self, result, topic: str) -> None:
         """Store the creation as a long-term memory.

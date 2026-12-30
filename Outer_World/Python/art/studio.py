@@ -89,7 +89,6 @@ def register_studio_tools(
     registry: ToolRegistry,
     canvas: Canvas,
     on_finished: Callable[[DrawingResult], None] | None = None,
-    mood: Callable[[], str] | None = None,
 ) -> None:
     """Register the paint program's controls in her tool registry.
 
@@ -97,12 +96,8 @@ def register_studio_tools(
         registry: The shared tool registry.
         canvas: Her paint program — the surface every op lands on.
         on_finished: Called with the DrawingResult when she closes a
-            sheet with ``studio_done`` — where memory and sharing hang.
-        mood: Called for a default mood tag when ``studio_done`` does
-            not name one — how she feels at finishing time.
+            sheet with ``studio_done`` — where memory hangs.
     """
-
-    mood_fn = mood
 
     def wrap(fn: Callable[..., str]) -> Callable[..., ToolResult]:
         def run(**kwargs: Any) -> ToolResult:
@@ -200,13 +195,27 @@ def register_studio_tools(
             raise ValueError("kind must be ellipse, rect, or polygon")
         return f"{k} down"
 
-    def fill(x: Any = 0, y: Any = 0) -> str:
-        canvas.fill(_num(x, 0.0) or 0.0, _num(y, 0.0) or 0.0)
+    def fill(x: Any = 0, y: Any = 0, tolerance: Any = 24.0) -> str:
+        canvas.fill(
+            _num(x, 0.0) or 0.0,
+            _num(y, 0.0) or 0.0,
+            tolerance=_num(tolerance, 24.0) or 0.0,
+        )
         return "fill at the seed"
 
     def clear() -> str:
         canvas.clear()
         return "sheet wiped to paper"
+
+    def undo() -> str:
+        if not canvas.undo():
+            raise RuntimeError("nothing to undo")
+        return "last mark undone"
+
+    def redo() -> str:
+        if not canvas.redo():
+            raise RuntimeError("nothing to redo")
+        return "last undo redone"
 
     def presets(query: Any = "") -> str:
         names = canvas.studio_presets(query=str(query))
@@ -217,7 +226,7 @@ def register_studio_tools(
     def done(description: Any = "", mood: Any = "") -> str:
         if canvas.sheet is None:
             raise RuntimeError("no sheet to finish")
-        m = str(mood).strip() or (mood_fn() if mood_fn else "")
+        m = str(mood).strip()
         result = canvas.finish(description=str(description).strip(), mood=m)
         if result is None:
             raise RuntimeError("nothing to finish — no sheet produced an image")
@@ -270,12 +279,19 @@ def register_studio_tools(
             "kind=polygon with points; fill=true paints it solid.",
             shape,
         ),
-        ("studio_fill", "Flood-fill the region under x, y.", fill),
+        (
+            "studio_fill",
+            "Flood-fill the region under x, y; tolerance is optional "
+            "(default 24, any value is yours).",
+            fill,
+        ),
         (
             "studio_clear",
-            "Wipe the sheet back to bare paper — irreversible; everything painted so far is gone.",
+            "Wipe the sheet back to bare paper; undo can take this back.",
             clear,
         ),
+        ("studio_undo", "Take back the last mark on the sheet.", undo),
+        ("studio_redo", "Put back the last mark taken back.", redo),
         (
             "studio_presets",
             "List the tool names you have reached for — your own "
@@ -284,9 +300,9 @@ def register_studio_tools(
         ),
         (
             "studio_done",
-            "Finish the sheet — save it, remember it, share it. "
-            "description and mood optional. Ends the session: "
-            "the sheet cannot be worked on again after this.",
+            "Finish the sheet — save it and remember it. description "
+            "and mood are optional and only yours to give. Ends the "
+            "session: the sheet cannot be worked on again after this.",
             done,
         ),
     )

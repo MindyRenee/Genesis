@@ -41,10 +41,15 @@ pip install arc-agi
 .fi
 .PP
 The official API is hosted at
-.UR https://three.arcprize.org
+.UR https://arcprize.org
 .UE .
 The toolkit source and API documentation are maintained at
 .UR https://github.com/arcprize/ARC-AGI
+.UE , with the docs at
+.UR https://docs.arcprize.org
+.UE .
+An API key can be registered at
+.UR https://arcprize.org/platform
 .UE .
 .SH OPERATION MODES
 The
@@ -57,20 +62,25 @@ when it is not set; the official toolkit itself defaults to
 when used directly without a mode.
 .TP
 .B normal
-The toolkit's normal mode: downloaded games run locally, so play
-does not depend on the server.
+The toolkit's normal mode: local games plus the remote catalogue.
+Genesis downloads each game once into
+.I <data>/arcade/environment_files
+and then runs it locally, so play does not depend on the server.
 .TP
 .B online
-Remote environments through the official API.
+Remote environments only, through the official API.
 .TP
 .B offline
-Local environments only. Only games available in the local
-environment cache can be opened.
+Local environments only — no network at all. Only games already in
+.I <data>/arcade/environment_files
+can be opened.
 .TP
 .B competition
-The toolkit's competition mode applies its competition-specific
-remote-play and scorecard restrictions. Confirm the official rules
-before treating a run as a competition submission.
+Remote environments only with the official competition restrictions:
+only level resets, one
+.B make()
+per game, one scorecard, and no in-flight scorecard reads. Confirm the
+official rules before treating a run as a competition submission.
 .PP
 Set
 .B ARC_API_KEY
@@ -89,9 +99,9 @@ and
 .B ACTION6
 is coordinate-based; Genesis selects a detected shape and passes its
 coordinates to the toolkit as
-.IR ACTION6@row,col .
-Coordinates are 0 to 63 on each axis, with x as the column and y as
-the row. RESET is always available and is not part of the action
+.IR ACTION6@x,y ,
+with x as the column and y as the row, each 0 to 63 and (0,0) at the
+top-left. RESET is always available and is not part of the action
 space; after GAME_OVER, play resumes only through RESET. The official
 docs say an agent must discover which clicks matter by interacting.
 Genesis's own heuristic offers each parsed object's centre as a

@@ -38,7 +38,7 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import Any
 
 import numpy as np
 from PIL import Image
@@ -58,9 +58,6 @@ except ImportError:  # pragma: no cover - platform without OpenCV
     # Only floodFill is used; the NumPy fallback in _flood_mask_np
     # keeps bucket fill working when OpenCV is not installed.
     cv2 = None
-
-if TYPE_CHECKING:
-    from Self_World.Python.limbic_system.emotion import EmotionalState
 
 # The public name stays ``cairo``; typed Any because the module is
 # optional and every use is gated on _CAIRO_AVAILABLE.
@@ -170,6 +167,12 @@ class PaintSheet:
         self._color: tuple[float, float, float, float] = (0, 0, 0, 1.0)
         self._brush = Brush()
         self._tool = "pencil"
+        # Undo/redo is kept on the paint layer only; the paper never
+        # changes except when a new sheet is laid out. 64 states is a
+        # memory safety bound, not an artistic limit.
+        self._undo: list[bytes] = []
+        self._redo: list[bytes] = []
+        self._history_limit = 64
 
     # ── Program controls ──────────────────────────────────────────
 
@@ -223,6 +226,42 @@ class PaintSheet:
         self._tool = tool
         if size is not None:
             self._brush.size = float(size)
+
+    # ── History ────────────────────────────────────────────────────
+
+    def _snapshot(self) -> bytes:
+        """Copy the current paint layer so an op can be taken back."""
+        return bytes(self._paint.get_data())
+
+    def _push_undo(self) -> None:
+        """Save the state before a mutating op."""
+        self._undo.append(self._snapshot())
+        if len(self._undo) > self._history_limit:
+            del self._undo[: len(self._undo) - self._history_limit]
+        self._redo.clear()
+
+    def _restore(self, snapshot: bytes) -> None:
+        """Put a paint-layer snapshot back on the surface."""
+        buf = np.frombuffer(self._paint.get_data(), dtype=np.uint8)
+        if buf.size == len(snapshot):
+            buf[:] = np.frombuffer(snapshot, dtype=np.uint8)
+            self._paint.mark_dirty()
+
+    def undo(self) -> bool:
+        """Take back the last mark, if any."""
+        if not self._undo:
+            return False
+        self._redo.append(self._snapshot())
+        self._restore(self._undo.pop())
+        return True
+
+    def redo(self) -> bool:
+        """Put back the last mark taken back."""
+        if not self._redo:
+            return False
+        self._undo.append(self._snapshot())
+        self._restore(self._redo.pop())
+        return True
 
     # ── Marks ─────────────────────────────────────────────────────
 
@@ -312,6 +351,7 @@ class PaintSheet:
         """Draw one stroke through ``points`` with the current brush."""
         if not points:
             return
+        self._push_undo()
         b = self._brush
         if b.erase:
             self._stroke_line(
@@ -351,6 +391,7 @@ class PaintSheet:
 
     def ellipse(self, x: float, y: float, w: float, h: float, fill: bool = False) -> None:
         """An ellipse (or circle) inscribed in the given rect."""
+        self._push_undo()
         cx, cy = x + w / 2, y + h / 2
         rx, ry = abs(w) / 2, abs(h) / 2
         if fill:
@@ -373,6 +414,7 @@ class PaintSheet:
 
     def rect(self, x: float, y: float, w: float, h: float, fill: bool = False) -> None:
         """A rectangle, outlined or filled."""
+        self._push_undo()
         self._shape_style(fill)
         if fill:
             self._ctx.rectangle(x, y, w, h)
@@ -386,6 +428,7 @@ class PaintSheet:
         """A closed polygon through ``points``, outlined or filled."""
         if len(points) < 3:
             return
+        self._push_undo()
         self._shape_style(fill)
         self._ctx.new_path()
         self._ctx.move_to(*points[0])
@@ -401,7 +444,8 @@ class PaintSheet:
         """Flood-fill the region under (x, y) with the current color.
 
         The fill sees the composite — paper plus paint — and repaints
-        the contiguous region on the paint layer.
+        the contiguous region on the paint layer. ``tolerance`` is
+        the per-channel color distance she allows; any value is hers.
         """
         x, y = float(x), float(y)
         if not (math.isfinite(x) and math.isfinite(y)):
@@ -423,6 +467,7 @@ class PaintSheet:
             region = _flood_mask_np(comp, seed, tolerance)
         if not region.any():
             return False
+        self._push_undo()
         paint = self._paint_array()
         r, g, b, a = self._color
         # ARGB32 is premultiplied — encode the raw color for an 8-bit surface.
@@ -434,6 +479,7 @@ class PaintSheet:
 
     def clear(self) -> None:
         """Wipe the paint layer — back to bare paper."""
+        self._push_undo()
         self._ctx.save()
         self._ctx.set_operator(cairo.OPERATOR_CLEAR)
         self._ctx.paint()
@@ -714,30 +760,40 @@ class Canvas:
         if self._sheet is not None:
             self._sheet.polygon(points, fill)
 
-    def fill(self, x: float, y: float) -> None:
-        self._op_log.append({"op": "fill", "at": (x, y)})
+    def fill(self, x: float, y: float, tolerance: float = 24.0) -> None:
+        self._op_log.append({"op": "fill", "at": (x, y), "tolerance": tolerance})
         if self._sheet is not None:
-            self._sheet.fill(x, y)
+            self._sheet.fill(x, y, tolerance)
 
     def clear(self) -> None:
         self._op_log.append({"op": "clear"})
         if self._sheet is not None:
             self._sheet.clear()
 
+    def undo(self) -> bool:
+        """Take back the last mark on the active sheet."""
+        if self._sheet is None or not self._sheet.undo():
+            return False
+        self._op_log.append({"op": "undo"})
+        return True
+
+    def redo(self) -> bool:
+        """Put back the last mark taken back."""
+        if self._sheet is None or not self._sheet.redo():
+            return False
+        self._op_log.append({"op": "redo"})
+        return True
+
     def finish(
         self,
         description: str = "",
         mood: str = "",
-        emotion: EmotionalState | None = None,
     ) -> DrawingResult | None:
         """Finish the sheet — save it and remember it.
 
         Returns the DrawingResult, or None when there is nowhere to
         save or no backend produced an image.
         """
-        if emotion is not None:
-            mood = f"feeling {emotion.label}"
-
         tools = sorted({entry["tool"] for entry in self._op_log if entry["op"] == "tool"})
         colors = sorted({entry["rgb"] for entry in self._op_log if entry["op"] == "color"})
         # Gestures are what she actually did: tagged labels plus the
@@ -799,23 +855,6 @@ class Canvas:
         self._record_drawing(result, gestures, hues)
         self._sheet = None
         return result
-
-    def frame_png(self) -> bytes | None:
-        """The sheet under work as PNG bytes — the live frame her
-        channel can keep current while a sitting is in progress.
-        ``None`` when no sheet is laid out."""
-        sheet = self._sheet
-        if sheet is None:
-            return None
-        try:
-            import io
-
-            buf = io.BytesIO()
-            sheet.to_image().save(buf, format="PNG")
-            return buf.getvalue()
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"canvas.frame_png: {e!r}")
-            return None
 
     # Internal hooks for the session driver — it records intent into
     # the op log so history remembers the gesture/hue she chose.

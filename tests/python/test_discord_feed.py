@@ -99,24 +99,27 @@ def test_post_line_classifies_prefixes(monkeypatch):
 
 def test_genesis_tilde_split_by_tag(monkeypatch):
     """genesis~ is not one stream: outward utterances ride her speech
-    card, activity rides teal, thoughts go purple, and untagged
-    chrome is session noise."""
+    card, activity rides teal, thoughts go purple, untagged chrome is
+    session noise, and play/art never mirror to Discord."""
     posts: list[dict] = []
     feed = _make_feed(posts, monkeypatch)
     try:
         feed.post_line("  genesis~ [question] what is that sound?")
+        feed.post_line("  genesis~ [code] reading the code")
         feed.post_line("  genesis~ [play] shuffling the board")
+        feed.post_line("  genesis~ [art] a wash of violet")
         feed.post_line("  genesis~ [thought] the room is quiet")
         feed.post_line("  genesis~ (thinking...)")
         assert _wait_for(lambda: len(posts) >= 4)
     finally:
         feed.close()
     style = discord.feed._KIND_STYLE
+    assert len(posts) == 4
     assert posts[0]["username"] == "Genesis"
     assert posts[0]["embeds"][0]["color"] == style[discord.feed.KIND_SPEECH][0]
     assert posts[0]["embeds"][0]["author"] == {"name": "question"}
     assert posts[1]["embeds"][0]["color"] == style[discord.feed.KIND_ACTIVITY][0]
-    assert posts[1]["embeds"][0]["author"] == {"name": "play"}
+    assert posts[1]["embeds"][0]["author"] == {"name": "code"}
     assert posts[2]["username"] == "Genesis 💭"
     assert posts[2]["embeds"][0]["author"] == {"name": "thought"}
     assert posts[3]["username"] == "session"
