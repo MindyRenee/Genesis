@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["ALPHA","GAMMA","NOVELTY","REWARD_GAME_OVER","REWARD_LEVEL","REWARD_NEW_BOARD","REWARD_NOTHING","REWARD_WIN","STATE_LIMIT","TRAIL_LIMIT"],"fn":["value_key"],"struct":["GameMemory"]};

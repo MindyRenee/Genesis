@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Self_World.Python.chemistry</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.Python.html" class="white">Python</a>.chemistry</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/chemistry.py">/home/mindy/Genesis/Self_World/Python/chemistry.py</a></td></tr></table>
+    <p><span class="code">Chemistry&nbsp;—&nbsp;the&nbsp;atlas&nbsp;of&nbsp;her&nbsp;neurochemical&nbsp;specs.<br>
+&nbsp;<br>
+Every&nbsp;neurochemical&nbsp;is&nbsp;a&nbsp;frozen&nbsp;spec&nbsp;dataclass&nbsp;homed&nbsp;in&nbsp;the&nbsp;region<br>
+that&nbsp;owns&nbsp;its&nbsp;biology&nbsp;(``hypothalamus/cortisol.py``,<br>
+``limbic_system/endorphin.py``,&nbsp;…).&nbsp;Each&nbsp;spec&nbsp;declares&nbsp;the&nbsp;chemical's<br>
+index&nbsp;in&nbsp;the&nbsp;shared&nbsp;state&nbsp;vector,&nbsp;its&nbsp;role,&nbsp;the&nbsp;structures&nbsp;it&nbsp;acts<br>
+on,&nbsp;the&nbsp;receptors&nbsp;it&nbsp;binds,&nbsp;and&nbsp;the&nbsp;kinetic&nbsp;constants&nbsp;synchronized<br>
+with&nbsp;``Self_World/Rust/state/neurochemical.rs``&nbsp;and<br>
+``Self_World/Rust/neurochemical/``.<br>
+&nbsp;<br>
+The&nbsp;dynamics&nbsp;live&nbsp;in&nbsp;Rust;&nbsp;these&nbsp;dataclasses&nbsp;are&nbsp;the&nbsp;written<br>
+description&nbsp;—&nbsp;this&nbsp;atlas&nbsp;is&nbsp;where&nbsp;that&nbsp;description&nbsp;is&nbsp;read.&nbsp;It<br>
+aggregates&nbsp;the&nbsp;specs&nbsp;lazily&nbsp;(region&nbsp;packages&nbsp;sit&nbsp;inside&nbsp;import<br>
+cycles,&nbsp;so&nbsp;nothing&nbsp;is&nbsp;imported&nbsp;until&nbsp;asked)&nbsp;and&nbsp;renders&nbsp;any&nbsp;one&nbsp;of<br>
+them&nbsp;as&nbsp;a&nbsp;plain&nbsp;dict&nbsp;for&nbsp;status&nbsp;surfaces&nbsp;and&nbsp;self-inquiry.<br>
+&nbsp;<br>
+What&nbsp;``level``&nbsp;means&nbsp;everywhere&nbsp;in&nbsp;this&nbsp;atlas:&nbsp;every&nbsp;chemical's<br>
+level&nbsp;is&nbsp;**fractional&nbsp;receptor&nbsp;occupancy**&nbsp;—&nbsp;the&nbsp;fraction&nbsp;of&nbsp;the<br>
+effective&nbsp;receptor&nbsp;pool&nbsp;actually&nbsp;transducing&nbsp;signal&nbsp;—&nbsp;computed&nbsp;in<br>
+Rust&nbsp;from&nbsp;a&nbsp;physical&nbsp;concentration&nbsp;by&nbsp;each&nbsp;chemical's&nbsp;Hill<br>
+isotherm&nbsp;``occ&nbsp;=&nbsp;C^h&nbsp;/&nbsp;(EC50^h&nbsp;+&nbsp;C^h)``.&nbsp;It&nbsp;is&nbsp;deliberately&nbsp;NOT&nbsp;a<br>
+normalized&nbsp;0–1&nbsp;concentration&nbsp;fraction:&nbsp;occupancy&nbsp;is&nbsp;bounded&nbsp;by<br>
+pharmacology,&nbsp;and&nbsp;each&nbsp;chemical's&nbsp;achievable&nbsp;band&nbsp;—&nbsp;the<br>
+``LEVEL_MIN``/``LEVEL_MAX``&nbsp;pair&nbsp;in&nbsp;its<br>
+``Self_World/Rust/neurochemical/&lt;name&gt;.rs``&nbsp;module&nbsp;—&nbsp;derives&nbsp;from<br>
+measured&nbsp;concentration&nbsp;extremes,&nbsp;not&nbsp;convention.<br>
+Baseline&nbsp;0.35&nbsp;for&nbsp;dopamine&nbsp;is&nbsp;~35%&nbsp;occupancy&nbsp;—&nbsp;an&nbsp;engaged,<br>
+above-tonic&nbsp;set-point&nbsp;—&nbsp;while&nbsp;cortisol's&nbsp;0.0&nbsp;is&nbsp;a&nbsp;literal&nbsp;floor:<br>
+zero&nbsp;stress&nbsp;increment&nbsp;is&nbsp;a&nbsp;real&nbsp;physiological&nbsp;state.&nbsp;Read&nbsp;every<br>
+level&nbsp;as&nbsp;*how&nbsp;much&nbsp;of&nbsp;the&nbsp;receptor&nbsp;pool&nbsp;is&nbsp;engaged*,&nbsp;in&nbsp;that<br>
+chemical's&nbsp;own&nbsp;units&nbsp;and&nbsp;band;&nbsp;the&nbsp;concentration&nbsp;underneath&nbsp;is<br>
+Rust's&nbsp;business,&nbsp;never&nbsp;Python's.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="importlib.html">importlib</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-atlas"><strong>atlas</strong></a>() -&gt; 'dict[str, Any]'</dt><dd><span class="code">Every&nbsp;chemical&nbsp;spec,&nbsp;keyed&nbsp;by&nbsp;name&nbsp;—&nbsp;the&nbsp;full&nbsp;written&nbsp;atlas.</span></dd></dl>
+ <dl><dt><a name="-describe"><strong>describe</strong></a>(spec: 'Any') -&gt; 'dict[str, Any]'</dt><dd><span class="code">One&nbsp;chemical's&nbsp;full&nbsp;written&nbsp;spec&nbsp;as&nbsp;a&nbsp;plain&nbsp;dict&nbsp;—&nbsp;every<br>
+declared&nbsp;field,&nbsp;for&nbsp;status&nbsp;surfaces&nbsp;and&nbsp;self-inquiry.</span></dd></dl>
+ <dl><dt><a name="-names"><strong>names</strong></a>() -&gt; 'list[str]'</dt><dd><span class="code">All&nbsp;chemical&nbsp;names&nbsp;in&nbsp;shared-vector&nbsp;(CHEM_*&nbsp;index)&nbsp;order.</span></dd></dl>
+ <dl><dt><a name="-spec"><strong>spec</strong></a>(name: 'str') -&gt; 'Any | None'</dt><dd><span class="code">The&nbsp;spec&nbsp;dataclass&nbsp;for&nbsp;a&nbsp;chemical&nbsp;name,&nbsp;or&nbsp;None.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__annotations__</strong> = {'_SOURCES': 'tuple[tuple[str, str], ...]', '_cache': 'dict[str, Any] | None'}</td></tr></table>
+</body></html>

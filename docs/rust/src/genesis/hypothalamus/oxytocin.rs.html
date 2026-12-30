@@ -1,0 +1,68 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/Rust/hypothalamus/oxytocin.rs`."><title>oxytocin.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/hypothalamus/</div>oxytocin.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-2"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Oxytocin — social bonding, trust, stress buffering.
+<a href=#2 id=2 data-nosnippet>2</a>//! Paired with `Self_World/Python/hypothalamus/oxytocin.py`.
+<a href=#3 id=3 data-nosnippet>3</a>//!
+<a href=#4 id=4 data-nosnippet>4</a>//! # Physical semantics
+<a href=#5 id=5 data-nosnippet>5</a>//!
+<a href=#6 id=6 data-nosnippet>6</a>//! `level` is the **fractional occupancy of the oxytocin receptor
+<a href=#7 id=7 data-nosnippet>7</a>//! pool** — `occ = C^h / (EC50^h + C^h)` — the affiliation signal
+<a href=#8 id=8 data-nosnippet>8</a>//! effectors transduce. Achievable band [`LEVEL_MIN`, `LEVEL_MAX`]
+<a href=#9 id=9 data-nosnippet>9</a>//! derives from measured concentration extremes and receptor
+<a href=#10 id=10 data-nosnippet>10</a>//! potency.
+<a href=#11 id=11 data-nosnippet>11</a>//!
+<a href=#12 id=12 data-nosnippet>12</a>//! ## Measured anchors
+<a href=#13 id=13 data-nosnippet>13</a>//!
+<a href=#14 id=14 data-nosnippet>14</a>//! - **UNIT = pmol/L** (plasma-equivalent). Oxytocin is one of the
+<a href=#15 id=15 data-nosnippet>15</a>//!   most potent signals in the panel — picomolar basal levels drive
+<a href=#16 id=16 data-nosnippet>16</a>//!   real receptor occupancy because the OT receptor evolved for
+<a href=#17 id=17 data-nosnippet>17</a>//!   exactly this range.
+<a href=#18 id=18 data-nosnippet>18</a>//! - **EC50 = 5 pmol/L (effective).** OT receptor binding affinity
+<a href=#19 id=19 data-nosnippet>19</a>//!   is low-picomolar-to-femtomolar in vitro, but plasma delivery is
+<a href=#20 id=20 data-nosnippet>20</a>//!   ~1–4 pmol/L basal with surges ~10–20×; the effective
+<a href=#21 id=21 data-nosnippet>21</a>//!   half-max for systemic signaling sits ~5 pmol/L.
+<a href=#22 id=22 data-nosnippet>22</a>//! - **CONC_MIN = 0.5 pmol/L** — trace floor; basal never reaches
+<a href=#23 id=23 data-nosnippet>23</a>//!   zero but dips near assay limits in isolation.
+<a href=#24 id=24 data-nosnippet>24</a>//! - **CONC_MAX = 50 pmol/L** — bonding/parturition-class surge,
+<a href=#25 id=25 data-nosnippet>25</a>//!   ~10–20× basal; beyond is pharmacological.
+<a href=#26 id=26 data-nosnippet>26</a>//! - **HILL = 1.0.**
+<a href=#27 id=27 data-nosnippet>27</a>//!
+<a href=#28 id=28 data-nosnippet>28</a>//! Occupancy band ≈ [0.09, 0.91]: basal occupies ~9–40%, surges
+<a href=#29 id=29 data-nosnippet>29</a>//! approach saturation. `BASELINE` 0.25 inverts to ~1.7 pmol/L —
+<a href=#30 id=30 data-nosnippet>30</a>//! low-basal affiliation tone.
+<a href=#31 id=31 data-nosnippet>31</a>
+<a href=#32 id=32 data-nosnippet>32</a></span><span class="kw">pub const </span>INDEX: usize = <span class="number">7</span>;
+<a href=#33 id=33 data-nosnippet>33</a><span class="kw">pub const </span>NAME: <span class="kw-2">&amp;</span>str = <span class="string">"oxytocin"</span>;
+<a href=#34 id=34 data-nosnippet>34</a><span class="doccomment">/// Native unit of the physical concentration this scalar maps to.
+<a href=#35 id=35 data-nosnippet>35</a></span><span class="kw">pub const </span>UNIT: <span class="kw-2">&amp;</span>str = <span class="string">"pmol/L"</span>;
+<a href=#36 id=36 data-nosnippet>36</a><span class="doccomment">/// Half-maximal effective concentration (pmol/L) — see module docs.
+<a href=#37 id=37 data-nosnippet>37</a></span><span class="kw">pub const </span>EC50: f32 = <span class="number">5.0</span>;
+<a href=#38 id=38 data-nosnippet>38</a><span class="doccomment">/// Hill coefficient of the concentration→occupancy isotherm.
+<a href=#39 id=39 data-nosnippet>39</a></span><span class="kw">pub const </span>HILL: f32 = <span class="number">1.0</span>;
+<a href=#40 id=40 data-nosnippet>40</a><span class="doccomment">/// Lowest physiological basal concentration (pmol/L).
+<a href=#41 id=41 data-nosnippet>41</a></span><span class="kw">pub const </span>CONC_MIN: f32 = <span class="number">0.5</span>;
+<a href=#42 id=42 data-nosnippet>42</a><span class="doccomment">/// Highest physiological surge concentration (pmol/L).
+<a href=#43 id=43 data-nosnippet>43</a></span><span class="kw">pub const </span>CONC_MAX: f32 = <span class="number">50.0</span>;
+<a href=#44 id=44 data-nosnippet>44</a><span class="doccomment">/// Physiological occupancy floor — `occupancy(CONC_MIN)`.
+<a href=#45 id=45 data-nosnippet>45</a></span><span class="kw">pub const </span>LEVEL_MIN: f32 = CONC_MIN / (CONC_MIN + EC50);
+<a href=#46 id=46 data-nosnippet>46</a><span class="doccomment">/// Physiological occupancy ceiling — `occupancy(CONC_MAX)`.
+<a href=#47 id=47 data-nosnippet>47</a></span><span class="kw">pub const </span>LEVEL_MAX: f32 = CONC_MAX / (CONC_MAX + EC50);
+<a href=#48 id=48 data-nosnippet>48</a>
+<a href=#49 id=49 data-nosnippet>49</a><span class="kw">pub const </span>BASELINE: f32 = <span class="number">0.25</span>;
+<a href=#50 id=50 data-nosnippet>50</a><span class="kw">pub const </span>RECEPTOR_ADAPTATION_MULTIPLIER: f32 = <span class="number">0.7</span>;
+<a href=#51 id=51 data-nosnippet>51</a><span class="kw">pub const </span>RECEPTOR_SUBTYPE_BALANCE: [f32; <span class="number">2</span>] = [<span class="number">1.0</span>, <span class="number">1.0</span>];
+<a href=#52 id=52 data-nosnippet>52</a>
+<a href=#53 id=53 data-nosnippet>53</a><span class="doccomment">/// Fractional receptor occupancy at concentration `conc` (in [`UNIT`]).
+<a href=#54 id=54 data-nosnippet>54</a></span><span class="attr">#[inline]
+<a href=#55 id=55 data-nosnippet>55</a></span><span class="kw">pub fn </span>occupancy(conc: f32) -&gt; f32 {
+<a href=#56 id=56 data-nosnippet>56</a>    <span class="kw">let </span>c = <span class="kw">crate</span>::state::sanitize::finite_or(conc, <span class="number">0.0</span>).max(<span class="number">0.0</span>);
+<a href=#57 id=57 data-nosnippet>57</a>    <span class="kw">let </span>ch = c.powf(HILL);
+<a href=#58 id=58 data-nosnippet>58</a>    <span class="kw">let </span>eh = EC50.powf(HILL);
+<a href=#59 id=59 data-nosnippet>59</a>    ch / (eh + ch)
+<a href=#60 id=60 data-nosnippet>60</a>}
+<a href=#61 id=61 data-nosnippet>61</a>
+<a href=#62 id=62 data-nosnippet>62</a><span class="doccomment">/// Concentration (in [`UNIT`]) producing occupancy `level`.
+<a href=#63 id=63 data-nosnippet>63</a></span><span class="attr">#[inline]
+<a href=#64 id=64 data-nosnippet>64</a></span><span class="kw">pub fn </span>concentration(level: f32) -&gt; f32 {
+<a href=#65 id=65 data-nosnippet>65</a>    <span class="kw">let </span>l = <span class="kw">crate</span>::state::sanitize::finite_or(level, <span class="number">0.0</span>).clamp(<span class="number">0.0</span>, <span class="number">1.0 </span>- <span class="number">1e-6</span>);
+<a href=#66 id=66 data-nosnippet>66</a>    EC50 * (l / (<span class="number">1.0 </span>- l)).powf(<span class="number">1.0 </span>/ HILL)
+<a href=#67 id=67 data-nosnippet>67</a>}
+</code></pre></div></section></main></body></html>

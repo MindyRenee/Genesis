@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["HEX","PALETTE"],"fn":["color_histogram","color_name","describe_objects","palette_hsv","palette_hsv_all","see_change","see_objects","see_text","signature"],"struct":["CellChange","Shape"],"type":["Grid"]};

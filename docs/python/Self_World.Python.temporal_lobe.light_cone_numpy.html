@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Self_World.Python.temporal_lobe.light_cone_numpy</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.Python.html" class="white">Python</a>.<a href="Self_World.Python.temporal_lobe.html" class="white">temporal_lobe</a>.light_cone_numpy</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/temporal_lobe/light_cone_numpy.py">/home/mindy/Genesis/Self_World/Python/temporal_lobe/light_cone_numpy.py</a></td></tr></table>
+    <p><span class="code">Plain-math&nbsp;light-cone&nbsp;field&nbsp;—&nbsp;no&nbsp;object,&nbsp;no&nbsp;autograd,&nbsp;no&nbsp;API&nbsp;surface.<br>
+&nbsp;<br>
+Every&nbsp;quantity&nbsp;here&nbsp;is&nbsp;a&nbsp;function&nbsp;of&nbsp;its&nbsp;arguments.&nbsp;There&nbsp;is&nbsp;no&nbsp;class&nbsp;and<br>
+no&nbsp;hidden&nbsp;state:&nbsp;callers&nbsp;own&nbsp;the&nbsp;plastic/elastic&nbsp;buffers&nbsp;and&nbsp;pass&nbsp;them&nbsp;in.<br>
+This&nbsp;is&nbsp;the&nbsp;numpy&nbsp;counterpart&nbsp;to&nbsp;the&nbsp;optional&nbsp;PyTorch&nbsp;backend<br>
+(``light_cone_torch.TorchLightConeField``);&nbsp;where&nbsp;torch&nbsp;keeps&nbsp;four<br>
+``nn.Parameter``&nbsp;scalars&nbsp;for&nbsp;gradient&nbsp;descent,&nbsp;these&nbsp;functions&nbsp;take&nbsp;the<br>
+same&nbsp;four&nbsp;numbers&nbsp;as&nbsp;plain&nbsp;keyword&nbsp;arguments.&nbsp;Her&nbsp;plasticity&nbsp;is&nbsp;explicit<br>
+state&nbsp;change&nbsp;(``observe``/``relax``),&nbsp;not&nbsp;backpropagation,&nbsp;so&nbsp;nothing&nbsp;here<br>
+needs&nbsp;a&nbsp;framework.<br>
+&nbsp;<br>
+The&nbsp;coordinate&nbsp;embedding&nbsp;is&nbsp;a&nbsp;visualization&nbsp;of&nbsp;a&nbsp;causal&nbsp;boundary,&nbsp;not&nbsp;a<br>
+physical&nbsp;claim&nbsp;about&nbsp;cognition.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-cone_points"><strong>cone_points</strong></a>(time, angle, *, signal_speed: 'float' = 1.0, angular_speed: 'float' = 0.0, phase_bias: 'float' = 0.0) -&gt; 'np.ndarray'</dt><dd><span class="code">Map&nbsp;times&nbsp;and&nbsp;angles&nbsp;to&nbsp;[...,&nbsp;3]&nbsp;points&nbsp;on&nbsp;the&nbsp;causal&nbsp;boundary.<br>
+&nbsp;<br>
+Positive&nbsp;time&nbsp;selects&nbsp;the&nbsp;future&nbsp;sheet,&nbsp;negative&nbsp;time&nbsp;the&nbsp;past&nbsp;sheet.<br>
+The&nbsp;signed-time&nbsp;phase&nbsp;makes&nbsp;the&nbsp;sheets&nbsp;counter-rotate&nbsp;when&nbsp;followed<br>
+outward&nbsp;from&nbsp;their&nbsp;shared&nbsp;apex,&nbsp;while&nbsp;preserving<br>
+y**2&nbsp;+&nbsp;z**2&nbsp;==&nbsp;(signal_speed&nbsp;*&nbsp;abs(time))**2.</span></dd></dl>
+ <dl><dt><a name="-encode"><strong>encode</strong></a>(observation, *, phase_bias: 'float' = 0.0, log_amplitude_gain: 'float' = 0.0) -&gt; 'np.ndarray'</dt><dd><span class="code">Apply&nbsp;gain&nbsp;and&nbsp;phase&nbsp;to&nbsp;complex&nbsp;features.<br>
+&nbsp;<br>
+Real-valued&nbsp;feature&nbsp;arrays&nbsp;are&nbsp;accepted&nbsp;and&nbsp;converted&nbsp;to&nbsp;complex<br>
+values.</span></dd></dl>
+ <dl><dt><a name="-observe"><strong>observe</strong></a>(plastic_state, elastic_state, observation, *, elastic_rate: 'float' = 0.5, plastic_rate: 'float' = 0.05) -&gt; 'tuple[np.ndarray, np.ndarray]'</dt><dd><span class="code">Apply&nbsp;temporary&nbsp;elastic&nbsp;response&nbsp;and&nbsp;compute&nbsp;a&nbsp;plastic&nbsp;update.<br>
+&nbsp;<br>
+Returns&nbsp;``(new_plastic_state,&nbsp;elastic_response)``.&nbsp;Buffers&nbsp;grow&nbsp;to&nbsp;fit<br>
+new&nbsp;observations&nbsp;and&nbsp;never&nbsp;silently&nbsp;shrink;&nbsp;the&nbsp;caller&nbsp;keeps&nbsp;ownership<br>
+of&nbsp;both&nbsp;arrays.&nbsp;Newly&nbsp;added&nbsp;dimensions&nbsp;start&nbsp;at&nbsp;zero.</span></dd></dl>
+ <dl><dt><a name="-relax"><strong>relax</strong></a>(elastic_state, plastic_state, recovery_rate: 'float' = 0.5) -&gt; 'np.ndarray'</dt><dd><span class="code">Relax&nbsp;temporary&nbsp;state&nbsp;toward&nbsp;persistent&nbsp;memory&nbsp;without&nbsp;unlearning.</span></dd></dl>
+ <dl><dt><a name="-spine"><strong>spine</strong></a>(distance) -&gt; 'np.ndarray'</dt><dd><span class="code">Return&nbsp;points&nbsp;on&nbsp;the&nbsp;vertical&nbsp;spine&nbsp;through&nbsp;Self,&nbsp;shape&nbsp;[...,&nbsp;3].</span></dd></dl>
+ <dl><dt><a name="-time_sunburst"><strong>time_sunburst</strong></a>(ray_count: 'int', radius: 'float') -&gt; 'np.ndarray'</dt><dd><span class="code">Return&nbsp;horizontal&nbsp;time-sunburst&nbsp;endpoints,&nbsp;shape&nbsp;[ray_count,&nbsp;3].</span></dd></dl>
+</td></tr></table>
+</body></html>

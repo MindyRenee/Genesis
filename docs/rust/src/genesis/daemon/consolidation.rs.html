@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/src/daemon/consolidation.rs`."><title>consolidation.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/daemon/</div>consolidation.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Consolidation engine — promotes short-term memories to long-term
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><meta name="generator" content="rustdoc"><meta name="description" content="Source of the Rust file `Self_World/Rust/daemon/consolidation.rs`."><title>consolidation.rs - source</title><script>if(window.location.protocol!=="file:")document.head.insertAdjacentHTML("beforeend","SourceSerif4-Regular-6b053e98.ttf.woff2,FiraSans-Italic-81dc35de.woff2,FiraSans-Regular-0fe48ade.woff2,FiraSans-MediumItalic-ccf7e434.woff2,FiraSans-Medium-e1aa3f0a.woff2,SourceCodePro-Regular-8badfe75.ttf.woff2,SourceCodePro-Semibold-aa29a496.ttf.woff2".split(",").map(f=>`<link rel="preload" as="font" type="font/woff2"href="../../../static.files/${f}">`).join(""))</script><link rel="stylesheet" href="../../../static.files/normalize-9960930a.css"><link rel="stylesheet" href="../../../static.files/rustdoc-020b02a2.css"><meta name="rustdoc-vars" data-root-path="../../../" data-static-root-path="../../../static.files/" data-current-crate="genesis" data-themes="" data-resource-suffix="" data-rustdoc-version="1.101.0 (4fe83d837 2026-12-22)" data-channel="1.101.0" data-search-js="search-835b9732.js" data-stringdex-js="stringdex-b5109af9.js" data-settings-js="settings-9b351432.js" ><script src="../../../static.files/storage-41dd4d93.js"></script><script defer src="../../../static.files/src-script-813739b1.js"></script><script defer src="../../../src-files.js"></script><script defer src="../../../static.files/main-b2682d9c.js"></script><noscript><link rel="stylesheet" href="../../../static.files/noscript-101b5a15.css"></noscript><link rel="alternate icon" type="image/png" href="../../../static.files/favicon-32x32-eab170b8.png"><link rel="icon" type="image/svg+xml" href="../../../static.files/favicon-044be391.svg"></head><body class="rustdoc src"><a class="skip-main-content" href="#main-content">Skip to main content</a><!--[if lte IE 11]><div class="warning">This old browser is unsupported and will most likely display funky things.</div><![endif]--><nav class="sidebar"><div class="src-sidebar-title"><h2>Files</h2></div></nav><div class="sidebar-resizer" title="Drag to resize sidebar"></div><main><section id="main-content" class="content" tabindex="-1"><div class="main-heading"><h1><div class="sub-heading">genesis/daemon/</div>consolidation.rs</h1><rustdoc-toolbar></rustdoc-toolbar></div><div class="example-wrap digits-3"><pre class="rust"><code><a href=#1 id=1 data-nosnippet>1</a><span class="doccomment">//! Consolidation engine — promotes short-term memories to long-term
 <a href=#2 id=2 data-nosnippet>2</a>//! storage based on emotional gating.
 <a href=#3 id=3 data-nosnippet>3</a>//!
 <a href=#4 id=4 data-nosnippet>4</a>//! # How human memory consolidation works
@@ -30,7 +30,7 @@
 <a href=#30 id=30 data-nosnippet>30</a>//!
 <a href=#31 id=31 data-nosnippet>31</a>//! # What's novel
 <a href=#32 id=32 data-nosnippet>32</a>//!
-<a href=#33 id=33 data-nosnippet>33</a>//! Standard AI memory systems either (a) keep everything forever (no
+<a href=#33 id=33 data-nosnippet>33</a>//! Standard memory systems either (a) keep everything forever (no
 <a href=#34 id=34 data-nosnippet>34</a>//! forgetting, no selectivity) or (b) use a fixed retention policy
 <a href=#35 id=35 data-nosnippet>35</a>//! (FIFO, LRU). Genesis uses **emotionally-modulated consolidation**:
 <a href=#36 id=36 data-nosnippet>36</a>//! the decision to keep or forget a memory depends on the system's
@@ -38,7 +38,7 @@
 <a href=#38 id=38 data-nosnippet>38</a>//! recency or frequency.
 <a href=#39 id=39 data-nosnippet>39</a>
 <a href=#40 id=40 data-nosnippet>40</a></span><span class="kw">use </span><span class="kw">crate</span>::state::GenesisCoreState;
-<a href=#41 id=41 data-nosnippet>41</a><span class="kw">use </span><span class="kw">crate</span>::state::neurochemical::NeurochemicalId;
+<a href=#41 id=41 data-nosnippet>41</a>
 <a href=#42 id=42 data-nosnippet>42</a><span class="kw">use </span><span class="kw">crate</span>::store::{LTM_EMOTIONAL_TAG_SIZE <span class="kw">as </span>LTM_TAG_SIZE, LtmStore, RingBuffer};
 <a href=#43 id=43 data-nosnippet>43</a>
 <a href=#44 id=44 data-nosnippet>44</a><span class="doccomment">/// The result of a consolidation pass.
@@ -265,7 +265,7 @@
 <a href=#265 id=265 data-nosnippet>265</a>}
 <a href=#266 id=266 data-nosnippet>266</a>
 <a href=#267 id=267 data-nosnippet>267</a><span class="kw">pub fn </span>compute_compact_tag(full_tag: <span class="kw-2">&amp;</span>[f32; LTM_TAG_SIZE]) -&gt; [f32; <span class="number">4</span>] {
-<a href=#268 id=268 data-nosnippet>268</a>    <span class="comment">// Indices match NeurochemicalId order:
+<a href=#268 id=268 data-nosnippet>268</a>    <span class="comment">// Indices match chemical INDEX order:
 <a href=#269 id=269 data-nosnippet>269</a>    // 0=Dopamine, 1=Serotonin, 2=NE, 3=ACh, 4=GABA, 5=Glutamate,
 <a href=#270 id=270 data-nosnippet>270</a>    // 6=Cortisol, 7=Oxytocin, 8=Endorphin, 9=Histamine, 10=Adenosine, 11=BDNF
 <a href=#271 id=271 data-nosnippet>271</a>    </span><span class="kw">let </span>da = full_tag[<span class="number">0</span>];
@@ -282,9 +282,9 @@
 <a href=#282 id=282 data-nosnippet>282</a>
 <a href=#283 id=283 data-nosnippet>283</a>    <span class="comment">// The 6 chemicals added in v3 are not in the 12-chemical tag.
 <a href=#284 id=284 data-nosnippet>284</a>    // Use their genetic defaults as approximations.
-<a href=#285 id=285 data-nosnippet>285</a>    </span><span class="kw">let </span>orexin = NeurochemicalId::Orexin.default_baseline();
-<a href=#286 id=286 data-nosnippet>286</a>    <span class="kw">let </span>epi = NeurochemicalId::Epinephrine.default_baseline();
-<a href=#287 id=287 data-nosnippet>287</a>    <span class="kw">let </span>mel = NeurochemicalId::Melatonin.default_baseline();
+<a href=#285 id=285 data-nosnippet>285</a>    </span><span class="kw">let </span>orexin = <span class="kw">crate</span>::neurochemical::orexin::BASELINE;
+<a href=#286 id=286 data-nosnippet>286</a>    <span class="kw">let </span>epi = <span class="kw">crate</span>::neurochemical::epinephrine::BASELINE;
+<a href=#287 id=287 data-nosnippet>287</a>    <span class="kw">let </span>mel = <span class="kw">crate</span>::neurochemical::melatonin::BASELINE;
 <a href=#288 id=288 data-nosnippet>288</a>
 <a href=#289 id=289 data-nosnippet>289</a>    <span class="comment">// Arousal: matches recompute_derived() exactly, minus the Wilson-Cowan
 <a href=#290 id=290 data-nosnippet>290</a>    // self-excitation (which requires the previous arousal state, unavailable
@@ -336,7 +336,7 @@
 <a href=#336 id=336 data-nosnippet>336</a><span class="attr">#[cfg(test)]
 <a href=#337 id=337 data-nosnippet>337</a></span><span class="kw">mod </span>tests {
 <a href=#338 id=338 data-nosnippet>338</a>    <span class="kw">use super</span>::<span class="kw-2">*</span>;
-<a href=#339 id=339 data-nosnippet>339</a>    <span class="kw">use </span><span class="kw">crate</span>::state::neurochemical::{NeurochemicalId, NeurochemicalVector};
+<a href=#339 id=339 data-nosnippet>339</a>    <span class="kw">use </span><span class="kw">crate</span>::state::neurochemical::NeurochemicalVector;
 <a href=#340 id=340 data-nosnippet>340</a>
 <a href=#341 id=341 data-nosnippet>341</a>    <span class="doccomment">/// Verify that compute_compact_tag produces arousal/valence that
 <a href=#342 id=342 data-nosnippet>342</a>    /// match NeurochemicalVector::recompute_derived's output, when given
@@ -355,25 +355,25 @@
 <a href=#355 id=355 data-nosnippet>355</a>    </span><span class="attr">#[test]
 <a href=#356 id=356 data-nosnippet>356</a>    </span><span class="kw">fn </span>test_compact_tag_matches_recompute_derived() {
 <a href=#357 id=357 data-nosnippet>357</a>        <span class="comment">// Set up 12 chemical levels (the emotional tag subset)
-<a href=#358 id=358 data-nosnippet>358</a>        </span><span class="kw">let </span>levels: [(NeurochemicalId, f32); <span class="number">12</span>] = [
-<a href=#359 id=359 data-nosnippet>359</a>            (NeurochemicalId::Dopamine, <span class="number">0.80</span>),
-<a href=#360 id=360 data-nosnippet>360</a>            (NeurochemicalId::Serotonin, <span class="number">0.70</span>),
-<a href=#361 id=361 data-nosnippet>361</a>            (NeurochemicalId::Norepinephrine, <span class="number">0.60</span>),
-<a href=#362 id=362 data-nosnippet>362</a>            (NeurochemicalId::Acetylcholine, <span class="number">0.50</span>),
-<a href=#363 id=363 data-nosnippet>363</a>            (NeurochemicalId::GABA, <span class="number">0.20</span>),
-<a href=#364 id=364 data-nosnippet>364</a>            (NeurochemicalId::Glutamate, <span class="number">0.55</span>),
-<a href=#365 id=365 data-nosnippet>365</a>            (NeurochemicalId::Cortisol, <span class="number">0.30</span>),
-<a href=#366 id=366 data-nosnippet>366</a>            (NeurochemicalId::Oxytocin, <span class="number">0.40</span>),
-<a href=#367 id=367 data-nosnippet>367</a>            (NeurochemicalId::Endorphin, <span class="number">0.35</span>),
-<a href=#368 id=368 data-nosnippet>368</a>            (NeurochemicalId::Histamine, <span class="number">0.50</span>),
-<a href=#369 id=369 data-nosnippet>369</a>            (NeurochemicalId::Adenosine, <span class="number">0.10</span>),
-<a href=#370 id=370 data-nosnippet>370</a>            (NeurochemicalId::BDNF, <span class="number">0.45</span>),
+<a href=#358 id=358 data-nosnippet>358</a>        </span><span class="kw">let </span>levels: [(usize, f32); <span class="number">12</span>] = [
+<a href=#359 id=359 data-nosnippet>359</a>            (<span class="kw">crate</span>::neurochemical::dopamine::INDEX, <span class="number">0.80</span>),
+<a href=#360 id=360 data-nosnippet>360</a>            (<span class="kw">crate</span>::neurochemical::serotonin::INDEX, <span class="number">0.70</span>),
+<a href=#361 id=361 data-nosnippet>361</a>            (<span class="kw">crate</span>::neurochemical::norepinephrine::INDEX, <span class="number">0.60</span>),
+<a href=#362 id=362 data-nosnippet>362</a>            (<span class="kw">crate</span>::neurochemical::acetylcholine::INDEX, <span class="number">0.50</span>),
+<a href=#363 id=363 data-nosnippet>363</a>            (<span class="kw">crate</span>::neurochemical::gaba::INDEX, <span class="number">0.20</span>),
+<a href=#364 id=364 data-nosnippet>364</a>            (<span class="kw">crate</span>::neurochemical::glutamate::INDEX, <span class="number">0.55</span>),
+<a href=#365 id=365 data-nosnippet>365</a>            (<span class="kw">crate</span>::neurochemical::cortisol::INDEX, <span class="number">0.30</span>),
+<a href=#366 id=366 data-nosnippet>366</a>            (<span class="kw">crate</span>::neurochemical::oxytocin::INDEX, <span class="number">0.40</span>),
+<a href=#367 id=367 data-nosnippet>367</a>            (<span class="kw">crate</span>::neurochemical::endorphin::INDEX, <span class="number">0.35</span>),
+<a href=#368 id=368 data-nosnippet>368</a>            (<span class="kw">crate</span>::neurochemical::histamine::INDEX, <span class="number">0.50</span>),
+<a href=#369 id=369 data-nosnippet>369</a>            (<span class="kw">crate</span>::neurochemical::adenosine::INDEX, <span class="number">0.10</span>),
+<a href=#370 id=370 data-nosnippet>370</a>            (<span class="kw">crate</span>::neurochemical::bdnf::INDEX, <span class="number">0.45</span>),
 <a href=#371 id=371 data-nosnippet>371</a>        ];
 <a href=#372 id=372 data-nosnippet>372</a>
-<a href=#373 id=373 data-nosnippet>373</a>        <span class="comment">// Build the emotional tag (12-element array, NeurochemicalId order)
+<a href=#373 id=373 data-nosnippet>373</a>        <span class="comment">// Build the emotional tag (12-element array, chemical INDEX order)
 <a href=#374 id=374 data-nosnippet>374</a>        </span><span class="kw">let </span><span class="kw-2">mut </span>tag = [<span class="number">0.0f32</span>; <span class="number">12</span>];
 <a href=#375 id=375 data-nosnippet>375</a>        <span class="kw">for </span>(id, level) <span class="kw">in </span><span class="kw-2">&amp;</span>levels {
-<a href=#376 id=376 data-nosnippet>376</a>            tag[<span class="kw-2">*</span>id <span class="kw">as </span>usize] = <span class="kw-2">*</span>level;
+<a href=#376 id=376 data-nosnippet>376</a>            tag[<span class="kw-2">*</span>id] = <span class="kw-2">*</span>level;
 <a href=#377 id=377 data-nosnippet>377</a>        }
 <a href=#378 id=378 data-nosnippet>378</a>
 <a href=#379 id=379 data-nosnippet>379</a>        <span class="comment">// Build a NeurochemicalVector with the same levels.
@@ -463,10 +463,10 @@
 <a href=#463 id=463 data-nosnippet>463</a>            </span>+ tag[<span class="number">9</span>] * <span class="number">0.15
 <a href=#464 id=464 data-nosnippet>464</a>            </span>+ tag[<span class="number">0</span>] * <span class="number">0.15
 <a href=#465 id=465 data-nosnippet>465</a>            </span>+ tag[<span class="number">3</span>] * <span class="number">0.15
-<a href=#466 id=466 data-nosnippet>466</a>            </span>+ NeurochemicalId::Orexin.default_baseline() * <span class="number">0.20
-<a href=#467 id=467 data-nosnippet>467</a>            </span>+ NeurochemicalId::Epinephrine.default_baseline() * <span class="number">0.10</span>;
+<a href=#466 id=466 data-nosnippet>466</a>            </span>+ <span class="kw">crate</span>::neurochemical::orexin::BASELINE * <span class="number">0.20
+<a href=#467 id=467 data-nosnippet>467</a>            </span>+ <span class="kw">crate</span>::neurochemical::epinephrine::BASELINE * <span class="number">0.10</span>;
 <a href=#468 id=468 data-nosnippet>468</a>        <span class="kw">let </span>sleep_promoters =
-<a href=#469 id=469 data-nosnippet>469</a>            tag[<span class="number">4</span>] * <span class="number">0.25 </span>+ tag[<span class="number">10</span>] * <span class="number">0.65 </span>+ NeurochemicalId::Melatonin.default_baseline() * <span class="number">0.35</span>;
+<a href=#469 id=469 data-nosnippet>469</a>            tag[<span class="number">4</span>] * <span class="number">0.25 </span>+ tag[<span class="number">10</span>] * <span class="number">0.65 </span>+ <span class="kw">crate</span>::neurochemical::melatonin::BASELINE * <span class="number">0.35</span>;
 <a href=#470 id=470 data-nosnippet>470</a>        <span class="kw">let </span>net_drive = arousal_promoters - sleep_promoters;
 <a href=#471 id=471 data-nosnippet>471</a>        <span class="kw">let </span>with_arousal_gain =
 <a href=#472 id=472 data-nosnippet>472</a>            <span class="number">1.0 </span>/ (<span class="number">1.0 </span>+ (-net_drive * <span class="kw">crate</span>::state::neurochemical::AROUSAL_GAIN).exp());
@@ -493,24 +493,24 @@
 <a href=#493 id=493 data-nosnippet>493</a>    /// which used a low GABA value).
 <a href=#494 id=494 data-nosnippet>494</a>    </span><span class="attr">#[test]
 <a href=#495 id=495 data-nosnippet>495</a>    </span><span class="kw">fn </span>test_compact_tag_gaba_weight_matches_recompute_derived() {
-<a href=#496 id=496 data-nosnippet>496</a>        <span class="kw">let </span>levels: [(NeurochemicalId, f32); <span class="number">12</span>] = [
-<a href=#497 id=497 data-nosnippet>497</a>            (NeurochemicalId::Dopamine, <span class="number">0.50</span>),
-<a href=#498 id=498 data-nosnippet>498</a>            (NeurochemicalId::Serotonin, <span class="number">0.50</span>),
-<a href=#499 id=499 data-nosnippet>499</a>            (NeurochemicalId::Norepinephrine, <span class="number">0.50</span>),
-<a href=#500 id=500 data-nosnippet>500</a>            (NeurochemicalId::Acetylcholine, <span class="number">0.50</span>),
-<a href=#501 id=501 data-nosnippet>501</a>            (NeurochemicalId::GABA, <span class="number">0.80</span>), <span class="comment">// high GABA — the discriminating case
-<a href=#502 id=502 data-nosnippet>502</a>            </span>(NeurochemicalId::Glutamate, <span class="number">0.50</span>),
-<a href=#503 id=503 data-nosnippet>503</a>            (NeurochemicalId::Cortisol, <span class="number">0.20</span>),
-<a href=#504 id=504 data-nosnippet>504</a>            (NeurochemicalId::Oxytocin, <span class="number">0.40</span>),
-<a href=#505 id=505 data-nosnippet>505</a>            (NeurochemicalId::Endorphin, <span class="number">0.35</span>),
-<a href=#506 id=506 data-nosnippet>506</a>            (NeurochemicalId::Histamine, <span class="number">0.50</span>),
-<a href=#507 id=507 data-nosnippet>507</a>            (NeurochemicalId::Adenosine, <span class="number">0.10</span>),
-<a href=#508 id=508 data-nosnippet>508</a>            (NeurochemicalId::BDNF, <span class="number">0.45</span>),
+<a href=#496 id=496 data-nosnippet>496</a>        <span class="kw">let </span>levels: [(usize, f32); <span class="number">12</span>] = [
+<a href=#497 id=497 data-nosnippet>497</a>            (<span class="kw">crate</span>::neurochemical::dopamine::INDEX, <span class="number">0.50</span>),
+<a href=#498 id=498 data-nosnippet>498</a>            (<span class="kw">crate</span>::neurochemical::serotonin::INDEX, <span class="number">0.50</span>),
+<a href=#499 id=499 data-nosnippet>499</a>            (<span class="kw">crate</span>::neurochemical::norepinephrine::INDEX, <span class="number">0.50</span>),
+<a href=#500 id=500 data-nosnippet>500</a>            (<span class="kw">crate</span>::neurochemical::acetylcholine::INDEX, <span class="number">0.50</span>),
+<a href=#501 id=501 data-nosnippet>501</a>            (<span class="kw">crate</span>::neurochemical::gaba::INDEX, <span class="number">0.80</span>), <span class="comment">// high GABA — the discriminating case
+<a href=#502 id=502 data-nosnippet>502</a>            </span>(<span class="kw">crate</span>::neurochemical::glutamate::INDEX, <span class="number">0.50</span>),
+<a href=#503 id=503 data-nosnippet>503</a>            (<span class="kw">crate</span>::neurochemical::cortisol::INDEX, <span class="number">0.20</span>),
+<a href=#504 id=504 data-nosnippet>504</a>            (<span class="kw">crate</span>::neurochemical::oxytocin::INDEX, <span class="number">0.40</span>),
+<a href=#505 id=505 data-nosnippet>505</a>            (<span class="kw">crate</span>::neurochemical::endorphin::INDEX, <span class="number">0.35</span>),
+<a href=#506 id=506 data-nosnippet>506</a>            (<span class="kw">crate</span>::neurochemical::histamine::INDEX, <span class="number">0.50</span>),
+<a href=#507 id=507 data-nosnippet>507</a>            (<span class="kw">crate</span>::neurochemical::adenosine::INDEX, <span class="number">0.10</span>),
+<a href=#508 id=508 data-nosnippet>508</a>            (<span class="kw">crate</span>::neurochemical::bdnf::INDEX, <span class="number">0.45</span>),
 <a href=#509 id=509 data-nosnippet>509</a>        ];
 <a href=#510 id=510 data-nosnippet>510</a>
 <a href=#511 id=511 data-nosnippet>511</a>        <span class="kw">let </span><span class="kw-2">mut </span>tag = [<span class="number">0.0f32</span>; <span class="number">12</span>];
 <a href=#512 id=512 data-nosnippet>512</a>        <span class="kw">for </span>(id, level) <span class="kw">in </span><span class="kw-2">&amp;</span>levels {
-<a href=#513 id=513 data-nosnippet>513</a>            tag[<span class="kw-2">*</span>id <span class="kw">as </span>usize] = <span class="kw-2">*</span>level;
+<a href=#513 id=513 data-nosnippet>513</a>            tag[<span class="kw-2">*</span>id] = <span class="kw-2">*</span>level;
 <a href=#514 id=514 data-nosnippet>514</a>        }
 <a href=#515 id=515 data-nosnippet>515</a>
 <a href=#516 id=516 data-nosnippet>516</a>        <span class="kw">let </span><span class="kw-2">mut </span>vec = NeurochemicalVector::new(<span class="number">0</span>);
@@ -534,14 +534,14 @@
 <a href=#534 id=534 data-nosnippet>534</a>        // (non-hysteretic) value by computing it directly.
 <a href=#535 id=535 data-nosnippet>535</a>        </span><span class="kw">let </span>gaba = <span class="number">0.80f32</span>;
 <a href=#536 id=536 data-nosnippet>536</a>        <span class="kw">let </span>adn = <span class="number">0.10f32</span>;
-<a href=#537 id=537 data-nosnippet>537</a>        <span class="kw">let </span>mel = NeurochemicalId::Melatonin.default_baseline();
+<a href=#537 id=537 data-nosnippet>537</a>        <span class="kw">let </span>mel = <span class="kw">crate</span>::neurochemical::melatonin::BASELINE;
 <a href=#538 id=538 data-nosnippet>538</a>        <span class="kw">let </span>sleep_promoters = gaba * <span class="number">0.25 </span>+ adn * <span class="number">0.65 </span>+ mel * <span class="number">0.35</span>;
 <a href=#539 id=539 data-nosnippet>539</a>        <span class="kw">let </span>ne = <span class="number">0.50f32</span>;
 <a href=#540 id=540 data-nosnippet>540</a>        <span class="kw">let </span>hist = <span class="number">0.50f32</span>;
 <a href=#541 id=541 data-nosnippet>541</a>        <span class="kw">let </span>da = <span class="number">0.50f32</span>;
 <a href=#542 id=542 data-nosnippet>542</a>        <span class="kw">let </span>ach = <span class="number">0.50f32</span>;
-<a href=#543 id=543 data-nosnippet>543</a>        <span class="kw">let </span>orexin = NeurochemicalId::Orexin.default_baseline();
-<a href=#544 id=544 data-nosnippet>544</a>        <span class="kw">let </span>epi = NeurochemicalId::Epinephrine.default_baseline();
+<a href=#543 id=543 data-nosnippet>543</a>        <span class="kw">let </span>orexin = <span class="kw">crate</span>::neurochemical::orexin::BASELINE;
+<a href=#544 id=544 data-nosnippet>544</a>        <span class="kw">let </span>epi = <span class="kw">crate</span>::neurochemical::epinephrine::BASELINE;
 <a href=#545 id=545 data-nosnippet>545</a>        <span class="kw">let </span>arousal_promoters =
 <a href=#546 id=546 data-nosnippet>546</a>            ne * <span class="number">0.20 </span>+ hist * <span class="number">0.15 </span>+ da * <span class="number">0.15 </span>+ ach * <span class="number">0.15 </span>+ orexin * <span class="number">0.20 </span>+ epi * <span class="number">0.10</span>;
 <a href=#547 id=547 data-nosnippet>547</a>        <span class="kw">let </span>net_drive = arousal_promoters - sleep_promoters;

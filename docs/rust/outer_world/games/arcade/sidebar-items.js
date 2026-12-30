@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BACKDROP_COVER","POINTING_ACTION"],"fn":["move_reward","moves","par_for","pick","resolve_move"],"struct":["Board","GameOffer","MoveReport"]};

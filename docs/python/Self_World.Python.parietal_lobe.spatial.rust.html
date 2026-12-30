@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Self_World.Python.parietal_lobe.spatial.rust</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.Python.html" class="white">Python</a>.<a href="Self_World.Python.parietal_lobe.html" class="white">parietal_lobe</a>.<a href="Self_World.Python.parietal_lobe.spatial.html" class="white">spatial</a>.rust</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/parietal_lobe/spatial/rust.py">/home/mindy/Genesis/Self_World/Python/parietal_lobe/spatial/rust.py</a></td></tr></table>
+    <p><span class="code">The&nbsp;spatial&nbsp;substrate's&nbsp;word&nbsp;side&nbsp;—&nbsp;calls&nbsp;into&nbsp;the&nbsp;Rust&nbsp;math.<br>
+&nbsp;<br>
+The&nbsp;math&nbsp;lives&nbsp;in&nbsp;``Self_World/Rust/parietal_lobe/spatial.rs``<br>
+and&nbsp;reaches&nbsp;Python&nbsp;through&nbsp;the&nbsp;``genesis_body``&nbsp;extension;&nbsp;this<br>
+module&nbsp;is&nbsp;that&nbsp;file's&nbsp;word-side&nbsp;mirror&nbsp;—&nbsp;it&nbsp;says&nbsp;what&nbsp;the&nbsp;math&nbsp;is<br>
+and&nbsp;what&nbsp;it&nbsp;is&nbsp;for,&nbsp;and&nbsp;hands&nbsp;the&nbsp;calls&nbsp;through.<br>
+&nbsp;<br>
+What&nbsp;the&nbsp;math&nbsp;is:&nbsp;the&nbsp;grid&nbsp;field&nbsp;itself&nbsp;and&nbsp;the&nbsp;transformation<br>
+group's&nbsp;pure&nbsp;members&nbsp;—&nbsp;rotations,&nbsp;reflections,&nbsp;recoloring,<br>
+translation,&nbsp;scaling,&nbsp;tiling,&nbsp;cropping,&nbsp;and&nbsp;the&nbsp;cell-accuracy&nbsp;the<br>
+verifier&nbsp;scores&nbsp;hypotheses&nbsp;with.&nbsp;Scene-dependent&nbsp;transforms<br>
+(gravity&nbsp;over&nbsp;perceived&nbsp;objects,&nbsp;enclosed&nbsp;fills,&nbsp;object&nbsp;recoloring)<br>
+stay&nbsp;in&nbsp;``transforms.py``:&nbsp;they&nbsp;consume&nbsp;``scene.py``&nbsp;output,&nbsp;and<br>
+perception&nbsp;is&nbsp;a&nbsp;different&nbsp;faculty's&nbsp;work,&nbsp;not&nbsp;substrate&nbsp;math.<br>
+&nbsp;<br>
+What&nbsp;it&nbsp;is&nbsp;for:&nbsp;the&nbsp;induction&nbsp;search&nbsp;in&nbsp;``solver.py``&nbsp;composes<br>
+transforms&nbsp;and&nbsp;verifies&nbsp;them&nbsp;cell-by-cell;&nbsp;when&nbsp;the&nbsp;substrate&nbsp;is<br>
+wired,&nbsp;the&nbsp;group&nbsp;operations&nbsp;and&nbsp;the&nbsp;accuracy&nbsp;metric&nbsp;run&nbsp;as&nbsp;Rust<br>
+while&nbsp;the&nbsp;search,&nbsp;the&nbsp;grounding,&nbsp;and&nbsp;the&nbsp;competence&nbsp;bookkeeping<br>
+stay&nbsp;here&nbsp;—&nbsp;Rust&nbsp;is&nbsp;the&nbsp;math,&nbsp;Python&nbsp;is&nbsp;the&nbsp;words.<br>
+&nbsp;<br>
+When&nbsp;``genesis_body``&nbsp;is&nbsp;not&nbsp;built,&nbsp;``wired``&nbsp;is&nbsp;False&nbsp;and&nbsp;every<br>
+call&nbsp;falls&nbsp;back&nbsp;to&nbsp;the&nbsp;Python&nbsp;primitives&nbsp;in&nbsp;``grid.py``&nbsp;—<br>
+unwired,&nbsp;honestly&nbsp;absent,&nbsp;never&nbsp;invented.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="genesis_body.html">genesis_body</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-accuracy"><strong>accuracy</strong></a>(a: 'Grid', b: 'Grid') -&gt; 'float'</dt><dd><span class="code">Cell&nbsp;accuracy&nbsp;between&nbsp;two&nbsp;grids&nbsp;—&nbsp;0.0&nbsp;on&nbsp;shape&nbsp;mismatch.</span></dd></dl>
+ <dl><dt><a name="-apply"><strong>apply</strong></a>(op: 'str', grid: 'Grid', params: 'dict | None' = None) -&gt; 'Grid | None'</dt><dd><span class="code">Apply&nbsp;a&nbsp;substrate&nbsp;op&nbsp;to&nbsp;*grid*&nbsp;through&nbsp;Rust;&nbsp;``None``&nbsp;when&nbsp;the<br>
+op&nbsp;can't&nbsp;apply&nbsp;(same&nbsp;contract&nbsp;as&nbsp;the&nbsp;Python&nbsp;``Op``&nbsp;vocabulary).<br>
+&nbsp;<br>
+Only&nbsp;meaningful&nbsp;when&nbsp;``wired``&nbsp;—&nbsp;callers&nbsp;gate&nbsp;on&nbsp;it&nbsp;or&nbsp;use<br>
+:func:`rust_transform`,&nbsp;which&nbsp;falls&nbsp;back&nbsp;transparently.</span></dd></dl>
+ <dl><dt><a name="-equal"><strong>equal</strong></a>(a: 'Grid', b: 'Grid') -&gt; 'bool'</dt><dd><span class="code">Grid&nbsp;equality&nbsp;through&nbsp;the&nbsp;substrate.</span></dd></dl>
+ <dl><dt><a name="-rust_transform"><strong>rust_transform</strong></a>(name: 'str', params: 'dict | None', python_apply: 'Any') -&gt; 'Any'</dt><dd><span class="code">A&nbsp;``TransformFn``&nbsp;that&nbsp;runs&nbsp;the&nbsp;substrate&nbsp;op&nbsp;in&nbsp;Rust&nbsp;when<br>
+wired,&nbsp;the&nbsp;Python&nbsp;primitive&nbsp;otherwise.<br>
+&nbsp;<br>
+``python_apply``&nbsp;is&nbsp;the&nbsp;fallback&nbsp;callable&nbsp;—&nbsp;the&nbsp;same&nbsp;grid→grid<br>
+(or&nbsp;``None``-returning)&nbsp;contract&nbsp;either&nbsp;way,&nbsp;so&nbsp;a&nbsp;``Transform``<br>
+built&nbsp;from&nbsp;this&nbsp;is&nbsp;honest&nbsp;about&nbsp;which&nbsp;substrate&nbsp;computed&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['accuracy', 'apply', 'equal', 'rust_transform', 'wired']<br>
+<strong>__annotations__</strong> = {'_body': 'Any'}<br>
+<strong>wired</strong> = True</td></tr></table>
+</body></html>

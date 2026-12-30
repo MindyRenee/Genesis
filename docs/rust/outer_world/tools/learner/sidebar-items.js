@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BASE_INTERVAL","INTERVAL_MULTIPLIER","MIN_INTERVAL"],"struct":["SpacedRepetition"]};

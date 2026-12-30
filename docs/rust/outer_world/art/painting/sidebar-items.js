@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["P_POLYGON_END","P_SIT_END","P_STEP_END"],"enum":["Blend"],"fn":["dial_brush","geometric","name_it","pick_color","polygon_count","sitting_length","walk","walk_label"],"struct":["Brush"]};

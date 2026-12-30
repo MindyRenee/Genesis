@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["cortex","illumination","percept"]};
+window.SIDEBAR_ITEMS = {"mod":["cortex","gamma","illumination","optic_nerve","percept","vision"]};

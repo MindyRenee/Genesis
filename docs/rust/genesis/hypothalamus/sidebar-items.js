@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {};
+window.SIDEBAR_ITEMS = {"mod":["cortisol","crh","histamine","hpa_development","melatonin","orexin","oxytocin","vasopressin"]};

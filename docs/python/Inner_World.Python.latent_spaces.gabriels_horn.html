@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Inner_World.Python.latent_spaces.gabriels_horn</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.<a href="Inner_World.Python.latent_spaces.html" class="white">latent_spaces</a>.gabriels_horn</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/latent_spaces/gabriels_horn.py">/home/mindy/Genesis/Inner_World/Python/latent_spaces/gabriels_horn.py</a></td></tr></table>
+    <p><span class="code">Mirrored&nbsp;Gabriel's&nbsp;horn&nbsp;episodic&nbsp;memory&nbsp;—&nbsp;the&nbsp;horn&nbsp;IS&nbsp;the&nbsp;store.<br>
+&nbsp;<br>
+##&nbsp;Modeling&nbsp;note<br>
+&nbsp;<br>
+This&nbsp;is&nbsp;a&nbsp;**content-addressed&nbsp;holographic&nbsp;store**,&nbsp;not&nbsp;a&nbsp;biomimetic<br>
+claim.&nbsp;Real&nbsp;episodic&nbsp;memory&nbsp;is&nbsp;not&nbsp;a&nbsp;geometric&nbsp;funnel;&nbsp;the&nbsp;horn<br>
+geometry&nbsp;here&nbsp;is&nbsp;a&nbsp;compression&nbsp;scheme&nbsp;chosen&nbsp;for&nbsp;its&nbsp;math:&nbsp;a&nbsp;cone<br>
+``x&nbsp;&gt;=&nbsp;1``&nbsp;with&nbsp;``r(x)&nbsp;=&nbsp;1/x``&nbsp;has&nbsp;finite&nbsp;volume,&nbsp;so&nbsp;packing&nbsp;density<br>
+is&nbsp;bounded,&nbsp;and&nbsp;every&nbsp;geometric&nbsp;quantity&nbsp;that&nbsp;controls&nbsp;fidelity&nbsp;—<br>
+angular&nbsp;bucket&nbsp;count,&nbsp;superposition&nbsp;weight,&nbsp;retained&nbsp;payload&nbsp;—&nbsp;is&nbsp;a<br>
+function&nbsp;of&nbsp;the&nbsp;coordinate&nbsp;``(x,&nbsp;r)``&nbsp;alone.&nbsp;Compression&nbsp;is&nbsp;therefore<br>
+not&nbsp;a&nbsp;pass&nbsp;that&nbsp;runs&nbsp;over&nbsp;the&nbsp;store;&nbsp;it&nbsp;is&nbsp;what&nbsp;the&nbsp;geometry&nbsp;*is*.<br>
+Deep&nbsp;coordinates&nbsp;are&nbsp;low-bandwidth&nbsp;by&nbsp;construction.<br>
+&nbsp;<br>
+##&nbsp;Geometry<br>
+&nbsp;<br>
+Two&nbsp;mirrored&nbsp;horns&nbsp;join&nbsp;**tip-to-tip&nbsp;at&nbsp;the&nbsp;origin**&nbsp;—&nbsp;the&nbsp;meeting<br>
+point&nbsp;is&nbsp;``(0,&nbsp;0)``,&nbsp;where&nbsp;``x&nbsp;=&nbsp;0``.&nbsp;``x``&nbsp;is&nbsp;a&nbsp;signed&nbsp;coordinate<br>
+along&nbsp;the&nbsp;horn&nbsp;axis:<br>
+&nbsp;<br>
+-&nbsp;**Encode&nbsp;horn**&nbsp;(``horn=0``):&nbsp;``x&nbsp;∈&nbsp;(0,&nbsp;mouth_x]``.&nbsp;Fresh&nbsp;episodes<br>
+&nbsp;&nbsp;enter&nbsp;just&nbsp;inside&nbsp;the&nbsp;mouth&nbsp;(``x&nbsp;≈&nbsp;mouth_x``,&nbsp;``r&nbsp;≈&nbsp;1``,&nbsp;finest<br>
+&nbsp;&nbsp;buckets,&nbsp;full&nbsp;payloads).&nbsp;``consolidate``&nbsp;drifts&nbsp;them&nbsp;toward&nbsp;the<br>
+&nbsp;&nbsp;origin&nbsp;at&nbsp;a&nbsp;steady&nbsp;rate&nbsp;—&nbsp;momentum:&nbsp;once&nbsp;consolidating,&nbsp;an&nbsp;episode<br>
+&nbsp;&nbsp;keeps&nbsp;traveling;&nbsp;salience&nbsp;only&nbsp;resists,&nbsp;it&nbsp;never&nbsp;stalls&nbsp;the&nbsp;drift.<br>
+-&nbsp;**The&nbsp;throat**&nbsp;(``x&nbsp;=&nbsp;0``):&nbsp;the&nbsp;crossing.&nbsp;The&nbsp;payload&nbsp;truncates<br>
+&nbsp;&nbsp;*once*,&nbsp;to&nbsp;the&nbsp;throat&nbsp;bandwidth&nbsp;``r_j``&nbsp;—&nbsp;the&nbsp;coarsest&nbsp;lattice&nbsp;the<br>
+&nbsp;&nbsp;geometry&nbsp;admits,&nbsp;``min_buckets``&nbsp;—&nbsp;and&nbsp;the&nbsp;episode's&nbsp;``k&nbsp;⊛&nbsp;v``<br>
+&nbsp;&nbsp;superposes&nbsp;into&nbsp;the&nbsp;shared&nbsp;throat&nbsp;buckets:&nbsp;one&nbsp;lattice,&nbsp;no&nbsp;shells,<br>
+&nbsp;&nbsp;because&nbsp;the&nbsp;junction&nbsp;is&nbsp;a&nbsp;point&nbsp;every&nbsp;memory&nbsp;must&nbsp;pass&nbsp;through.<br>
+&nbsp;&nbsp;This&nbsp;is&nbsp;where&nbsp;superposition&nbsp;and&nbsp;compression&nbsp;are&nbsp;the&nbsp;same&nbsp;event.<br>
+-&nbsp;**Mirror&nbsp;horn**&nbsp;(``horn=1``):&nbsp;the&nbsp;compressed&nbsp;trace&nbsp;comes&nbsp;to&nbsp;rest.<br>
+&nbsp;&nbsp;``x``&nbsp;freezes&nbsp;at&nbsp;the&nbsp;crossing&nbsp;overshoot&nbsp;—&nbsp;``x&nbsp;&lt;&nbsp;0``,&nbsp;just&nbsp;past&nbsp;the<br>
+&nbsp;&nbsp;meeting&nbsp;point&nbsp;—&nbsp;payload&nbsp;and&nbsp;bucket&nbsp;weight&nbsp;stay&nbsp;at&nbsp;throat&nbsp;fidelity.<br>
+&nbsp;&nbsp;Remote&nbsp;memory&nbsp;does&nbsp;not&nbsp;geometrically&nbsp;fade;&nbsp;forgetting&nbsp;is&nbsp;a<br>
+&nbsp;&nbsp;separate&nbsp;mechanism,&nbsp;not&nbsp;depth.<br>
+&nbsp;<br>
+Radius&nbsp;is&nbsp;``r&nbsp;=&nbsp;|x|&nbsp;/&nbsp;mouth_x``&nbsp;floored&nbsp;at&nbsp;the&nbsp;throat&nbsp;bandwidth&nbsp;—<br>
+``r&nbsp;→&nbsp;0``&nbsp;at&nbsp;the&nbsp;origin,&nbsp;so&nbsp;every&nbsp;fidelity&nbsp;budget&nbsp;(bucket&nbsp;count,<br>
+superposition&nbsp;weight,&nbsp;retained&nbsp;payload)&nbsp;compresses&nbsp;toward&nbsp;its<br>
+minimum&nbsp;exactly&nbsp;where&nbsp;the&nbsp;horns&nbsp;meet.<br>
+&nbsp;<br>
+##&nbsp;What&nbsp;is&nbsp;stored&nbsp;—&nbsp;Hilbert-space&nbsp;superposition<br>
+&nbsp;<br>
+Every&nbsp;stored&nbsp;vector&nbsp;is&nbsp;a&nbsp;**quantum&nbsp;state**:&nbsp;a&nbsp;complex&nbsp;amplitude&nbsp;vector<br>
+``|v&gt;&nbsp;=&nbsp;sum_n&nbsp;c_n&nbsp;|n&gt;``&nbsp;with&nbsp;``c_n&nbsp;in&nbsp;CC``&nbsp;and&nbsp;``&lt;v|v&gt;&nbsp;=&nbsp;sum_n&nbsp;|c_n|^2<br>
+=&nbsp;1``.&nbsp;Content&nbsp;vectors&nbsp;are&nbsp;L2-normalized&nbsp;complex&nbsp;amplitudes&nbsp;hashed<br>
+from&nbsp;episode&nbsp;text;&nbsp;keys&nbsp;are&nbsp;pure&nbsp;phases&nbsp;``e^{i&nbsp;theta}``&nbsp;—&nbsp;unit<br>
+modulus,&nbsp;so&nbsp;``U_k&nbsp;=&nbsp;diag(k)``&nbsp;is&nbsp;a&nbsp;**unitary&nbsp;operator**.<br>
+&nbsp;<br>
+Binding&nbsp;is&nbsp;operator&nbsp;application:&nbsp;``bind(k,&nbsp;v)&nbsp;=&nbsp;U_k&nbsp;|v&gt;&nbsp;=&nbsp;k&nbsp;(*)&nbsp;v``<br>
+(elementwise&nbsp;phase&nbsp;multiplication).&nbsp;Unbinding&nbsp;is&nbsp;the&nbsp;adjoint:<br>
+``U_k^dagger&nbsp;|Psi&gt;&nbsp;=&nbsp;conj(k)&nbsp;(*)&nbsp;Psi``&nbsp;—&nbsp;an&nbsp;exact&nbsp;inverse&nbsp;for&nbsp;a&nbsp;lone<br>
+binding,&nbsp;and&nbsp;a&nbsp;projection&nbsp;onto&nbsp;the&nbsp;episode's&nbsp;component&nbsp;inside&nbsp;a<br>
+superposition.<br>
+&nbsp;<br>
+A&nbsp;bucket&nbsp;holds&nbsp;the&nbsp;coherent&nbsp;superposition&nbsp;``|Psi&gt;&nbsp;=&nbsp;sum_j&nbsp;w_j&nbsp;U_{k_j}<br>
+|v_j&gt;``&nbsp;—&nbsp;amplitudes&nbsp;add,&nbsp;they&nbsp;do&nbsp;not&nbsp;average&nbsp;away.&nbsp;Readout&nbsp;is&nbsp;a<br>
+**measurement**:&nbsp;the&nbsp;Born&nbsp;rule&nbsp;``p&nbsp;=&nbsp;|&lt;v|&nbsp;U_k^dagger&nbsp;|Psi&gt;|^2&nbsp;/<br>
+||Psi||^2``&nbsp;gives&nbsp;the&nbsp;probability&nbsp;that&nbsp;the&nbsp;bucket's&nbsp;state&nbsp;collapses<br>
+onto&nbsp;this&nbsp;episode's&nbsp;content&nbsp;state.&nbsp;Cross-talk&nbsp;from&nbsp;other&nbsp;superposed<br>
+episodes&nbsp;is&nbsp;interference&nbsp;—&nbsp;it&nbsp;degrades&nbsp;fidelity&nbsp;exactly&nbsp;as&nbsp;quantum<br>
+measurement&nbsp;noise&nbsp;does,&nbsp;and&nbsp;the&nbsp;degradation&nbsp;is&nbsp;what&nbsp;the&nbsp;throat's<br>
+compression&nbsp;*is*.<br>
+&nbsp;<br>
+Similar&nbsp;texts&nbsp;hash&nbsp;into&nbsp;nearby&nbsp;angular&nbsp;sectors&nbsp;(``theta``&nbsp;is&nbsp;a&nbsp;phasor<br>
+sum&nbsp;over&nbsp;token&nbsp;angles),&nbsp;so&nbsp;related&nbsp;episodes&nbsp;superpose&nbsp;into&nbsp;each&nbsp;other<br>
+—&nbsp;similarity&nbsp;compression&nbsp;for&nbsp;free.<br>
+&nbsp;<br>
+##&nbsp;Fidelity&nbsp;budget&nbsp;(all&nbsp;geometric,&nbsp;no&nbsp;separate&nbsp;compressor)<br>
+&nbsp;<br>
+-&nbsp;``n_buckets&nbsp;∝&nbsp;r``&nbsp;—&nbsp;deeper&nbsp;coordinates&nbsp;quantize&nbsp;angle&nbsp;more&nbsp;coarsely.<br>
+-&nbsp;contribution&nbsp;weight&nbsp;``=&nbsp;r``&nbsp;—&nbsp;deep&nbsp;episodes&nbsp;carry&nbsp;less&nbsp;signal.<br>
+-&nbsp;payload&nbsp;retention&nbsp;is&nbsp;a&nbsp;step&nbsp;at&nbsp;the&nbsp;throat:&nbsp;full&nbsp;text&nbsp;on&nbsp;the&nbsp;encode<br>
+&nbsp;&nbsp;side,&nbsp;the&nbsp;``r_j``-proportional&nbsp;budget&nbsp;once&nbsp;crossed&nbsp;—&nbsp;compression<br>
+&nbsp;&nbsp;is&nbsp;the&nbsp;junction&nbsp;crossing,&nbsp;not&nbsp;a&nbsp;sweep&nbsp;over&nbsp;the&nbsp;store.<br>
+-&nbsp;the&nbsp;throat&nbsp;itself&nbsp;is&nbsp;a&nbsp;shared&nbsp;superposition&nbsp;surface:&nbsp;every&nbsp;crossing<br>
+&nbsp;&nbsp;episode&nbsp;binds&nbsp;into&nbsp;the&nbsp;same&nbsp;``r_j``-resolution&nbsp;lattice,&nbsp;so&nbsp;the<br>
+&nbsp;&nbsp;center&nbsp;is&nbsp;literally&nbsp;where&nbsp;memories&nbsp;superpose.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="hashlib.html">hashlib</a><br>
+<a href="json.html">json</a><br>
+</td><td class="multicolumn"><a href="math.html">math</a><br>
+<a href="numpy.html">numpy</a><br>
+</td><td class="multicolumn"><a href="re.html">re</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor index-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
+    
+<tr><td class="decor index-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl>
+<dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
+</dt><dd>
+<dl>
+<dt class="heading-text"><a href="Inner_World.Python.latent_spaces.gabriels_horn.html#GabrielHornMemory">GabrielHornMemory</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.gabriels_horn.html#HornCoordinate">HornCoordinate</a>
+</dt></dl>
+</dd>
+</dl>
+ <p>
+<table class="section">
+<tr class="decor title-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><a name="GabrielHornMemory">class <strong>GabrielHornMemory</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
+    
+<tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#GabrielHornMemory">GabrielHornMemory</a>(*,&nbsp;dim:&nbsp;'int'&nbsp;=&nbsp;2048,&nbsp;depth_scale:&nbsp;'float'&nbsp;=&nbsp;10.0,&nbsp;salience_pull:&nbsp;'float'&nbsp;=&nbsp;0.7,&nbsp;base_buckets:&nbsp;'int'&nbsp;=&nbsp;64,&nbsp;min_buckets:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;junction_x:&nbsp;'float&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;max_text_chars:&nbsp;'int'&nbsp;=&nbsp;4096)&nbsp;-&amp;gt;&nbsp;'None'<br>
+&nbsp;<br>
+Continuous&nbsp;multi-resolution&nbsp;horn&nbsp;store&nbsp;with&nbsp;superposed&nbsp;mouthpieces.<br>&nbsp;</span></td></tr>
+<tr><td>&nbsp;</td>
+<td class="singlecolumn">Methods defined here:<br>
+<dl><dt><a name="GabrielHornMemory-__init__"><strong>__init__</strong></a>(self, *, dim: 'int' = 2048, depth_scale: 'float' = 10.0, salience_pull: 'float' = 0.7, base_buckets: 'int' = 64, min_buckets: 'int' = 4, junction_x: 'float | None' = None, max_text_chars: 'int' = 4096) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-consolidate"><strong>consolidate</strong></a>(self, decay: 'float' = 0.05, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'int'</dt><dd><span class="code">Sleep&nbsp;consolidation:&nbsp;momentum&nbsp;inbound,&nbsp;rest&nbsp;beyond&nbsp;the&nbsp;origin.<br>
+&nbsp;<br>
+Encode-side&nbsp;episodes&nbsp;drift&nbsp;toward&nbsp;the&nbsp;origin&nbsp;at&nbsp;a&nbsp;steady<br>
+``decay``&nbsp;scaled&nbsp;by&nbsp;salience&nbsp;resistance&nbsp;—<br>
+``dx&nbsp;=&nbsp;-decay&nbsp;*&nbsp;(1&nbsp;-&nbsp;pull&nbsp;*&nbsp;salience)``&nbsp;—&nbsp;so&nbsp;they&nbsp;keep&nbsp;traveling<br>
+instead&nbsp;of&nbsp;stalling&nbsp;near&nbsp;the&nbsp;mouth.&nbsp;An&nbsp;episode&nbsp;that&nbsp;reaches<br>
+``x&nbsp;&lt;=&nbsp;junction_x``&nbsp;(the&nbsp;origin,&nbsp;where&nbsp;the&nbsp;horns&nbsp;meet)&nbsp;passes<br>
+through&nbsp;the&nbsp;throat&nbsp;—&nbsp;its&nbsp;text&nbsp;truncates&nbsp;once&nbsp;to&nbsp;the&nbsp;throat<br>
+bandwidth&nbsp;``r_j``&nbsp;and&nbsp;its&nbsp;trace&nbsp;binds&nbsp;into&nbsp;the&nbsp;shared&nbsp;junction<br>
+lattice&nbsp;—&nbsp;then&nbsp;comes&nbsp;to&nbsp;rest&nbsp;on&nbsp;the&nbsp;mirror&nbsp;horn:&nbsp;``x``&nbsp;freezes<br>
+at&nbsp;the&nbsp;crossing&nbsp;overshoot,&nbsp;payload&nbsp;and&nbsp;bucket&nbsp;weight&nbsp;stay&nbsp;at<br>
+throat&nbsp;fidelity.&nbsp;Every&nbsp;fidelity&nbsp;loss&nbsp;is&nbsp;a&nbsp;function&nbsp;of<br>
+``(|x|,&nbsp;r,&nbsp;mouth_x)``&nbsp;and&nbsp;happens&nbsp;at&nbsp;the&nbsp;center.<br>
+&nbsp;<br>
+``should_stop``&nbsp;is&nbsp;polled&nbsp;every&nbsp;few&nbsp;hundred&nbsp;episodes;&nbsp;when&nbsp;it<br>
+reports&nbsp;True&nbsp;the&nbsp;pass&nbsp;abandons&nbsp;the&nbsp;remainder&nbsp;*safely*&nbsp;—&nbsp;each<br>
+unprocessed&nbsp;episode&nbsp;is&nbsp;placed&nbsp;back&nbsp;at&nbsp;its&nbsp;original&nbsp;coordinate<br>
+(mirror-side&nbsp;traces&nbsp;keep&nbsp;their&nbsp;throat&nbsp;read),&nbsp;so&nbsp;a&nbsp;stopped<br>
+consolidation&nbsp;loses&nbsp;momentum,&nbsp;never&nbsp;episodes.&nbsp;The&nbsp;next&nbsp;sleep<br>
+transition&nbsp;simply&nbsp;consolidates&nbsp;them&nbsp;then.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-decode_similarity"><strong>decode_similarity</strong></a>(self, episode_id: 'int') -&gt; 'float | None'</dt><dd><span class="code">Measure&nbsp;an&nbsp;episode&nbsp;through&nbsp;its&nbsp;bucket;&nbsp;Born&nbsp;probability&nbsp;of&nbsp;its&nbsp;content&nbsp;state.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-encode"><strong>encode</strong></a>(self, episode_id: 'int', age_norm: 'float', salience: 'float', theta: 'float', *, emotional_weight: 'float' = 0.0, text: 'str' = '') -&gt; 'HornCoordinate'</dt><dd><span class="code">Low-level&nbsp;encode&nbsp;used&nbsp;by&nbsp;``store_episode``&nbsp;and&nbsp;legacy&nbsp;callers.<br>
+&nbsp;<br>
+``age_norm``&nbsp;sweeps&nbsp;mouth&nbsp;→&nbsp;origin:&nbsp;0&nbsp;is&nbsp;the&nbsp;mouth,&nbsp;1&nbsp;is&nbsp;the<br>
+throat,&nbsp;with&nbsp;salience&nbsp;holding&nbsp;the&nbsp;entry&nbsp;off&nbsp;the&nbsp;origin.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-junction_similarity"><strong>junction_similarity</strong></a>(self, episode_id: 'int') -&gt; 'float | None'</dt><dd><span class="code">Unbind&nbsp;an&nbsp;episode&nbsp;through&nbsp;the&nbsp;throat;&nbsp;cosine&nbsp;vs&nbsp;its&nbsp;content&nbsp;vector.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-load"><strong>load</strong></a>(self, path: 'str | Path') -&gt; 'int'</dt><dd><span class="code">Restore&nbsp;the&nbsp;store.&nbsp;``.npz``&nbsp;is&nbsp;the&nbsp;current&nbsp;format;&nbsp;legacy<br>
+``.json``&nbsp;saves&nbsp;still&nbsp;load&nbsp;(coords&nbsp;+&nbsp;records,&nbsp;buckets&nbsp;rebuilt).</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-recall"><strong>recall</strong></a>(self, episode_id: 'int') -&gt; 'dict[str, Any] | None'</dt><dd><span class="code">Unbind&nbsp;an&nbsp;episode's&nbsp;bucket&nbsp;and&nbsp;return&nbsp;coordinate,&nbsp;similarity,&nbsp;record.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-save"><strong>save</strong></a>(self, path: 'str | Path') -&gt; 'None'</dt><dd><span class="code">Persist&nbsp;the&nbsp;store&nbsp;as&nbsp;``.npz``&nbsp;—&nbsp;coords,&nbsp;records,&nbsp;and&nbsp;the<br>
+bucket/junction&nbsp;superpositions&nbsp;themselves.<br>
+&nbsp;<br>
+Vectors&nbsp;are&nbsp;*not*&nbsp;recomputed&nbsp;on&nbsp;load:&nbsp;the&nbsp;superposed&nbsp;bucket<br>
+arrays&nbsp;are&nbsp;saved&nbsp;directly&nbsp;(they&nbsp;are&nbsp;few&nbsp;and&nbsp;small),&nbsp;coords&nbsp;and<br>
+records&nbsp;restore&nbsp;the&nbsp;payloads,&nbsp;and&nbsp;mirror-side&nbsp;throat&nbsp;traces&nbsp;are<br>
+re-measured&nbsp;from&nbsp;the&nbsp;junction&nbsp;lattice&nbsp;—&nbsp;so&nbsp;load&nbsp;is&nbsp;O(buckets),<br>
+not&nbsp;O(episodes&nbsp;×&nbsp;tokenization).</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-search"><strong>search</strong></a>(self, query: 'str', *, limit: 'int' = 5) -&gt; 'list[dict[str, Any]]'</dt><dd><span class="code">Rank&nbsp;stored&nbsp;episodes&nbsp;by&nbsp;content-vector&nbsp;cosine&nbsp;similarity.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-stats"><strong>stats</strong></a>(self) -&gt; 'dict[str, float | int]'</dt><dd><span class="code">Summary&nbsp;metrics&nbsp;for&nbsp;the&nbsp;horn&nbsp;store.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-store_episode"><strong>store_episode</strong></a>(self, episode_id: 'int', *, timestamp: 'int', text: 'str', salience: 'float', emotional_tag: 'list[float] | None' = None, event_type: 'int' = 0, source_module: 'int' = 0) -&gt; 'HornCoordinate'</dt><dd><span class="code">Encode&nbsp;a&nbsp;new&nbsp;episode&nbsp;just&nbsp;inside&nbsp;the&nbsp;mouth&nbsp;of&nbsp;the&nbsp;encode&nbsp;horn.<br>
+&nbsp;<br>
+Fresh&nbsp;episodes&nbsp;enter&nbsp;at&nbsp;``x&nbsp;≈&nbsp;mouth_x``&nbsp;(``r&nbsp;≈&nbsp;1``,&nbsp;finest<br>
+buckets,&nbsp;full&nbsp;payload&nbsp;retention).&nbsp;Depth&nbsp;accrues&nbsp;only&nbsp;through<br>
+``consolidate``&nbsp;—&nbsp;geometry&nbsp;and&nbsp;sleep,&nbsp;never&nbsp;a&nbsp;clock.</span></dd></dl>
+
+<hr>
+Data descriptors defined here:<br>
+<dl><dt><strong>__dict__</strong></dt>
+<dd><span class="code">dictionary&nbsp;for&nbsp;instance&nbsp;variables</span></dd>
+</dl>
+<dl><dt><strong>__weakref__</strong></dt>
+<dd><span class="code">list&nbsp;of&nbsp;weak&nbsp;references&nbsp;to&nbsp;the&nbsp;object</span></dd>
+</dl>
+</td></tr></table> <p>
+<table class="section">
+<tr class="decor title-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><a name="HornCoordinate">class <strong>HornCoordinate</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
+    
+<tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#HornCoordinate">HornCoordinate</a>(episode_id:&nbsp;'int',&nbsp;x:&nbsp;'float',&nbsp;r:&nbsp;'float',&nbsp;theta:&nbsp;'float',&nbsp;shell:&nbsp;'int',&nbsp;bucket:&nbsp;'int',&nbsp;horn:&nbsp;'int'&nbsp;=&nbsp;0)&nbsp;-&amp;gt;&nbsp;None<br>
+&nbsp;<br>
+Position&nbsp;of&nbsp;one&nbsp;episode&nbsp;inside&nbsp;the&nbsp;mirrored&nbsp;Gabriel's&nbsp;horn.<br>&nbsp;</span></td></tr>
+<tr><td>&nbsp;</td>
+<td class="singlecolumn">Methods defined here:<br>
+<dl><dt><a name="HornCoordinate-__delattr__"><strong>__delattr__</strong></a>(self, name)</dt><dd><span class="code">Implement&nbsp;delattr(self,&nbsp;name).</span></dd></dl>
+
+<dl><dt><a name="HornCoordinate-__eq__"><strong>__eq__</strong></a>(self, other)</dt><dd><span class="code">Return&nbsp;self==value.</span></dd></dl>
+
+<dl><dt><a name="HornCoordinate-__getstate__"><strong>__getstate__</strong></a> = _dataclass_getstate(self)<span class="grey"><span class="heading-text"> from <a href="dataclasses.html">dataclasses</a></span></span></dt><dd><span class="code">#&nbsp;_dataclass_getstate&nbsp;and&nbsp;_dataclass_setstate&nbsp;are&nbsp;needed&nbsp;for&nbsp;pickling&nbsp;frozen<br>
+#&nbsp;classes&nbsp;with&nbsp;slots.&nbsp;&nbsp;These&nbsp;could&nbsp;be&nbsp;slightly&nbsp;more&nbsp;performant&nbsp;if&nbsp;we&nbsp;generated<br>
+#&nbsp;the&nbsp;code&nbsp;instead&nbsp;of&nbsp;iterating&nbsp;over&nbsp;fields.&nbsp;&nbsp;But&nbsp;that&nbsp;can&nbsp;be&nbsp;a&nbsp;project&nbsp;for<br>
+#&nbsp;another&nbsp;day,&nbsp;if&nbsp;performance&nbsp;becomes&nbsp;an&nbsp;issue.</span></dd></dl>
+
+<dl><dt><a name="HornCoordinate-__hash__"><strong>__hash__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;hash(self).</span></dd></dl>
+
+<dl><dt><a name="HornCoordinate-__init__"><strong>__init__</strong></a>(self, episode_id: 'int', x: 'float', r: 'float', theta: 'float', shell: 'int', bucket: 'int', horn: 'int' = 0) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+
+<dl><dt><a name="HornCoordinate-__repr__"><strong>__repr__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;repr(self).</span></dd></dl>
+
+<dl><dt><a name="HornCoordinate-__setattr__"><strong>__setattr__</strong></a>(self, name, value)</dt><dd><span class="code">Implement&nbsp;setattr(self,&nbsp;name,&nbsp;value).</span></dd></dl>
+
+<dl><dt><a name="HornCoordinate-__setstate__"><strong>__setstate__</strong></a> = _dataclass_setstate(self, state)<span class="grey"><span class="heading-text"> from <a href="dataclasses.html">dataclasses</a></span></span></dt></dl>
+
+<hr>
+Data descriptors defined here:<br>
+<dl><dt><strong>bucket</strong></dt>
+</dl>
+<dl><dt><strong>episode_id</strong></dt>
+</dl>
+<dl><dt><strong>horn</strong></dt>
+</dl>
+<dl><dt><strong>r</strong></dt>
+</dl>
+<dl><dt><strong>shell</strong></dt>
+</dl>
+<dl><dt><strong>theta</strong></dt>
+</dl>
+<dl><dt><strong>x</strong></dt>
+</dl>
+<hr>
+Data and other attributes defined here:<br>
+<dl><dt><strong>__annotations__</strong> = {'bucket': 'int', 'episode_id': 'int', 'horn': 'int', 'r': 'float', 'shell': 'int', 'theta': 'float', 'x': 'float'}</dl>
+
+<dl><dt><strong>__dataclass_fields__</strong> = {'bucket': Field(name='bucket',type='int',default=&lt;dataclas...appingproxy({}),kw_only=False,_field_type=_FIELD), 'episode_id': Field(name='episode_id',type='int',default=&lt;data...appingproxy({}),kw_only=False,_field_type=_FIELD), 'horn': Field(name='horn',type='int',default=0,default_f...appingproxy({}),kw_only=False,_field_type=_FIELD), 'r': Field(name='r',type='float',default=&lt;dataclasses...appingproxy({}),kw_only=False,_field_type=_FIELD), 'shell': Field(name='shell',type='int',default=&lt;dataclass...appingproxy({}),kw_only=False,_field_type=_FIELD), 'theta': Field(name='theta',type='float',default=&lt;datacla...appingproxy({}),kw_only=False,_field_type=_FIELD), 'x': Field(name='x',type='float',default=&lt;dataclasses...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
+
+<dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
+
+<dl><dt><strong>__match_args__</strong> = ('episode_id', 'x', 'r', 'theta', 'shell', 'bucket', 'horn')</dl>
+
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['GabrielHornMemory', 'HornCoordinate']</td></tr></table>
+</body></html>

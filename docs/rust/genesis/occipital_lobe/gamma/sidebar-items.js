@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BIND_STEPS","CHROMA_MIN","LUM_FLOOR","PALETTE_GROUND","PALETTE_HUE_BASE","PALETTE_NEUTRAL_DARK","PALETTE_NEUTRAL_LIGHT","TWO_PI"],"fn":["opponent_hue","opponent_to_lms","palette_index","palette_name"],"struct":["GammaField","ProtoObject"]};

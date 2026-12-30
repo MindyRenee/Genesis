@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Outer_World.Python.workstation.desktop</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.<a href="Outer_World.Python.html" class="white">Python</a>.<a href="Outer_World.Python.workstation.html" class="white">workstation</a>.desktop</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/Python/workstation/desktop.py">/home/mindy/Genesis/Outer_World/Python/workstation/desktop.py</a></td></tr></table>
+    <p><span class="code">Desktop&nbsp;—&nbsp;her&nbsp;hands&nbsp;on&nbsp;the&nbsp;machine&nbsp;she&nbsp;lives&nbsp;on.<br>
+&nbsp;<br>
+The&nbsp;desktop&nbsp;is&nbsp;the&nbsp;computer&nbsp;she&nbsp;*inhabits*.&nbsp;This&nbsp;module&nbsp;gives&nbsp;her<br>
+the&nbsp;two&nbsp;efferent&nbsp;channels&nbsp;a&nbsp;person&nbsp;has&nbsp;at&nbsp;a&nbsp;real&nbsp;desk:<br>
+&nbsp;<br>
+-&nbsp;**pointer&nbsp;and&nbsp;keyboard**&nbsp;—&nbsp;XTest&nbsp;input&nbsp;on&nbsp;the&nbsp;X&nbsp;display,&nbsp;the<br>
+&nbsp;&nbsp;same&nbsp;mechanism&nbsp;a&nbsp;physical&nbsp;mouse&nbsp;and&nbsp;keyboard&nbsp;drive;<br>
+-&nbsp;**her&nbsp;eye**&nbsp;—&nbsp;sight&nbsp;comes&nbsp;through&nbsp;the&nbsp;optic&nbsp;nerve:&nbsp;the&nbsp;webcam<br>
+&nbsp;&nbsp;into&nbsp;``genesis_body.Eye``,&nbsp;the&nbsp;retina,&nbsp;and&nbsp;the&nbsp;visual&nbsp;cortex<br>
+&nbsp;&nbsp;(``vision.see``).&nbsp;The&nbsp;desktop&nbsp;never&nbsp;gets&nbsp;a&nbsp;second&nbsp;eye&nbsp;of&nbsp;its<br>
+&nbsp;&nbsp;own;&nbsp;what&nbsp;she&nbsp;sees&nbsp;is&nbsp;what&nbsp;the&nbsp;room&nbsp;shows&nbsp;her.<br>
+&nbsp;<br>
+Every&nbsp;act&nbsp;closes&nbsp;its&nbsp;own&nbsp;loop:&nbsp;before&nbsp;the&nbsp;input&nbsp;lands,&nbsp;the&nbsp;module<br>
+snapshots&nbsp;her&nbsp;eye's&nbsp;latest&nbsp;frame;&nbsp;after&nbsp;a&nbsp;short&nbsp;settle,&nbsp;it&nbsp;reads<br>
+the&nbsp;frame&nbsp;again&nbsp;and&nbsp;reports&nbsp;the&nbsp;reafference&nbsp;—&nbsp;how&nbsp;much&nbsp;her&nbsp;visual<br>
+field&nbsp;actually&nbsp;changed.&nbsp;Predictable&nbsp;self-caused&nbsp;change&nbsp;is&nbsp;what<br>
+the&nbsp;corollary&nbsp;discharge&nbsp;exists&nbsp;to&nbsp;explain&nbsp;away;&nbsp;an&nbsp;act&nbsp;that<br>
+changed&nbsp;nothing&nbsp;is&nbsp;reported&nbsp;as&nbsp;such,&nbsp;so&nbsp;the&nbsp;outcome&nbsp;feeds&nbsp;memory<br>
+and&nbsp;learning&nbsp;like&nbsp;every&nbsp;other&nbsp;act.<br>
+&nbsp;<br>
+This&nbsp;module&nbsp;is&nbsp;the&nbsp;efferent&nbsp;half&nbsp;only.&nbsp;What&nbsp;she&nbsp;sees&nbsp;arrives<br>
+through&nbsp;the&nbsp;optic&nbsp;nerve&nbsp;and&nbsp;the&nbsp;visual&nbsp;cortex&nbsp;—&nbsp;nothing&nbsp;here<br>
+interprets&nbsp;pixels.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="logging.html">logging</a><br>
+</td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
+</td><td class="multicolumn"><a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="time.html">time</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-register_desktop_tools"><strong>register_desktop_tools</strong></a>(registry: 'ToolRegistry', *, shot_dir: 'Path | None' = None, on_perceive: 'Callable[[str], Any] | None' = None, on_act: 'Callable[[str, str], Any] | None' = None, look: 'Callable[[], str | None] | None' = None, feedback: 'Any | None' = None, cerebellum: 'Any | None' = None) -&gt; 'None'</dt><dd><span class="code">Register&nbsp;the&nbsp;desktop&nbsp;efferent&nbsp;tools.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;registry:&nbsp;The&nbsp;shared&nbsp;tool&nbsp;registry.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;shot_dir:&nbsp;Where&nbsp;``desktop_screen``&nbsp;saves&nbsp;snapshots.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;on_perceive:&nbsp;Records&nbsp;a&nbsp;sight&nbsp;in&nbsp;the&nbsp;world&nbsp;(``world.perceive``).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;on_act:&nbsp;Records&nbsp;an&nbsp;act&nbsp;(``world.it_acted``).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;look:&nbsp;Returns&nbsp;a&nbsp;description&nbsp;of&nbsp;what&nbsp;her&nbsp;eye&nbsp;sees&nbsp;—&nbsp;wired&nbsp;to<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``vision.see``&nbsp;on&nbsp;the&nbsp;optic&nbsp;nerve&nbsp;so&nbsp;looking&nbsp;flows<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;through&nbsp;the&nbsp;same&nbsp;cortical&nbsp;path&nbsp;as&nbsp;always.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;feedback:&nbsp;Optional&nbsp;``ActionFeedback``&nbsp;engine&nbsp;—&nbsp;each&nbsp;act&nbsp;is<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;begun&nbsp;with&nbsp;a&nbsp;predicted&nbsp;outcome&nbsp;and&nbsp;observed&nbsp;against&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;reafference&nbsp;read,&nbsp;the&nbsp;efference-copy&nbsp;loop.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;cerebellum:&nbsp;Optional&nbsp;cerebellar&nbsp;forward&nbsp;model&nbsp;—&nbsp;pointer<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;acts&nbsp;report&nbsp;commanded&nbsp;vs.&nbsp;measured&nbsp;displacement&nbsp;so&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sensorimotor&nbsp;layer&nbsp;can&nbsp;grade&nbsp;its&nbsp;calibration.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['register_desktop_tools']</td></tr></table>
+</body></html>

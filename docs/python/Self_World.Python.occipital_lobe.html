@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: package Self_World.Python.occipital_lobe</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.Python.html" class="white">Python</a>.occipital_lobe</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/occipital_lobe/__init__.py">/home/mindy/Genesis/Self_World/Python/occipital_lobe/__init__.py</a></td></tr></table>
+    <p><span class="code">Occipital&nbsp;subsystem&nbsp;—&nbsp;vision:&nbsp;the&nbsp;eye&nbsp;and&nbsp;visual&nbsp;processing.<br>
+&nbsp;<br>
+════════════════════════════════════════════════════════════════════════<br>
+ANATOMY&nbsp;AND&nbsp;FUNCTION<br>
+════════════════════════════════════════════════════════════════════════<br>
+&nbsp;<br>
+The&nbsp;occipital&nbsp;lobe&nbsp;is&nbsp;the&nbsp;visual&nbsp;cortex.&nbsp;It&nbsp;receives&nbsp;the&nbsp;eye's<br>
+retinal&nbsp;signal&nbsp;through&nbsp;the&nbsp;lateral&nbsp;geniculate&nbsp;nucleus&nbsp;of&nbsp;the<br>
+thalamus&nbsp;and&nbsp;extracts&nbsp;form,&nbsp;motion,&nbsp;color,&nbsp;and&nbsp;depth.&nbsp;In&nbsp;Genesis<br>
+the&nbsp;afferent&nbsp;path&nbsp;is&nbsp;``sight.optic_nerve``&nbsp;—&nbsp;the&nbsp;mind's&nbsp;end&nbsp;of&nbsp;the<br>
+body's&nbsp;optic&nbsp;nerve&nbsp;—&nbsp;and&nbsp;everything&nbsp;downstream&nbsp;of&nbsp;it&nbsp;lives&nbsp;here:<br>
+&nbsp;<br>
+-&nbsp;``vision``&nbsp;—&nbsp;the&nbsp;``Vision``&nbsp;organ:&nbsp;thalamic&nbsp;gate,&nbsp;frame&nbsp;capture,<br>
+&nbsp;&nbsp;the&nbsp;mathematical&nbsp;eye,&nbsp;scene&nbsp;assembly,&nbsp;and&nbsp;integration&nbsp;into<br>
+&nbsp;&nbsp;memory,&nbsp;chemistry,&nbsp;and&nbsp;brain&nbsp;waves.<br>
+-&nbsp;``visual_cortex``&nbsp;—&nbsp;the&nbsp;learned&nbsp;ventral&nbsp;"what"&nbsp;stream.<br>
+-&nbsp;``vtc``&nbsp;—&nbsp;the&nbsp;ventral&nbsp;temporal&nbsp;feature&nbsp;space&nbsp;(incremental&nbsp;PCA).<br>
+-&nbsp;``mtl_bridge``&nbsp;—&nbsp;the&nbsp;VTC&nbsp;→&nbsp;concept&nbsp;embedding&nbsp;projection.<br>
+-&nbsp;``image_utils``&nbsp;—&nbsp;image&nbsp;loading,&nbsp;decoding,&nbsp;and&nbsp;vision&nbsp;resizing.<br>
+-&nbsp;``epipolar``&nbsp;—&nbsp;MSTd&nbsp;two-view&nbsp;geometry:&nbsp;self-motion,&nbsp;heading,<br>
+&nbsp;&nbsp;parallax&nbsp;depth.<br>
+-&nbsp;``motion``&nbsp;—&nbsp;MT/V5&nbsp;optic&nbsp;flow&nbsp;between&nbsp;consecutive&nbsp;frames.<br>
+-&nbsp;``saliency``&nbsp;—&nbsp;LIP&nbsp;topographic&nbsp;saliency&nbsp;map&nbsp;and&nbsp;attentional<br>
+&nbsp;&nbsp;selection&nbsp;(the&nbsp;dorsal&nbsp;"where"&nbsp;stream's&nbsp;priority&nbsp;map).<br>
+-&nbsp;``visual_spacetime``&nbsp;—&nbsp;the&nbsp;calibrated&nbsp;bridge&nbsp;from&nbsp;visual&nbsp;geometry<br>
+&nbsp;&nbsp;into&nbsp;the&nbsp;shared&nbsp;self/inner/outer&nbsp;causal&nbsp;workspace.<br>
+-&nbsp;``object_recognition``&nbsp;—&nbsp;IT&nbsp;cortex:&nbsp;YOLOv5s&nbsp;object&nbsp;detection.<br>
+-&nbsp;``recognition``&nbsp;—&nbsp;FFA:&nbsp;YuNet&nbsp;detection&nbsp;+&nbsp;SFace&nbsp;face&nbsp;embeddings.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Package Contents</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.Python.occipital_lobe.epipolar.html">epipolar</a><br>
+<a href="Self_World.Python.occipital_lobe.image_utils.html">image_utils</a><br>
+<a href="Self_World.Python.occipital_lobe.motion.html">motion</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.occipital_lobe.mtl_bridge.html">mtl_bridge</a><br>
+<a href="Self_World.Python.occipital_lobe.object_recognition.html">object_recognition</a><br>
+<a href="Self_World.Python.occipital_lobe.recognition.html">recognition</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.occipital_lobe.saliency.html">saliency</a><br>
+<a href="Self_World.Python.occipital_lobe.sight.html"><strong>sight</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.occipital_lobe.vision.html">vision</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.occipital_lobe.visual_cortex.html">visual_cortex</a><br>
+<a href="Self_World.Python.occipital_lobe.visual_spacetime.html">visual_spacetime</a><br>
+<a href="Self_World.Python.occipital_lobe.vtc.html">vtc</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['epipolar', 'image_utils', 'motion', 'mtl_bridge', 'object_recognition', 'recognition', 'saliency', 'sight', 'vision', 'visual_cortex', 'visual_spacetime', 'vtc']</td></tr></table>
+</body></html>

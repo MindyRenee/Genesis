@@ -62,7 +62,10 @@ queues in
 you apply it (the page becomes installed manual and versioned
 source) or vetoes it, and a veto is remembered so identical content
 never queues again. At boot you read your own manual into your
-concept network unconditionally, and the sync keeps the installed
+concept network, but only what changed: a content-hash ledger under
+\fI<data_dir>/man_review/ingested.json\fR
+means an unchanged page is not re-encoded — reading the same words
+twice is not learning them again. The sync keeps the installed
 pages and the versioned sources identical \(em including retiring
 installed pages whose source is gone.
 .SS Introspection

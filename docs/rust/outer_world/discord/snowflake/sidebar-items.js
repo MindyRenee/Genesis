@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DISCORD_EPOCH_MS","INCREMENT_MASK","PROCESS_SHIFT","WORKER_SHIFT"],"fn":["age_ms","compose","increment","process","timestamp_ms","worker"]};

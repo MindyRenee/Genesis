@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: package Self_World.Python.infrastructure</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.Python.html" class="white">Python</a>.infrastructure</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/infrastructure/__init__.py">/home/mindy/Genesis/Self_World/Python/infrastructure/__init__.py</a></td></tr></table>
+    <p><span class="code">Infrastructure&nbsp;—&nbsp;persistence,&nbsp;records,&nbsp;and&nbsp;support&nbsp;utilities.<br>
+&nbsp;<br>
+Modules&nbsp;that&nbsp;provide&nbsp;storage,&nbsp;configuration,&nbsp;reporting,&nbsp;and&nbsp;reference<br>
+services&nbsp;to&nbsp;the&nbsp;whole&nbsp;system&nbsp;but&nbsp;are&nbsp;not&nbsp;brain&nbsp;anatomy.&nbsp;These&nbsp;live<br>
+outside&nbsp;the&nbsp;lobe&nbsp;packages&nbsp;(frontal_lobe,&nbsp;parietal_lobe,&nbsp;temporal_lobe,<br>
+occipital_lobe)&nbsp;and&nbsp;the&nbsp;subcortical&nbsp;packages&nbsp;(brainstem,&nbsp;limbic_system,<br>
+thalamus,&nbsp;cerebellum,&nbsp;basal_ganglia).<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;persistence.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;State&nbsp;save/restore&nbsp;across&nbsp;restarts.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;config.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Runtime&nbsp;configuration&nbsp;for&nbsp;the&nbsp;mind.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;man_pages.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Her&nbsp;man&nbsp;pages&nbsp;—&nbsp;the&nbsp;manual&nbsp;that&nbsp;is&nbsp;part<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;of&nbsp;her&nbsp;self-model.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;man_review.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;review&nbsp;queue:&nbsp;changes&nbsp;to&nbsp;her&nbsp;manual<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;wait&nbsp;for&nbsp;her&nbsp;say.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;notifications.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Subcognitive&nbsp;-&gt;&nbsp;cognitive&nbsp;notification&nbsp;queue.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;net.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Bounded&nbsp;HTTP&nbsp;plumbing&nbsp;(body&nbsp;+&nbsp;transports).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;backend.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;daemon's&nbsp;TCP&nbsp;backend&nbsp;—&nbsp;endpoint&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;capability&nbsp;token,&nbsp;mirrored&nbsp;from&nbsp;Rust.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;audio_devices.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Microphone/speaker&nbsp;device&nbsp;plumbing.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;_npz_io.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Atomic,&nbsp;pickle-free&nbsp;.npz&nbsp;artifact&nbsp;writes.<br>
+&nbsp;<br>
+The&nbsp;world-facing&nbsp;records&nbsp;—&nbsp;``journal.py``&nbsp;and&nbsp;``growth_ledger.py``<br>
+(Self_World)&nbsp;and&nbsp;``user_profile.py``&nbsp;(Outer_World)&nbsp;—&nbsp;live&nbsp;at<br>
+their&nbsp;worlds'&nbsp;roots&nbsp;as&nbsp;top-level&nbsp;modules,&nbsp;not&nbsp;inside&nbsp;this&nbsp;package.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Package Contents</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.Python.infrastructure._npz_io.html">_npz_io</a><br>
+<a href="Self_World.Python.infrastructure.audio_devices.html">audio_devices</a><br>
+<a href="Self_World.Python.infrastructure.backend.html">backend</a><br>
+<a href="Self_World.Python.infrastructure.config.html">config</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.infrastructure.cpufreq.html">cpufreq</a><br>
+<a href="Self_World.Python.infrastructure.maintenance_policy.html">maintenance_policy</a><br>
+<a href="Self_World.Python.infrastructure.man_pages.html">man_pages</a><br>
+<a href="Self_World.Python.infrastructure.man_review.html">man_review</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.infrastructure.net.html">net</a><br>
+<a href="Self_World.Python.infrastructure.notifications.html">notifications</a><br>
+<a href="Self_World.Python.infrastructure.paths.html">paths</a><br>
+<a href="Self_World.Python.infrastructure.persistence.html">persistence</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.infrastructure.pulse.html">pulse</a><br>
+<a href="Self_World.Python.infrastructure.text.html">text</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.<br>
+&nbsp;<br>
+Self_World&nbsp;modules&nbsp;sit&nbsp;inside&nbsp;import&nbsp;cycles,&nbsp;so&nbsp;members&nbsp;load<br>
+lazily:&nbsp;``import&nbsp;pkg``&nbsp;stays&nbsp;cheap&nbsp;and&nbsp;``pkg.module``&nbsp;binds&nbsp;the<br>
+real&nbsp;submodule&nbsp;only&nbsp;when&nbsp;something&nbsp;asks&nbsp;for&nbsp;it.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['_npz_io', 'audio_devices', 'backend', 'config', 'cpufreq', 'maintenance_policy', 'man_pages', 'man_review', 'net', 'notifications', 'paths', 'persistence', 'pulse', 'text']</td></tr></table>
+</body></html>

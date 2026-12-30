@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"fn":["catmull_rom","cubic_bezier","cubic_bezier_arc_length","cubic_bezier_subdivide","lerp","lerp_pt","polyline_length","quadratic_bezier","sample_cubic"],"type":["Point"]};

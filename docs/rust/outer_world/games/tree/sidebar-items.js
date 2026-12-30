@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["WIN"],"fn":["best_move","negamax","search_value"],"trait":["Game"]};

@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Outer_World.Python.art.painting</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.<a href="Outer_World.Python.html" class="white">Python</a>.<a href="Outer_World.Python.art.html" class="white">art</a>.painting</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/Python/art/painting.py">/home/mindy/Genesis/Outer_World/Python/art/painting.py</a></td></tr></table>
+    <p><span class="code">Painting&nbsp;—&nbsp;how&nbsp;she&nbsp;moves&nbsp;when&nbsp;she&nbsp;sits&nbsp;down&nbsp;to&nbsp;draw.<br>
+&nbsp;<br>
+This&nbsp;module&nbsp;is&nbsp;*her&nbsp;side*&nbsp;of&nbsp;the&nbsp;program:&nbsp;the&nbsp;part&nbsp;that&nbsp;decides&nbsp;where<br>
+her&nbsp;hand&nbsp;goes&nbsp;and&nbsp;what&nbsp;it&nbsp;carries.&nbsp;It&nbsp;is&nbsp;deliberately&nbsp;free&nbsp;play&nbsp;—&nbsp;the<br>
+way&nbsp;a&nbsp;person&nbsp;explores&nbsp;a&nbsp;paint&nbsp;program&nbsp;is&nbsp;by&nbsp;trying&nbsp;things.&nbsp;She&nbsp;picks<br>
+a&nbsp;color&nbsp;anywhere&nbsp;on&nbsp;the&nbsp;wheel,&nbsp;dials&nbsp;a&nbsp;brush&nbsp;anywhere&nbsp;in&nbsp;parameter<br>
+space&nbsp;(any&nbsp;size,&nbsp;any&nbsp;softness,&nbsp;any&nbsp;scatter,&nbsp;any&nbsp;texture&nbsp;—&nbsp;including<br>
+lifting&nbsp;paint&nbsp;off&nbsp;the&nbsp;sheet&nbsp;again),&nbsp;and&nbsp;moves&nbsp;through&nbsp;any&nbsp;path&nbsp;across<br>
+the&nbsp;page.<br>
+&nbsp;<br>
+The&nbsp;sitting&nbsp;is&nbsp;hers&nbsp;without&nbsp;fences:&nbsp;there&nbsp;is&nbsp;no&nbsp;gesture&nbsp;menu,&nbsp;no<br>
+prescribed&nbsp;color&nbsp;sectors,&nbsp;no&nbsp;fixed&nbsp;sitting&nbsp;length,&nbsp;no&nbsp;fixed&nbsp;mark<br>
+count,&nbsp;no&nbsp;bounded&nbsp;brush&nbsp;or&nbsp;palette&nbsp;ranges,&nbsp;and&nbsp;no&nbsp;gate&nbsp;on&nbsp;when&nbsp;she&nbsp;may<br>
+draw.&nbsp;Every&nbsp;mark&nbsp;is&nbsp;a&nbsp;fresh&nbsp;roll&nbsp;over&nbsp;the&nbsp;whole&nbsp;domain;&nbsp;her&nbsp;own&nbsp;art<br>
+history&nbsp;is&nbsp;the&nbsp;only&nbsp;thing&nbsp;that&nbsp;leans&nbsp;the&nbsp;next&nbsp;roll.<br>
+&nbsp;<br>
+There&nbsp;is&nbsp;no&nbsp;prescription&nbsp;here:&nbsp;no&nbsp;fixed&nbsp;technique&nbsp;list,&nbsp;no&nbsp;required<br>
+subject,&nbsp;no&nbsp;chemical&nbsp;pipeline.&nbsp;The&nbsp;medium&nbsp;(``canvas.Canvas``)&nbsp;supplies<br>
+paper,&nbsp;color,&nbsp;and&nbsp;a&nbsp;parameterized&nbsp;brush;&nbsp;this&nbsp;supplies&nbsp;motion.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="colorsys.html">colorsys</a><br>
+</td><td class="multicolumn"><a href="itertools.html">itertools</a><br>
+</td><td class="multicolumn"><a href="math.html">math</a><br>
+</td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor index-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
+    
+<tr><td class="decor index-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl>
+<dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
+</dt><dd>
+<dl>
+<dt class="heading-text"><a href="Outer_World.Python.art.painting.html#Painter">Painter</a>
+</dt></dl>
+</dd>
+</dl>
+ <p>
+<table class="section">
+<tr class="decor title-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><a name="Painter">class <strong>Painter</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
+    
+<tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#Painter">Painter</a>(seed:&nbsp;'int&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;'None'<br>
+&nbsp;<br>
+Her&nbsp;hand&nbsp;at&nbsp;the&nbsp;program&nbsp;—&nbsp;free,&nbsp;exploratory&nbsp;mark-making.<br>
+&nbsp;<br>
+Each&nbsp;call&nbsp;to&nbsp;:meth:`paint`&nbsp;is&nbsp;one&nbsp;sitting:&nbsp;a&nbsp;fresh&nbsp;sheet,&nbsp;a&nbsp;run&nbsp;of<br>
+marks&nbsp;she&nbsp;chooses&nbsp;move&nbsp;by&nbsp;move,&nbsp;then&nbsp;the&nbsp;finished&nbsp;piece.&nbsp;Nothing<br>
+is&nbsp;planned&nbsp;ahead&nbsp;of&nbsp;time,&nbsp;and&nbsp;nothing&nbsp;caps&nbsp;what&nbsp;she&nbsp;may&nbsp;try.<br>&nbsp;</span></td></tr>
+<tr><td>&nbsp;</td>
+<td class="singlecolumn">Methods defined here:<br>
+<dl><dt><a name="Painter-__init__"><strong>__init__</strong></a>(self, seed: 'int | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+
+<dl><dt><a name="Painter-paint"><strong>paint</strong></a>(self, canvas: 'Canvas', emotion: 'EmotionalState | None' = None) -&gt; 'DrawingResult | None'</dt><dd><span class="code">One&nbsp;sitting&nbsp;at&nbsp;the&nbsp;program.&nbsp;Returns&nbsp;the&nbsp;finished&nbsp;drawing.</span></dd></dl>
+
+<hr>
+Data descriptors defined here:<br>
+<dl><dt><strong>__dict__</strong></dt>
+<dd><span class="code">dictionary&nbsp;for&nbsp;instance&nbsp;variables</span></dd>
+</dl>
+<dl><dt><strong>__weakref__</strong></dt>
+<dd><span class="code">list&nbsp;of&nbsp;weak&nbsp;references&nbsp;to&nbsp;the&nbsp;object</span></dd>
+</dl>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['Painter']</td></tr></table>
+</body></html>

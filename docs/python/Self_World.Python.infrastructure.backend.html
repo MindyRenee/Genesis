@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Self_World.Python.infrastructure.backend</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.Python.html" class="white">Python</a>.<a href="Self_World.Python.infrastructure.html" class="white">infrastructure</a>.backend</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/infrastructure/backend.py">/home/mindy/Genesis/Self_World/Python/infrastructure/backend.py</a></td></tr></table>
+    <p><span class="code">Backend&nbsp;—&nbsp;the&nbsp;daemon's&nbsp;TCP&nbsp;surface,&nbsp;mirrored&nbsp;from&nbsp;``infrastructure/backend.rs``.<br>
+&nbsp;<br>
+The&nbsp;daemon's&nbsp;canonical&nbsp;control&nbsp;plane&nbsp;is&nbsp;the&nbsp;Unix&nbsp;socket<br>
+(``~/.local/share/genesis/genesis.sock``).&nbsp;The&nbsp;Rust&nbsp;side&nbsp;also&nbsp;listens<br>
+on&nbsp;TCP&nbsp;—&nbsp;same&nbsp;protocol,&nbsp;same&nbsp;handshake,&nbsp;same&nbsp;commands&nbsp;—&nbsp;for&nbsp;consumers<br>
+a&nbsp;filesystem&nbsp;path&nbsp;cannot&nbsp;reach.&nbsp;This&nbsp;module&nbsp;resolves&nbsp;*where*&nbsp;that<br>
+listener&nbsp;is,&nbsp;computing&nbsp;the&nbsp;identical&nbsp;answer&nbsp;the&nbsp;Rust&nbsp;side&nbsp;computes&nbsp;so<br>
+either&nbsp;half&nbsp;can&nbsp;find&nbsp;the&nbsp;port&nbsp;without&nbsp;a&nbsp;config&nbsp;file.<br>
+&nbsp;<br>
+##&nbsp;Access&nbsp;control<br>
+&nbsp;<br>
+The&nbsp;Unix&nbsp;socket&nbsp;is&nbsp;``srwx------``&nbsp;—&nbsp;owner-only.&nbsp;TCP&nbsp;has&nbsp;no&nbsp;filesystem<br>
+to&nbsp;lean&nbsp;on,&nbsp;and&nbsp;``SO_PEERCRED``&nbsp;reports&nbsp;nothing&nbsp;useful&nbsp;on&nbsp;TCP&nbsp;(uid<br>
+``-1``,&nbsp;measured&nbsp;on&nbsp;this&nbsp;host).&nbsp;So&nbsp;the&nbsp;daemon&nbsp;draws&nbsp;the&nbsp;same&nbsp;boundary<br>
+with&nbsp;a&nbsp;capability:&nbsp;at&nbsp;startup&nbsp;it&nbsp;writes&nbsp;a&nbsp;random&nbsp;token&nbsp;to<br>
+``&lt;data-dir&gt;/backend.token``&nbsp;—&nbsp;inside&nbsp;the&nbsp;same&nbsp;owner-private&nbsp;directory<br>
+the&nbsp;socket&nbsp;lives&nbsp;in&nbsp;—&nbsp;and&nbsp;every&nbsp;TCP&nbsp;client&nbsp;must&nbsp;present&nbsp;that&nbsp;token&nbsp;as<br>
+the&nbsp;first&nbsp;line&nbsp;on&nbsp;the&nbsp;wire,&nbsp;before&nbsp;the&nbsp;protocol&nbsp;handshake.&nbsp;Possession<br>
+of&nbsp;the&nbsp;token&nbsp;*is*&nbsp;the&nbsp;permission;&nbsp;the&nbsp;data&nbsp;directory's&nbsp;own&nbsp;permissions<br>
+guard&nbsp;it.&nbsp;A&nbsp;wrong&nbsp;or&nbsp;missing&nbsp;token&nbsp;closes&nbsp;the&nbsp;connection&nbsp;before&nbsp;a<br>
+single&nbsp;protocol&nbsp;byte&nbsp;is&nbsp;served.<br>
+&nbsp;<br>
+##&nbsp;Address<br>
+&nbsp;<br>
+``GENESIS_BACKEND_BIND``&nbsp;sets&nbsp;the&nbsp;bind&nbsp;address&nbsp;(default&nbsp;``127.0.0.1``)<br>
+and&nbsp;``GENESIS_BACKEND_PORT``&nbsp;the&nbsp;port.&nbsp;Unset,&nbsp;the&nbsp;port&nbsp;derives&nbsp;from<br>
+the&nbsp;machine's&nbsp;own&nbsp;identity&nbsp;—&nbsp;FNV-1a&nbsp;over&nbsp;``/etc/machine-id``<br>
+(hostname&nbsp;fallback)&nbsp;folded&nbsp;into&nbsp;20000–29999&nbsp;—&nbsp;stable&nbsp;per&nbsp;machine,<br>
+below&nbsp;the&nbsp;ephemeral&nbsp;range.&nbsp;``GENESIS_BACKEND=off``&nbsp;disables&nbsp;the<br>
+listener;&nbsp;the&nbsp;Unix&nbsp;socket&nbsp;is&nbsp;unaffected&nbsp;either&nbsp;way.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="os.html">os</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-backend_addr"><strong>backend_addr</strong></a>() -&gt; 'tuple[str, int] | None'</dt><dd><span class="code">The&nbsp;daemon's&nbsp;TCP&nbsp;endpoint&nbsp;from&nbsp;the&nbsp;live&nbsp;environment.</span></dd></dl>
+ <dl><dt><a name="-default_port"><strong>default_port</strong></a>() -&gt; 'int'</dt><dd><span class="code">The&nbsp;port&nbsp;this&nbsp;machine&nbsp;listens&nbsp;on&nbsp;when&nbsp;none&nbsp;is&nbsp;pinned.</span></dd></dl>
+ <dl><dt><a name="-listen_addr"><strong>listen_addr</strong></a>(enable_env: 'str | None' = None, bind_env: 'str | None' = None, port_env: 'str | None' = None, *, port_seed: 'int | None' = None) -&gt; 'tuple[str, int] | None'</dt><dd><span class="code">Resolve&nbsp;the&nbsp;backend&nbsp;endpoint&nbsp;as&nbsp;``(host,&nbsp;port)``,&nbsp;or&nbsp;``None``.<br>
+&nbsp;<br>
+Pure&nbsp;over&nbsp;its&nbsp;arguments&nbsp;so&nbsp;the&nbsp;rule&nbsp;is&nbsp;testable&nbsp;without&nbsp;mutating<br>
+process-wide&nbsp;environment&nbsp;state&nbsp;—&nbsp;the&nbsp;same&nbsp;discipline&nbsp;as<br>
+``data_dir.resolve``.&nbsp;``<a href="#-listen_addr">listen_addr</a>()``&nbsp;with&nbsp;no&nbsp;arguments&nbsp;reads<br>
+the&nbsp;process&nbsp;environment.</span></dd></dl>
+ <dl><dt><a name="-read_token"><strong>read_token</strong></a>(data_dir: 'str | Path') -&gt; 'str | None'</dt><dd><span class="code">Read&nbsp;the&nbsp;backend&nbsp;token&nbsp;without&nbsp;minting&nbsp;one&nbsp;—&nbsp;the&nbsp;client&nbsp;side.<br>
+&nbsp;<br>
+``None``&nbsp;when&nbsp;absent&nbsp;or&nbsp;unreadable;&nbsp;the&nbsp;connection&nbsp;will&nbsp;simply<br>
+fail&nbsp;authentication,&nbsp;which&nbsp;is&nbsp;the&nbsp;correct&nbsp;outcome&nbsp;for&nbsp;a&nbsp;missing<br>
+capability.&nbsp;The&nbsp;daemon&nbsp;mints&nbsp;the&nbsp;file&nbsp;via<br>
+``infrastructure.backend.ensure_token``&nbsp;on&nbsp;the&nbsp;Rust&nbsp;side.</span></dd></dl>
+ <dl><dt><a name="-token_line"><strong>token_line</strong></a>(token: 'str') -&gt; 'bytes'</dt><dd><span class="code">The&nbsp;exact&nbsp;bytes&nbsp;a&nbsp;client&nbsp;must&nbsp;send&nbsp;as&nbsp;its&nbsp;first&nbsp;line&nbsp;—&nbsp;kept&nbsp;in<br>
+one&nbsp;place&nbsp;so&nbsp;neither&nbsp;side&nbsp;can&nbsp;drift&nbsp;from&nbsp;the&nbsp;other's&nbsp;framing.</span></dd></dl>
+ <dl><dt><a name="-token_path"><strong>token_path</strong></a>(data_dir: 'str | Path') -&gt; 'Path'</dt><dd><span class="code">Where&nbsp;the&nbsp;backend&nbsp;token&nbsp;lives&nbsp;—&nbsp;inside&nbsp;the&nbsp;data&nbsp;directory,<br>
+whose&nbsp;own&nbsp;permissions&nbsp;already&nbsp;guard&nbsp;everything&nbsp;else&nbsp;she&nbsp;owns.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>BIND_ENV</strong> = 'GENESIS_BACKEND_BIND'<br>
+<strong>ENABLE_ENV</strong> = 'GENESIS_BACKEND'<br>
+<strong>PORT_ENV</strong> = 'GENESIS_BACKEND_PORT'</td></tr></table>
+</body></html>

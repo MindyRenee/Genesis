@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["DOF_BLUR_DEG","FOVEA_DEG","F_POST_M","GRID","LATENCY_MEAN_S","PLR_LUM_SCALE","RETINA_W_M","SACCADE_SUPPRESS_S"],"enum":["Frame"],"fn":["bilinear3","opponent_coordinates","standard_scene"],"struct":["AfferentMaps","Eye","EyeMove","FrameState","MotionOut","SceneObject","StepState"],"trait":["EyeDevice"],"type":["RetinalImage"]};

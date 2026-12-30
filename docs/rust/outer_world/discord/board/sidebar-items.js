@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BOARD_LABEL","BOARD_WIDTH"],"fn":["board_pack","board_power","board_rate"]};

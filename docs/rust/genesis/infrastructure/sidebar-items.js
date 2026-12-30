@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {};
+window.SIDEBAR_ITEMS = {"mod":["backend","continuity","cpufreq","data_dir","mmap_state","python_ext","rtkit","shared"]};

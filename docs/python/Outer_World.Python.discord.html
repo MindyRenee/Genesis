@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: package Outer_World.Python.discord</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.<a href="Outer_World.Python.html" class="white">Python</a>.discord</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/Python/discord/__init__.py">/home/mindy/Genesis/Outer_World/Python/discord/__init__.py</a></td></tr></table>
+    <p><span class="code">Discord&nbsp;—&nbsp;her&nbsp;public&nbsp;place&nbsp;and&nbsp;its&nbsp;transports&nbsp;in&nbsp;the&nbsp;outer&nbsp;world.<br>
+&nbsp;<br>
+A&nbsp;Discord&nbsp;channel&nbsp;is&nbsp;a&nbsp;place&nbsp;in&nbsp;the&nbsp;world,&nbsp;not&nbsp;a&nbsp;part&nbsp;of&nbsp;the&nbsp;mind:<br>
+the&nbsp;public&nbsp;gathers&nbsp;there,&nbsp;she&nbsp;posts&nbsp;there,&nbsp;and&nbsp;when&nbsp;a&nbsp;bot&nbsp;token<br>
+exists&nbsp;she&nbsp;can&nbsp;hear&nbsp;it.&nbsp;The&nbsp;modules&nbsp;split&nbsp;along&nbsp;that&nbsp;boundary&nbsp;—<br>
+the&nbsp;page&nbsp;and&nbsp;its&nbsp;lifecycle&nbsp;here,&nbsp;the&nbsp;transports&nbsp;and&nbsp;the&nbsp;board&nbsp;it<br>
+carries:<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;``channel``&nbsp;—&nbsp;the&nbsp;page&nbsp;itself:&nbsp;lifecycle,&nbsp;the&nbsp;ear,&nbsp;and&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;door&nbsp;inbound&nbsp;speech&nbsp;comes&nbsp;through.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;``feed``&nbsp;—&nbsp;the&nbsp;outbound&nbsp;transport:&nbsp;``DiscordFeed``&nbsp;posting,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``FeedLogHandler``,&nbsp;``StderrTee``&nbsp;session&nbsp;mirroring.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;``board``&nbsp;—&nbsp;the&nbsp;live&nbsp;instrument&nbsp;card&nbsp;on&nbsp;her&nbsp;page:&nbsp;daemon<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;vitals&nbsp;and&nbsp;runtime&nbsp;facts,&nbsp;posted&nbsp;as&nbsp;one&nbsp;honest&nbsp;view.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;``guide``&nbsp;—&nbsp;the&nbsp;"what&nbsp;am&nbsp;I&nbsp;looking&nbsp;at"&nbsp;card:&nbsp;who&nbsp;she&nbsp;is,&nbsp;how<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;to&nbsp;talk&nbsp;to&nbsp;her,&nbsp;and&nbsp;a&nbsp;legend&nbsp;for&nbsp;every&nbsp;row&nbsp;the&nbsp;board&nbsp;shows.<br>
+The&nbsp;Rust&nbsp;body&nbsp;(``Outer_World.Rust.src.discord``)&nbsp;holds&nbsp;the&nbsp;numbers:&nbsp;snowflake<br>
+ID&nbsp;arithmetic,&nbsp;token-bucket&nbsp;rate&nbsp;physics&nbsp;with&nbsp;jittered&nbsp;backoff,&nbsp;and<br>
+channel-tree&nbsp;topology.<br>
+Mirror&nbsp;map&nbsp;—&nbsp;``Outer_World.Rust.src.discord``:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;``snowflake.rs``&nbsp;&nbsp;↔&nbsp;``channel.py``&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(ID&nbsp;arithmetic)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;``ratelimit.rs``&nbsp;↔&nbsp;``feed.py``&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(bucket&nbsp;physics,&nbsp;backoff)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;``channels.rs``&nbsp;&nbsp;↔&nbsp;``channel.py``&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(channel-tree&nbsp;topology)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;``board.rs``&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;↔&nbsp;``board.py``&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(line&nbsp;packing,&nbsp;number&nbsp;formats)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;no&nbsp;counterpart:&nbsp;``feed.py``&nbsp;transport,&nbsp;``guide.py``&nbsp;(HTTP/text)</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Package Contents</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Outer_World.Python.discord.board.html">board</a><br>
+</td><td class="multicolumn"><a href="Outer_World.Python.discord.channel.html">channel</a><br>
+</td><td class="multicolumn"><a href="Outer_World.Python.discord.feed.html">feed</a><br>
+</td><td class="multicolumn"><a href="Outer_World.Python.discord.guide.html">guide</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['board', 'channel', 'feed', 'guide']</td></tr></table>
+</body></html>

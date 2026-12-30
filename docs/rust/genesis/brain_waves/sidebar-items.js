@@ -1,0 +1,1 @@
+window.SIDEBAR_ITEMS = {"constant":["BAND_COUNT","CHEMICAL_RATE_HZ","FIELD_HISTORY","ION_RATE_HZ","ION_SIGNALS","PAC_BINS","PAC_LEAK","PAC_PAIRS","PHASE_ALPHA","POWER_ALPHA","RING_LEN","WARM_SAMPLES"],"struct":["BandRead","BandTracker","ChannelReading","NeuralChannel","NeurosyncronicityMeter","NeurosyncronicityReading","PacAccum","PlvAccum","PlvReading"],"type":["IonSignal"]};

@@ -1,1 +1,1 @@
-window.SIDEBAR_ITEMS = {"mod":["hand"]};
+window.SIDEBAR_ITEMS = {"mod":["hand","math","spatial","tensor_slab"]};
