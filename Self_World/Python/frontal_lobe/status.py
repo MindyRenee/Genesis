@@ -2339,7 +2339,11 @@ class StatusMixin:
         if state is None:
             return {}
         try:
-            out = dataclasses.asdict(state) if dataclasses.is_dataclass(state) else dict(state)
+            out = (
+                dataclasses.asdict(state)
+                if dataclasses.is_dataclass(state) and not isinstance(state, type)
+                else dict(state)
+            )
             # Derived coupling reads — the raw probe fields in
             # engineer units, expressed the way a heartbeat report
             # would carry them.
@@ -2636,7 +2640,7 @@ class StatusMixin:
             if prosody is not None:
                 out["prosody"] = (
                     dataclasses.asdict(prosody)
-                    if dataclasses.is_dataclass(prosody)
+                    if dataclasses.is_dataclass(prosody) and not isinstance(prosody, type)
                     else dict(prosody)
                 )
         except AttributeError:
@@ -2738,7 +2742,11 @@ class StatusMixin:
                 # The metric trace is the domain's latent-space volume
                 # scaling — how "large" its geometry reads.
                 metric_traces[str(snap.domain)] = float(snap.metric_trace)
-                entry = dataclasses.asdict(snap) if dataclasses.is_dataclass(snap) else snap
+                entry = (
+                    dataclasses.asdict(snap)
+                    if dataclasses.is_dataclass(snap) and not isinstance(snap, type)
+                    else snap
+                )
                 apex = getattr(snap, "latest_event", None)
                 domain = getattr(snap, "domain", None)
                 if pts is not None and apex is not None and domain is not None:

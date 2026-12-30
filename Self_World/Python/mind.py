@@ -94,6 +94,7 @@ if TYPE_CHECKING:
     import numpy as np
 
     from Outer_World.Python.discord.channel import Channel
+    from Self_World.Python.temporal_lobe.ambient import AmbientListener
 from Self_World.Python.basal_ganglia.volition import VolitionMixin
 from Self_World.Python.brainstem.heart import Heart
 from Self_World.Python.brainstem.lifecycle import LifecycleMixin
@@ -1145,7 +1146,7 @@ class Mind(
             get_tools(),
             shot_dir=Path(self.data_dir) / "desktop",
             on_perceive=lambda content: self.world.perceive(content, source="desktop"),
-            on_act=lambda desc, detail="": self.world.it_acted(desc, detail=detail),
+            on_act=lambda desc, detail: self.world.it_acted(desc, detail=detail),
             look=self._desktop_look,
             feedback=self._action_feedback,
             cerebellum=self.brain.cerebellum,
@@ -1356,6 +1357,9 @@ class Mind(
         # check-then-add in offer_utterance must be atomic to prevent
         # duplicates under concurrent access.
         self._on_speak: Callable[[str], None] | None = None
+        # Set by the CLI once ambient capture is running — /world reads
+        # it for the "recently heard" line.
+        self._ambient_listener: AmbientListener | None = None
         # Deferred conversation state is a metronome deadline queue:
         # resumes and post-turn self-invocation happen on the same
         # serial cycle, not on helper timers.

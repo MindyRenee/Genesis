@@ -533,7 +533,7 @@ class FrontalLobe:
         turn_id, text = payload
         try:
             response, state = self.think(text)
-            answer = (response, state)
+            answer: Any = (response, state)
         except Exception as e:
             # post() isolates a broken projection — an exception raised
             # here would be logged at debug and vanish, and the turn
@@ -4834,8 +4834,9 @@ class FrontalLobe:
         # consolidate; the gate reads the body model's own fuel
         # accounting, not a threshold guessed here.
         try:
-            metabolic = self._regulator.metabolic_state
-            consolidation_w *= metabolic.learning_capacity
+            if self._regulator is not None:
+                metabolic = self._regulator.metabolic_state
+                consolidation_w *= metabolic.learning_capacity
         except (AttributeError, TypeError):
             pass
         try:

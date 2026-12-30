@@ -1033,8 +1033,8 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
     if canonical:
         kind = "klein" if "klein" in lower else "cyclic"
         n_match = re.search(r"\bz_?(\d+)\b|\b(?:of|for|order)\s+(\d+)\b", lower)
-        n = int(next(group for group in n_match.groups() if group)) if n_match else None
-        return _answer(faculty.canonical_table(kind, n), "axioms")
+        order = int(next(group for group in n_match.groups() if group)) if n_match else None
+        return _answer(faculty.canonical_table(kind, order), "axioms")
 
     # Cayley-table axiom classification requires a literal square table.
     if re.search(r"\b(cayley table|classify.*structure|algebraic axioms)\b", lower):

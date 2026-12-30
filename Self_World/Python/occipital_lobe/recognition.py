@@ -344,6 +344,7 @@ class FaceRecognizer:
                 # Try to recognize — named first, then anonymous clusters.
                 # Either way the face leaves with a stable person key.
                 name, confidence = self._match_face(embedding)
+                person_key: str | None
                 if name is not None:
                     person_key, tier = name, "named"
                 else:

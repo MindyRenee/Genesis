@@ -375,7 +375,7 @@ class Vision:
         # tick. The view stays valid while the nerve is attached;
         # counters detect a frozen feed (dead retina publishing
         # under a live name).
-        self._ambient_nerves: dict[str, object] = {}
+        self._ambient_nerves: dict[str, OpticNerve] = {}
         self._ambient_counters: dict[str, int] = {}
         self._ambient_stale_ticks: dict[str, int] = {}
         # The mathematical eye — one per named afferent, lazily

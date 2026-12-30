@@ -29,10 +29,11 @@ answers can be traced, not a stolen ``numpy.mean``.
 from __future__ import annotations
 
 import math
+import random
 from collections import Counter
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 
 def _as_list(xs: Iterable[float]) -> list[float]:
@@ -302,12 +303,24 @@ def standard_error(xs: Iterable[float]) -> float:
 
 
 class _Choices(Protocol):
-    """Anything with ``random.Random.choices``-shaped sampling."""
+    """Anything with ``random.Random.choices``-shaped sampling.
 
-    def choices(self, _population: Sequence[float], k: int = ...) -> list[float]: ...
+    ``population`` is ``Any`` and the return ``list[Any]`` rather
+    than the float-flavored signature above: the canonical
+    implementation, ``random.Random.choices``, is generic over the
+    element type, and mypy cannot match a generic method against a
+    concrete protocol signature.
+    """
+
+    def choices(self, population: Any, k: int = ...) -> list[Any]: ...
 
 
-def sampling_means(xs: Iterable[float], n: int, draws: int, rng: _Choices) -> list[float]:
+def sampling_means(
+    xs: Iterable[float],
+    n: int,
+    draws: int,
+    rng: _Choices | random.Random,
+) -> list[float]:
     """Draw ``draws`` samples of size ``n`` with replacement and
     return their means — the empirical sampling distribution of
     the mean.

@@ -414,7 +414,7 @@ class VisualCortex:
 
     def status(self) -> dict:
         """Return status summary for CLI/debugging."""
-        status = {
+        status: dict[str, Any] = {
             "vtc_samples": self.vtc._n_samples,
             "vtc_has_pca": self.vtc._components is not None,
             "mtl_examples": self.mtl.n_examples,

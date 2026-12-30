@@ -33,7 +33,16 @@ class ArchivalMixin:
 
     if TYPE_CHECKING:
         # Attributes and cross-mixin methods are provided by the
-        # composed class (see the package's core module).
+        # composed class (see the package's core module). The edge
+        # containers are declared here because this mixin reassigns
+        # them (``self._edges = [e for e in self._edges …]``) — without
+        # a declared type mypy cannot infer the self-referential
+        # comprehension.
+        _edges: list[Edge]
+        _edge_index: dict[str, list[Edge]]
+        _reverse_index: dict[str, list[Edge]]
+        _edge_key_index: dict[tuple[str, str, RelationType], Edge]
+
         def __getattr__(self, name: str) -> Any: ...
 
     def attach_archive(self, archive: Any) -> None:

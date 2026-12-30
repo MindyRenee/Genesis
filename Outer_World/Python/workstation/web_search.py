@@ -29,15 +29,19 @@ import urllib.error
 import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
+from types import ModuleType
+from typing import Any
 
 logger = logging.getLogger(__name__)
 
 # Optional upgrades — absent on minimal installs, where the plain-HTTP
 # scraper and tag-stripper below remain the whole implementation.
+_trafilatura: ModuleType | None
 try:
     import trafilatura as _trafilatura
 except ImportError:
     _trafilatura = None
+_DDGS: Any
 try:
     from ddgs import DDGS as _DDGS
 except ImportError:
