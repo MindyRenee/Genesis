@@ -19,6 +19,7 @@ pub struct TokenBucket {
 }
 
 impl TokenBucket {
+    /// New.
     pub fn new(capacity: f64, refill_per_sec: f64) -> Self {
         Self {
             capacity,
@@ -68,6 +69,7 @@ pub struct Backoff {
 }
 
 impl Backoff {
+    /// New.
     pub fn new(base_ms: u64, cap_ms: u64, factor: f64) -> Self {
         Self {
             base_ms: base_ms as f64,
@@ -93,6 +95,7 @@ impl Backoff {
             .round() as u64
     }
 
+    /// Reset.
     pub fn reset(&mut self) {
         self.attempt = 0;
     }
