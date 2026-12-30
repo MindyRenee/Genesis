@@ -107,6 +107,11 @@ pub fn total_eye_power(elements: &[Element]) -> f64 {
 }
 
 /// Refractive error in diopters (spherical equivalent) at object distance.
+///
+/// # Panics
+///
+/// Panics under the same conditions as [`defocus_diopters`] when the
+/// schematic eye's final vitreous space has zero length.
 pub fn refractive_error(al: f64, lens_power: f64, cornea_power: f64, object_distance: f64) -> f64 {
     defocus_diopters(
         &schematic_eye(al, lens_power, cornea_power),
@@ -115,6 +120,11 @@ pub fn refractive_error(al: f64, lens_power: f64, cornea_power: f64, object_dist
 }
 
 /// Residual defocus at the retina plane, in diopters.
+///
+/// # Panics
+///
+/// Panics when `elements` is empty or its last element is not
+/// `Element::Space(d, n)` with `d != 0.0`.
 pub fn defocus_diopters(elements: &[Element], object_distance: f64) -> f64 {
     let l0 = if object_distance.is_infinite() {
         0.0

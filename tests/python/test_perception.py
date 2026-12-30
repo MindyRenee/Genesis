@@ -1281,6 +1281,19 @@ class TestImageUtils:
         result = resize_for_vision(img, max_dim=320)
         assert result.shape[2] == 3
 
+    def test_resize_never_produces_zero_side(self):
+        """A thin frame must keep at least one pixel on its short side."""
+        img = np.zeros((1, 1000, 3), dtype=np.uint8)
+        result = resize_for_vision(img, max_dim=4)
+        assert result.shape == (1, 4, 3)
+
+    def test_resize_nonpositive_max_dim_leaves_frame_unchanged(self):
+        img = np.zeros((20, 30, 3), dtype=np.uint8)
+        for max_dim in (0, -5):
+            result = resize_for_vision(img, max_dim=max_dim)
+            assert result.shape == img.shape
+            assert np.array_equal(result, img)
+
 
 class TestColourPalette:
     """The full-palette namer — lightness and saturation distinguish

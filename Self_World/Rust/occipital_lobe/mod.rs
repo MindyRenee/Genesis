@@ -10,15 +10,16 @@
 //! eye movements, color, and the closed-loop `Eye`), the afferent
 //! relay, the V1 binding stage, the Retinex illumination split, the
 //! V1→V4 form analysis on the eye's ganglion maps, and the scene
-//! readout. The Python-side occipital package is retired — the eye
-//! and this module are the whole visual front end.
+//! readout. The Python-side `occipital_lobe` package builds the mind's
+//! recognizers, learned ventral stream, and scene readout on these
+//! Rust stages.
 //!
 //! - `vision` — the eye as mathematics: dioptric optics, accommodation,
 //!   pupil, neural retina, eye movements, color, and the closed-loop
 //!   `Eye`, composed from the `eye-rs` port.
 //! - `optic_nerve` — retinal afferent channels, pupillary light reflex,
 //!   ciliary lens accommodation, voluntary eyelid transmission, and TRN
-//!   relay gain (`daemon::optic_nerve`).
+//!   relay gain (`occipital_lobe::optic_nerve`).
 //! - `gamma` — Kuramoto oscillator binding of colour/contiguity/similarity
 //!   into coherent `ProtoObject` assemblies (Singer & von der Malsburg).
 //! - `illumination` — Retinex light/surface decomposition of a frame:

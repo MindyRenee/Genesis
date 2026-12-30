@@ -219,15 +219,30 @@ pub fn decode_feature(
 
 /// Efficient-coding filters: principal components of stimulus covariance,
 /// whitened by 1/sqrt(eigenvalue). Returns W (n_neurons x n_stim) row-major.
+/// Short or non-finite covariance input returns a zero matrix of that shape
+/// instead of panicking.
 pub fn efficient_coding_filters(natural_cov: &[f64], n: usize, n_neurons: usize) -> Vec<f64> {
-    let cov = DMatrix::from_fn(n, n, |i, j| natural_cov[i * n + j]);
+    let Some(out_len) = n_neurons.checked_mul(n) else {
+        return Vec::new();
+    };
+    let Some(cov_len) = n.checked_mul(n) else {
+        return vec![0.0; out_len];
+    };
+    if n == 0 || n_neurons == 0 || natural_cov.len() < cov_len {
+        return vec![0.0; out_len];
+    }
+    let cov_slice = &natural_cov[..cov_len];
+    if cov_slice.iter().any(|v| !v.is_finite()) {
+        return vec![0.0; out_len];
+    }
+    let cov = DMatrix::from_fn(n, n, |i, j| cov_slice[i * n + j]);
     let eig = SymmetricEigen::new(cov);
     let evals = eig.eigenvalues;
     let evecs = eig.eigenvectors;
     // sort descending by eigenvalue
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&a, &b| evals[b].partial_cmp(&evals[a]).unwrap());
-    let mut w = vec![0.0; n_neurons * n];
+    order.sort_by(|&a, &b| evals[b].total_cmp(&evals[a]));
+    let mut w = vec![0.0; out_len];
     for i in 0..n_neurons.min(n) {
         let k = order[i];
         let lam = evals[k].max(1e-12).sqrt();
@@ -236,4 +251,38 @@ pub fn efficient_coding_filters(natural_cov: &[f64], n: usize, n_neurons: usize)
         }
     }
     w
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn efficient_coding_filters_short_input_returns_zeros() {
+        let w = efficient_coding_filters(&[1.0, 0.0], 2, 3);
+        assert_eq!(w.len(), 6);
+        assert!(w.iter().all(|v| *v == 0.0));
+    }
+
+    #[test]
+    fn efficient_coding_filters_non_finite_input_returns_zeros() {
+        let nan_cov = [1.0, f64::NAN, f64::NAN, 1.0];
+        let w = efficient_coding_filters(&nan_cov, 2, 2);
+        assert_eq!(w.len(), 4);
+        assert!(w.iter().all(|v| *v == 0.0));
+
+        let inf_cov = [1.0, 0.0, 0.0, f64::INFINITY];
+        let w = efficient_coding_filters(&inf_cov, 2, 2);
+        assert_eq!(w.len(), 4);
+        assert!(w.iter().all(|v| *v == 0.0));
+    }
+
+    #[test]
+    fn efficient_coding_filters_handles_finite_covariance() {
+        let cov = [4.0, 1.0, 1.0, 3.0];
+        let w = efficient_coding_filters(&cov, 2, 2);
+        assert_eq!(w.len(), 4);
+        assert!(w.iter().all(|v| v.is_finite()));
+        assert!(w.iter().any(|v| *v != 0.0));
+    }
 }

@@ -12,8 +12,8 @@
 
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use genesis::daemon::optic_nerve::SHM_NAME;
-use genesis::daemon::optic_nerve::capture_limb;
+use genesis::occipital_lobe::optic_nerve::SHM_NAME;
+use genesis::occipital_lobe::optic_nerve::capture_limb;
 
 /// Set by the signal handler when the eye should close.
 static SHOULD_EXIT: AtomicBool = AtomicBool::new(false);

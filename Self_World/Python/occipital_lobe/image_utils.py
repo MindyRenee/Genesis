@@ -71,15 +71,18 @@ def resize_for_vision(
         max_dim: maximum dimension in pixels.
 
     Returns:
-        Resized H×W×3 uint8 image.
+        Resized H×W×3 uint8 image. A non-positive ``max_dim`` leaves the
+        frame unchanged, and each output side is at least 1 pixel.
     """
+    if max_dim <= 0:
+        return frame
     h, w = frame.shape[:2]
     if max(h, w) <= max_dim:
         return frame
 
     scale = max_dim / max(h, w)
-    new_h = int(h * scale)
-    new_w = int(w * scale)
+    new_h = max(1, int(h * scale))
+    new_w = max(1, int(w * scale))
 
     try:
         from PIL import Image

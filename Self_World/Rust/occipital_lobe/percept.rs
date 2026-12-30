@@ -1,12 +1,12 @@
 //! Scene percept — the cortical readout of what the eye saw.
 //!
 //! The afferent architecture this sits on (the same one
-//! `daemon::optic_nerve` and `occipital_lobe/vision` implement):
+//! `occipital_lobe::optic_nerve` and `occipital_lobe::vision` implement):
 //!
 //! ```text
 //! retina (occipital_lobe/vision — photoreceptors → ganglion)
 //!   │  retinogeniculate: dLGN relay, TRN "guardian of the gateway"
-//!   │  (pupil, accommodation, lid, relay gain — daemon::optic_nerve)
+//!   │  (pupil, accommodation, lid, relay gain — occipital_lobe::optic_nerve)
 //!   │  retinotectal: superior colliculus — the eye's own orienting
 //!   │  loop (saccades toward attention — occipital_lobe/vision::saccade)
 //!   ▼

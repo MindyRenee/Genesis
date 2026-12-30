@@ -1,17 +1,19 @@
 //! Eye — the organ of sight as mathematics.
 //!
-//! Port of the `eye-rs` crate (`/home/mindy/Occipital/eye-rs`), which is
-//! itself the Rust port of the Python `eye` package: same models, same
-//! verified defaults. The device front ends stay outside this module —
-//! `genesis-retina` owns the camera, `occipital_lobe/sight` owns the optic-nerve
-//! segment, and the temporal/perceptual modules own recognition — so
-//! this module is the mathematical eye only: optics, accommodation,
-//! pupil, retina, eye movements, color, and the closed-loop [`Eye`].
+//! Port of the `eye-rs` crate, which is itself the Rust port of the
+//! Python `eye` package: same models, same verified defaults. The
+//! device front ends stay outside this module — `genesis-retina` owns
+//! the camera, `occipital_lobe::optic_nerve` owns the optic-nerve
+//! segment, and the Python-side `occipital_lobe` modules own
+//! recognition — so this module is the mathematical eye only: optics,
+//! accommodation, pupil, retina, eye movements, color, and the
+//! closed-loop [`Eye`].
 //!
 //! The cortical readout lives alongside this module in
 //! [`crate::occipital_lobe`] (Retinex illumination, V1→V4 form
-//! analysis, and the scene percept); [`crate::daemon::optic_nerve`]
-//! carries the subcortical channels. This module is the eye itself.
+//! analysis, and the scene percept);
+//! [`crate::occipital_lobe::optic_nerve`] carries the subcortical
+//! channels. This module is the eye itself.
 
 pub mod accommodation;
 pub mod binocular;

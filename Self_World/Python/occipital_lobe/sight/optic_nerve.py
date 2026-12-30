@@ -1,6 +1,6 @@
 """Optic nerve — the mind's end of the afferent path.
 
-The body's optic nerve (``Self_World/Rust/daemon/optic_nerve.rs`` — written only
+The body's optic nerve (``Self_World/Rust/occipital_lobe/optic_nerve.rs`` — written only
 by ``genesis-retina``, the camera's sole carrier) publishes raw
 frames into the POSIX shared-memory segment
 ``/genesis_optic_nerve``. This module attaches to that segment and wraps
@@ -27,7 +27,7 @@ import numpy as np
 NAME = "genesis_optic_nerve"
 HEADER = 28
 
-# Layout, same as Self_World/Rust/daemon/optic_nerve.rs:
+# Layout, same as Self_World/Rust/occipital_lobe/optic_nerve.rs:
 #   u64 counter (frame sequence number: 0 = no frame published yet)
 #   u32 width
 #   u32 height
