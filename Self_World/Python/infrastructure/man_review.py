@@ -271,6 +271,43 @@ class ManPageReview:
                     pages.add((name, sec))
         return sorted(pages)
 
+    # ── ingest ledger ───────────────────────────────────────────
+    #
+    # Which revision of each page she has already encoded. The manual
+    # is re-read at every boot, but re-encoding identical text adds no
+    # information — it only re-boosts every concept the pages contain,
+    # which is how man-page vocabulary stayed permanently hot. Encoding
+    # is event-driven: a page earns re-ingestion when its content
+    # actually changes (a change she applied is new text).
+
+    @property
+    def _ingested_path(self) -> Path:
+        return self.root / "ingested.json"
+
+    def ingested_sha(self, name: str, section: str) -> str:
+        """Hash of the manual revision she last encoded, ``""`` if none."""
+        try:
+            data = json.loads(self._ingested_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            return ""
+        if not isinstance(data, dict):
+            return ""
+        return str(data.get(f"{name}.{section}", ""))
+
+    def mark_ingested(self, name: str, section: str, content: str) -> None:
+        """Record that this revision of the page was encoded."""
+        try:
+            data = json.loads(self._ingested_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            data = {}
+        if not isinstance(data, dict):
+            data = {}
+        data[f"{name}.{section}"] = hashlib.sha256(content.encode("utf-8")).hexdigest()
+        try:
+            self._ingested_path.write_text(json.dumps(data), encoding="utf-8")
+        except OSError:
+            pass
+
     # ── internals ────────────────────────────────────────────────
 
     def _installed_path(self, name: str, section: str) -> Path:
@@ -328,8 +365,14 @@ class ManReviewMixin:
                 sr = source.lookup(name, section=section)
                 if sr is None:
                     continue
+                if sr.content:
+                    sha = hashlib.sha256(sr.content.encode("utf-8")).hexdigest()
+                    if self.man_review.ingested_sha(name, section) == sha:
+                        continue
                 if self.learner.ingest_endogenous(sr, topic=name):
                     learned.append(sr.url)
+                    if sr.content:
+                        self.man_review.mark_ingested(name, section, sr.content)
             self.self_model.self_knowledge["manual_pages"] = learned
             self.self_model.self_knowledge["manual_pending_review"] = len(self.man_review.pending())
             if learned:

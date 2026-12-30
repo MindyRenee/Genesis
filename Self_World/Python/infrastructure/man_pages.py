@@ -23,7 +23,6 @@ from __future__ import annotations
 import logging
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
 
 log = logging.getLogger(__name__)
 
@@ -114,47 +113,3 @@ def sync(docs_man: Path | None, home: Path | None = None) -> list[str]:
             except OSError as e:
                 log.warning("man sync: cannot retire %s: %s", stale, e)
     return touched
-
-
-class ManPagesMixin:
-    """Mixin for :class:`Mind` — learning her own manual.
-
-    ``self._man_docs`` points at the versioned sources (created in
-    ``__init__``); ``_ingest_man_pages`` reads them into her concept
-    network the way any learned material lands.
-    """
-
-    if TYPE_CHECKING:
-        learner: Any
-        self_model: Any
-        _man_docs: Path | None
-
-        def __getattr__(self, name: str) -> Any: ...
-
-    def _ingest_man_pages(self) -> None:
-        """Learn her own manual — constitutively, not as a task.
-
-        Her man pages are part of her: how she is described, built,
-        and run. They go through the same extraction machinery as any
-        learned material — concepts, relationships, definitions land
-        in her concept network — but unconditionally at boot, not via
-        a curiosity topic she might never pick. The result is recorded
-        in self_knowledge as fact about what she is, not as words she
-        recites.
-        """
-        try:
-            from Outer_World.Python.tools.source_registry import ManPageSource
-
-            source = ManPageSource()
-            learned: list[str] = []
-            for name, _section in owned_pages(self._man_docs):
-                sr = source.lookup(name)
-                if sr is None:
-                    continue
-                if self.learner.ingest_endogenous(sr, topic=name):
-                    learned.append(sr.url)
-            self.self_model.self_knowledge["manual_pages"] = learned
-            if learned:
-                log.info("Read her own manual into the network: %s", ", ".join(learned))
-        except Exception:
-            log.exception("man page self-ingestion failed")

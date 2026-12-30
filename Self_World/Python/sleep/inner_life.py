@@ -155,6 +155,15 @@ _MIN_SPOKEN_EDGE_WEIGHT = 0.05
 # every draw and the night loops over the same words.
 _DREAM_RECENCY_EXCLUSION = 12
 
+# How many dream-announced concept pairs to remember. A dream insight
+# is surprise, and surprise depletes: the first noticing is reported,
+# the hundredth is memory. Dream co-occurrence writes no canonical
+# edge (see _record_insight_edge), so without this ledger the same
+# pair re-fires as "novel" every night it co-activates — which is how
+# "ports and X" / "parsing and Y" filled the journal. The bound keeps
+# the ledger small; oldest entries evict first.
+_DREAM_SEEN_INSIGHT_LIMIT = 20000
+
 
 class _LiveEvent:
     """A minimal thought-like event for the live thought callback.
@@ -459,6 +468,12 @@ class InnerLife:
         # direct the content.
         self._dream_count = 0
         self._lucid_dream_count = 0
+
+        # Concept pairs a dream has already announced as novel —
+        # an insertion-ordered dict used as a bounded set (the oldest
+        # key evicts when the limit is crossed). Persisted with the
+        # rest of inner-life state so the memory survives sleep.
+        self._dream_seen_insights: dict[str, None] = {}
 
         # ─── Parasomnia state ──────────────────────────────────────
         # Parasomnias (sleepwalking, sleeptalking) are rare events
@@ -5997,10 +6012,18 @@ class InnerLife:
         if len(concepts) < 2:
             return None  # need at least two concepts to connect
 
+        is_dream = bool(getattr(thought, "is_dream", False))
+
         # Check all pairs of concepts for distant connections
         for i in range(len(concepts)):
             for j in range(i + 1, len(concepts)):
                 c1, c2 = concepts[i], concepts[j]
+                pair_key = "\x1f".join(sorted((c1, c2)))
+                if is_dream and pair_key in self._dream_seen_insights:
+                    # Already announced — a dream remembers what it
+                    # noticed. Keep scanning: another pair in the same
+                    # thought may still be genuinely new.
+                    continue
                 connection = self._find_edge(network, c1, c2)
 
                 if connection is None:
@@ -6011,6 +6034,8 @@ class InnerLife:
                         c2,
                         weight=None,
                     )
+                    if is_dream:
+                        self._note_dream_insight(pair_key)
                     self._record_insight_edge(network, c1, c2, thought)
                     return insight
 
@@ -6030,10 +6055,27 @@ class InnerLife:
                         c2,
                         weight=weight,
                     )
+                    if is_dream:
+                        self._note_dream_insight(pair_key)
                     self._record_insight_edge(network, c1, c2, thought)
                     return insight
 
         return None
+
+    def _note_dream_insight(self, pair_key: str) -> None:
+        """Remember that a dream announced this concept pair.
+
+        The ledger records *that she noticed* — never that the
+        connection is true. Dream edges stay hypothetical
+        (``dream_synthesis`` is the only promoter), so this is a
+        memory of an event, not a claim about the world: the same
+        epistemic boundary the missing edge write-back keeps.
+        """
+        if pair_key in self._dream_seen_insights:
+            return
+        self._dream_seen_insights[pair_key] = None
+        if len(self._dream_seen_insights) > _DREAM_SEEN_INSIGHT_LIMIT:
+            self._dream_seen_insights.pop(next(iter(self._dream_seen_insights)))
 
     @staticmethod
     def _find_edge(network: ConceptNetwork, c1: str, c2: str) -> tuple[RelationType, float] | None:

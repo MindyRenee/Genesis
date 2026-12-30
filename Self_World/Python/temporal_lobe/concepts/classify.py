@@ -1362,6 +1362,23 @@ def is_world_concept(concept_id: str) -> bool:
     if bare in _FUNCTION_WORDS:
         return False
 
+    # Contractions of function words are the function word wearing an
+    # apostrophe — "there's", "it's", "i'm" are "there"/"it"/"i" with
+    # a clitic attached, not concepts. (The underscore form is handled
+    # below; this is the space form.)
+    if "'" in bare:
+        contraction_base = bare.split("'")[0]
+        if contraction_base in _FUNCTION_WORDS:
+            return False
+
+    # Reject IPA/phonetic transcription fragments — dictionary pages
+    # render pronunciations like "/ˈpɒz/" or "ɪnˈten" next to the
+    # entry, and the extractor used to ingest them as concepts. The
+    # IPA block (U+0250–U+02FF) never appears in ordinary orthography;
+    # accented Latin letters live below it and stay valid.
+    if any(0x0250 <= ord(ch) <= 0x02FF for ch in bare):
+        return False
+
     # Reject names with digits (dates, line numbers, IDs)
     if any(ch.isdigit() for ch in bare):
         return False
@@ -1418,6 +1435,15 @@ def is_world_concept(concept_id: str) -> bool:
     # Reject phrases that look like code paths even without a prefix
     # (e.g. "mind.deny_site", "concept_network.conceptnetwork")
     if "." in bare and "_" in bare:
+        return False
+
+    # Reject enumeration residue — a "concept" this long is a list the
+    # parser failed to split (dictionary index pages, spec sheets),
+    # not a noun phrase. Underscores count as separators: underscored
+    # ids are word-separated too. The bound sits above the longest
+    # legitimate proper names ("United Nations Educational and
+    # Cultural Organization" is 8 words).
+    if len(bare.replace("_", " ").split()) > 10:
         return False
 
     return True

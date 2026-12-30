@@ -680,13 +680,25 @@ class TestInsightWriteBack:
         assert not [e for e in edges if e.origin == "insight"], (
             "a dream sighting must stay hypothetical — no insight edge"
         )
-        # Recurrence therefore cannot ratchet the pair toward fact:
-        # with no edge written, the gap stays novel and re-fires as a
-        # noticing, never as accumulated graph weight.
+        # Recurrence cannot ratchet the pair toward fact — and the
+        # noticing itself depletes: a dream remembers what it already
+        # announced, so the same pair does not re-fire as novel. The
+        # ledger records *that she noticed*, never that the connection
+        # is true — no edge is written either way.
         second = il.detect_insight(dream, net)
-        assert second is not None
+        assert second is None, "an already-announced dream pair is memory, not insight"
         edges = net.get_edges("gamma", "both")
         assert not [e for e in edges if e.origin == "insight"]
+        # The ledger is pair-scoped: a different unlinked pairing in a
+        # later dream is still genuinely novel and still fires.
+        net.add_concept("epsilon", confidence=0.8)
+        other = SpontaneousThought(
+            content="gamma drifts with epsilon",
+            trigger="dream",
+            timestamp=0,
+            is_dream=True,
+        )
+        assert il.detect_insight(other, net) is not None
 
 
 class TestCuriosityPersistence:

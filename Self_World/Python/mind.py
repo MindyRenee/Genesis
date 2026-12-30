@@ -103,7 +103,6 @@ from Self_World.Python.frontal_lobe.conversation import ConversationMixin
 from Self_World.Python.frontal_lobe.projects import ProjectsMixin
 from Self_World.Python.frontal_lobe.proposals import ProposalsMixin
 from Self_World.Python.frontal_lobe.status import StatusMixin
-from Self_World.Python.infrastructure.man_pages import ManPagesMixin
 from Self_World.Python.infrastructure.man_review import ManReviewMixin
 from Self_World.Python.infrastructure.pulse import Pulse
 from Self_World.Python.sleep.dream_residues import DreamResiduesMixin
@@ -127,7 +126,6 @@ class Mind(
     DreamResiduesMixin,
     ProjectsMixin,
     ProposalsMixin,
-    ManPagesMixin,
     StatusMixin,
     ConversationMixin,
 ):

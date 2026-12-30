@@ -1600,6 +1600,19 @@ class LifecycleMixin:
                         (self.inner_life, "_lucid_dream_count", counts[2]),
                     )
                 )
+                # Dream-insight memory — which pairs she has already
+                # noticed in dreams. Absent in older saves → empty,
+                # which only means the first post-upgrade night may
+                # re-announce a few pairs before the ledger refills.
+                seen = ils.get("dream_seen_insights")
+                if isinstance(seen, list):
+                    scalar_updates.append(
+                        (
+                            self.inner_life,
+                            "_dream_seen_insights",
+                            dict.fromkeys(str(p) for p in seen),
+                        )
+                    )
                 # Validate into a detached object before committing restored state.
                 if ils.get("inner_world") is not None:
                     try:
@@ -1776,6 +1789,7 @@ class LifecycleMixin:
                     "thought_count": self.inner_life.thought_count,
                     "dream_count": self.inner_life.dream_count,
                     "lucid_dream_count": self.inner_life.lucid_dream_count,
+                    "dream_seen_insights": list(self.inner_life._dream_seen_insights),
                     "inner_world": (
                         self.inner_life.inner_world.to_dict()
                         if hasattr(self.inner_life, "inner_world")
