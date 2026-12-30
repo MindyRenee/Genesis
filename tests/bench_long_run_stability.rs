@@ -121,7 +121,7 @@ fn run_stability_test() -> Vec<Checkpoint> {
                 // melatonin correctly pinned at its nocturnal
                 // plateau (~1.0 vs the 0.10 daytime baseline). That
                 // is the designed envelope, not divergence.
-                if i == genesis::neurochemical::melatonin::INDEX as usize {
+                if i == genesis::neurochemical::melatonin::INDEX {
                     continue;
                 }
                 let dev = (level - baseline).abs();

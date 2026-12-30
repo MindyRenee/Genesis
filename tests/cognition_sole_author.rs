@@ -80,7 +80,7 @@ impl Drop for Sys {
 fn levels(sys: &Sys) -> Vec<f32> {
     let s = sys.mmap.read_consistent().expect("read state");
     (0..NEUROCHEMICAL_COUNT)
-        .map(|i| s.neurochemicals.effective(i as usize))
+        .map(|i| s.neurochemicals.effective(i))
         .collect()
 }
 
@@ -120,7 +120,7 @@ fn body_state_does_not_move_her_chemistry() {
     ]
     .iter()
     {
-        let j = *id as usize;
+        let j = *id;
         let delta = (hot.levels[j] - neutral.levels[j]).abs();
         if delta > worst {
             worst = delta;

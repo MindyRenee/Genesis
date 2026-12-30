@@ -23,8 +23,8 @@ fn fresh_neurochemical_state_has_positive_derived_valence() {
     // are actually initialized rather than merely relying on the derived
     // field's previous contents.
     assert!(
-        state.effective_levels[genesis::neurochemical::dopamine::INDEX as usize] > 0.0
-            && state.effective_levels[genesis::neurochemical::serotonin::INDEX as usize] > 0.0,
+        state.effective_levels[genesis::neurochemical::dopamine::INDEX] > 0.0
+            && state.effective_levels[genesis::neurochemical::serotonin::INDEX] > 0.0,
         "fresh state must initialize positive valence contributors"
     );
 }

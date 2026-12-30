@@ -118,7 +118,7 @@ fn run_trial(impulse: f32) -> Trial {
 
     // The DA deviation is the actual DA minus what the model predicted.
     // The model predicts "no change" (identity), so deviation ≈ post - pre.
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
     let da_deviation = post[da_idx] - pre[da_idx];
 
     Trial {

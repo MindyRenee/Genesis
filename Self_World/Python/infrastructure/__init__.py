@@ -14,6 +14,8 @@ thalamus, cerebellum, basal_ganglia).
                              wait for her say.
     notifications.py         Subcognitive -> cognitive notification queue.
     net.py                   Bounded HTTP plumbing (body + transports).
+    backend.py               The daemon's TCP backend — endpoint and
+                             capability token, mirrored from Rust.
     audio_devices.py         Microphone/speaker device plumbing.
     _npz_io.py               Atomic, pickle-free .npz artifact writes.
 
@@ -45,6 +47,7 @@ def __getattr__(name: str) -> ModuleType:
 __all__ = [
     "_npz_io",
     "audio_devices",
+    "backend",
     "config",
     "cpufreq",
     "maintenance_policy",

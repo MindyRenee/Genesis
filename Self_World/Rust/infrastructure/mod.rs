@@ -8,10 +8,14 @@
 //!
 //! - `data_dir` — canonical data-directory resolution (env override,
 //!   per-checkout pin, XDG, home fallback) shared by every resolver.
+//! - `backend` — the daemon's TCP surface: endpoint resolution and
+//!   the peer-credential check that stands in for the socket file's
+//!   owner-only permission.
 //! - `mmap_state` — the memory-mapped state file machinery: volatile
 //!   reads, page alignment, crash-safe open. The physical substrate
 //!   `core_state` is written into.
 
+pub mod backend;
 pub mod continuity;
 pub mod cpufreq;
 pub mod data_dir;

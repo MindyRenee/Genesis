@@ -5,37 +5,37 @@
     {
       "name": "stable_1",
       "genesis_fe_mean": 0.00000071,
-      "controller_cost_mean": 0.00002679,
-      "genesis_dev_mean": 0.02101954,
-      "controller_dev_mean": 0.00505789
+      "controller_cost_mean": 0.00002661,
+      "genesis_dev_mean": 0.02086736,
+      "controller_dev_mean": 0.00504159
     },
     {
       "name": "perturb_1",
-      "genesis_fe_mean": 0.00250215,
-      "controller_cost_mean": 0.00427566,
-      "genesis_dev_mean": 0.15565221,
-      "controller_dev_mean": 0.06391720
+      "genesis_fe_mean": 0.00250289,
+      "controller_cost_mean": 0.00433876,
+      "genesis_dev_mean": 0.15756929,
+      "controller_dev_mean": 0.06438617
     },
     {
       "name": "recovery_1",
-      "genesis_fe_mean": 0.00000999,
-      "controller_cost_mean": 0.00018007,
-      "genesis_dev_mean": 0.19093697,
-      "controller_dev_mean": 0.00898261
+      "genesis_fe_mean": 0.00001156,
+      "controller_cost_mean": 0.00018594,
+      "genesis_dev_mean": 0.22018373,
+      "controller_dev_mean": 0.00909552
     },
     {
       "name": "perturb_2",
-      "genesis_fe_mean": 0.00096509,
-      "controller_cost_mean": 0.00256341,
-      "genesis_dev_mean": 0.18497944,
-      "controller_dev_mean": 0.04941968
+      "genesis_fe_mean": 0.00090745,
+      "controller_cost_mean": 0.00259935,
+      "genesis_dev_mean": 0.19987987,
+      "controller_dev_mean": 0.04976296
     },
     {
       "name": "recovery_2",
-      "genesis_fe_mean": 0.00000260,
-      "controller_cost_mean": 0.00011323,
-      "genesis_dev_mean": 0.14999612,
-      "controller_dev_mean": 0.00692429
+      "genesis_fe_mean": 0.00000262,
+      "controller_cost_mean": 0.00011640,
+      "genesis_dev_mean": 0.16023928,
+      "controller_dev_mean": 0.00701339
     }
   ],
   "time_series": [
@@ -44,648 +44,648 @@
       "phase": "stable_1",
       "genesis_free_energy": 0.00000000,
       "controller_cost": 0.00000007,
-      "genesis_deviation": 0.00025908,
-      "controller_deviation": 0.00025908
+      "genesis_deviation": 0.00025907,
+      "controller_deviation": 0.00025907
     },
     {
       "tick": 10,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000280,
+      "genesis_free_energy": 0.00000268,
       "controller_cost": 0.00000540,
-      "genesis_deviation": 0.00282523,
-      "controller_deviation": 0.00232272
+      "genesis_deviation": 0.00282575,
+      "controller_deviation": 0.00232306
     },
     {
       "tick": 20,
       "phase": "stable_1",
       "genesis_free_energy": 0.00000215,
-      "controller_cost": 0.00001332,
-      "genesis_deviation": 0.00532432,
-      "controller_deviation": 0.00364985
+      "controller_cost": 0.00001331,
+      "genesis_deviation": 0.00532299,
+      "controller_deviation": 0.00364863
     },
     {
       "tick": 30,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000167,
-      "controller_cost": 0.00002016,
-      "genesis_deviation": 0.00774490,
-      "controller_deviation": 0.00449041
+      "genesis_free_energy": 0.00000173,
+      "controller_cost": 0.00002012,
+      "genesis_deviation": 0.00773771,
+      "controller_deviation": 0.00448600
     },
     {
       "tick": 40,
       "phase": "stable_1",
       "genesis_free_energy": 0.00000131,
-      "controller_cost": 0.00002515,
-      "genesis_deviation": 0.01008439,
-      "controller_deviation": 0.00501473
+      "controller_cost": 0.00002507,
+      "genesis_deviation": 0.01006721,
+      "controller_deviation": 0.00500662
     },
     {
       "tick": 50,
       "phase": "stable_1",
       "genesis_free_energy": 0.00000101,
-      "controller_cost": 0.00002846,
-      "genesis_deviation": 0.01234217,
-      "controller_deviation": 0.00533469
+      "controller_cost": 0.00002834,
+      "genesis_deviation": 0.01231119,
+      "controller_deviation": 0.00532307
     },
     {
       "tick": 60,
       "phase": "stable_1",
       "genesis_free_energy": 0.00000089,
-      "controller_cost": 0.00003050,
-      "genesis_deviation": 0.01451827,
-      "controller_deviation": 0.00552282
+      "controller_cost": 0.00003034,
+      "genesis_deviation": 0.01447005,
+      "controller_deviation": 0.00550820
     },
     {
       "tick": 70,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000060,
-      "controller_cost": 0.00003165,
-      "genesis_deviation": 0.01661295,
-      "controller_deviation": 0.00562602
+      "genesis_free_energy": 0.00000077,
+      "controller_cost": 0.00003146,
+      "genesis_deviation": 0.01654453,
+      "controller_deviation": 0.00560899
     },
     {
       "tick": 80,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00003220,
-      "genesis_deviation": 0.01862670,
-      "controller_deviation": 0.00567456
+      "genesis_free_energy": 0.00000066,
+      "controller_cost": 0.00003199,
+      "genesis_deviation": 0.01853579,
+      "controller_deviation": 0.00565569
     },
     {
       "tick": 90,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000054,
-      "controller_cost": 0.00003235,
-      "genesis_deviation": 0.02056011,
-      "controller_deviation": 0.00568799
+      "genesis_free_energy": 0.00000036,
+      "controller_cost": 0.00003213,
+      "genesis_deviation": 0.02044452,
+      "controller_deviation": 0.00566839
     },
     {
       "tick": 100,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000048,
-      "controller_cost": 0.00003225,
-      "genesis_deviation": 0.02241400,
-      "controller_deviation": 0.00567888
+      "genesis_free_energy": 0.00000042,
+      "controller_cost": 0.00003201,
+      "genesis_deviation": 0.02227231,
+      "controller_deviation": 0.00565801
     },
     {
       "tick": 110,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000030,
-      "controller_cost": 0.00003198,
-      "genesis_deviation": 0.02418930,
-      "controller_deviation": 0.00565542
+      "genesis_free_energy": 0.00000036,
+      "controller_cost": 0.00003174,
+      "genesis_deviation": 0.02402068,
+      "controller_deviation": 0.00563371
     },
     {
       "tick": 120,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000036,
-      "controller_cost": 0.00003162,
-      "genesis_deviation": 0.02588703,
-      "controller_deviation": 0.00562274
+      "genesis_free_energy": 0.00000024,
+      "controller_cost": 0.00003137,
+      "genesis_deviation": 0.02569126,
+      "controller_deviation": 0.00560056
     },
     {
       "tick": 130,
       "phase": "stable_1",
       "genesis_free_energy": 0.00000024,
-      "controller_cost": 0.00003118,
-      "genesis_deviation": 0.02750841,
-      "controller_deviation": 0.00558423
+      "controller_cost": 0.00003093,
+      "genesis_deviation": 0.02728579,
+      "controller_deviation": 0.00556180
     },
     {
       "tick": 140,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000030,
-      "controller_cost": 0.00003071,
-      "genesis_deviation": 0.02905471,
-      "controller_deviation": 0.00554209
+      "genesis_free_energy": 0.00000036,
+      "controller_cost": 0.00003047,
+      "genesis_deviation": 0.02880608,
+      "controller_deviation": 0.00551958
     },
     {
       "tick": 150,
       "phase": "stable_1",
       "genesis_free_energy": 0.00000018,
-      "controller_cost": 0.00003023,
-      "genesis_deviation": 0.03052729,
-      "controller_deviation": 0.00549774
+      "controller_cost": 0.00002998,
+      "genesis_deviation": 0.03025410,
+      "controller_deviation": 0.00547521
     },
     {
       "tick": 160,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000018,
-      "controller_cost": 0.00002972,
-      "genesis_deviation": 0.03192760,
-      "controller_deviation": 0.00545205
+      "genesis_free_energy": 0.00000030,
+      "controller_cost": 0.00002948,
+      "genesis_deviation": 0.03163180,
+      "controller_deviation": 0.00542957
     },
     {
       "tick": 170,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000024,
-      "controller_cost": 0.00002922,
-      "genesis_deviation": 0.03325674,
-      "controller_deviation": 0.00540562
+      "genesis_free_energy": 0.00000012,
+      "controller_cost": 0.00002898,
+      "genesis_deviation": 0.03294126,
+      "controller_deviation": 0.00538323
     },
     {
       "tick": 180,
       "phase": "stable_1",
-      "genesis_free_energy": 0.00000024,
-      "controller_cost": 0.00002872,
-      "genesis_deviation": 0.03450955,
-      "controller_deviation": 0.00535874
+      "genesis_free_energy": 0.00000012,
+      "controller_cost": 0.00002849,
+      "genesis_deviation": 0.03418164,
+      "controller_deviation": 0.00533715
     },
     {
       "tick": 190,
       "phase": "stable_1",
       "genesis_free_energy": 0.00000000,
-      "controller_cost": 0.00002821,
-      "genesis_deviation": 0.03567342,
-      "controller_deviation": 0.00531171
+      "controller_cost": 0.00002798,
+      "genesis_deviation": 0.03534359,
+      "controller_deviation": 0.00528992
     },
     {
       "tick": 200,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.03213036,
-      "controller_cost": 0.00169619,
-      "genesis_deviation": 0.05634289,
-      "controller_deviation": 0.04118485
+      "genesis_free_energy": 0.03206742,
+      "controller_cost": 0.00169843,
+      "genesis_deviation": 0.05615395,
+      "controller_deviation": 0.04121205
     },
     {
       "tick": 210,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.03008920,
-      "controller_cost": 0.00432466,
-      "genesis_deviation": 0.08946622,
-      "controller_deviation": 0.06576211
+      "genesis_free_energy": 0.03003556,
+      "controller_cost": 0.00434582,
+      "genesis_deviation": 0.08946543,
+      "controller_deviation": 0.06592287
     },
     {
       "tick": 220,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.02886426,
-      "controller_cost": 0.00618536,
-      "genesis_deviation": 0.11814793,
-      "controller_deviation": 0.07864707
+      "genesis_free_energy": 0.02880621,
+      "controller_cost": 0.00622916,
+      "genesis_deviation": 0.11831877,
+      "controller_deviation": 0.07892504
     },
     {
       "tick": 230,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.02618051,
-      "controller_cost": 0.00716473,
-      "genesis_deviation": 0.14112167,
-      "controller_deviation": 0.08464473
+      "genesis_free_energy": 0.02609736,
+      "controller_cost": 0.00722742,
+      "genesis_deviation": 0.14147922,
+      "controller_deviation": 0.08501423
     },
     {
       "tick": 240,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.02137232,
-      "controller_cost": 0.00754512,
-      "genesis_deviation": 0.16031694,
-      "controller_deviation": 0.08686266
+      "genesis_free_energy": 0.02128124,
+      "controller_cost": 0.00762188,
+      "genesis_deviation": 0.16092737,
+      "controller_deviation": 0.08730339
     },
     {
       "tick": 250,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.01812488,
-      "controller_cost": 0.00757206,
-      "genesis_deviation": 0.17742389,
-      "controller_deviation": 0.08701756
+      "genesis_free_energy": 0.01803178,
+      "controller_cost": 0.00765848,
+      "genesis_deviation": 0.17841719,
+      "controller_deviation": 0.08751275
     },
     {
       "tick": 260,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.01576233,
-      "controller_cost": 0.00740174,
-      "genesis_deviation": 0.19335495,
-      "controller_deviation": 0.08603337
+      "genesis_free_energy": 0.01567078,
+      "controller_cost": 0.00749404,
+      "genesis_deviation": 0.19493605,
+      "controller_deviation": 0.08656815
     },
     {
       "tick": 270,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.01393300,
-      "controller_cost": 0.00712645,
-      "genesis_deviation": 0.20848855,
-      "controller_deviation": 0.08441830
+      "genesis_free_energy": 0.01384610,
+      "controller_cost": 0.00722148,
+      "genesis_deviation": 0.21094535,
+      "controller_deviation": 0.08497931
     },
     {
       "tick": 280,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.01245081,
-      "controller_cost": 0.00679992,
-      "genesis_deviation": 0.22294058,
-      "controller_deviation": 0.08246166
+      "genesis_free_energy": 0.01237226,
+      "controller_cost": 0.00689523,
+      "genesis_deviation": 0.22664584,
+      "controller_deviation": 0.08303752
     },
     {
       "tick": 290,
       "phase": "perturb_1",
-      "genesis_free_energy": 0.01121354,
-      "controller_cost": 0.00645345,
-      "genesis_deviation": 0.23672199,
-      "controller_deviation": 0.08033335
+      "genesis_free_energy": 0.01114529,
+      "controller_cost": 0.00654720,
+      "genesis_deviation": 0.24214034,
+      "controller_deviation": 0.08091476
     },
     {
       "tick": 300,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00020647,
-      "controller_cost": 0.00267312,
-      "genesis_deviation": 0.22719130,
-      "controller_deviation": 0.05170223
+      "genesis_free_energy": 0.00022197,
+      "controller_cost": 0.00274110,
+      "genesis_deviation": 0.23542181,
+      "controller_deviation": 0.05235550
     },
     {
       "tick": 310,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00005966,
-      "controller_cost": 0.00113745,
-      "genesis_deviation": 0.22027585,
-      "controller_deviation": 0.03372607
+      "genesis_free_energy": 0.00006837,
+      "controller_cost": 0.00117725,
+      "genesis_deviation": 0.23183042,
+      "controller_deviation": 0.03431109
     },
     {
       "tick": 320,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00002086,
-      "controller_cost": 0.00049829,
-      "genesis_deviation": 0.21495095,
-      "controller_deviation": 0.02232238
+      "genesis_free_energy": 0.00002414,
+      "controller_cost": 0.00052028,
+      "genesis_deviation": 0.23017579,
+      "controller_deviation": 0.02280957
     },
     {
       "tick": 330,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000900,
-      "controller_cost": 0.00022707,
-      "genesis_deviation": 0.21059185,
-      "controller_deviation": 0.01506895
+      "genesis_free_energy": 0.00000954,
+      "controller_cost": 0.00023864,
+      "genesis_deviation": 0.22955085,
+      "controller_deviation": 0.01544797
     },
     {
       "tick": 340,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000477,
-      "controller_cost": 0.00011117,
-      "genesis_deviation": 0.20684864,
-      "controller_deviation": 0.01054369
+      "genesis_free_energy": 0.00000453,
+      "controller_cost": 0.00011708,
+      "genesis_deviation": 0.22928162,
+      "controller_deviation": 0.01082015
     },
     {
       "tick": 350,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000256,
-      "controller_cost": 0.00006060,
-      "genesis_deviation": 0.20351705,
-      "controller_deviation": 0.00778469
+      "genesis_free_energy": 0.00000316,
+      "controller_cost": 0.00006352,
+      "genesis_deviation": 0.22891617,
+      "controller_deviation": 0.00797016
     },
     {
       "tick": 360,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000179,
-      "controller_cost": 0.00003811,
-      "genesis_deviation": 0.20046090,
-      "controller_deviation": 0.00617351
+      "genesis_free_energy": 0.00000316,
+      "controller_cost": 0.00003950,
+      "genesis_deviation": 0.22823216,
+      "controller_deviation": 0.00628457
     },
     {
       "tick": 370,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000125,
-      "controller_cost": 0.00002788,
-      "genesis_deviation": 0.19758211,
-      "controller_deviation": 0.00527970
+      "genesis_free_energy": 0.00000310,
+      "controller_cost": 0.00002847,
+      "genesis_deviation": 0.22719018,
+      "controller_deviation": 0.00533528
     },
     {
       "tick": 380,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000095,
-      "controller_cost": 0.00002303,
-      "genesis_deviation": 0.19481002,
-      "controller_deviation": 0.00479885
+      "genesis_free_energy": 0.00000244,
+      "controller_cost": 0.00002323,
+      "genesis_deviation": 0.22584501,
+      "controller_deviation": 0.00481982
     },
     {
       "tick": 390,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000072,
+      "genesis_free_energy": 0.00000232,
       "controller_cost": 0.00002060,
-      "genesis_deviation": 0.19209710,
-      "controller_deviation": 0.00453850
+      "genesis_deviation": 0.22427298,
+      "controller_deviation": 0.00453827
     },
     {
       "tick": 400,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000083,
-      "controller_cost": 0.00001925,
-      "genesis_deviation": 0.18941686,
-      "controller_deviation": 0.00438707
+      "genesis_free_energy": 0.00000167,
+      "controller_cost": 0.00001915,
+      "genesis_deviation": 0.22253516,
+      "controller_deviation": 0.00437658
     },
     {
       "tick": 410,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000072,
-      "controller_cost": 0.00001840,
-      "genesis_deviation": 0.18675971,
-      "controller_deviation": 0.00429001
+      "genesis_free_energy": 0.00000125,
+      "controller_cost": 0.00001828,
+      "genesis_deviation": 0.22066969,
+      "controller_deviation": 0.00427497
     },
     {
       "tick": 420,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000072,
-      "controller_cost": 0.00001781,
-      "genesis_deviation": 0.18412708,
-      "controller_deviation": 0.00421963
+      "genesis_free_energy": 0.00000119,
+      "controller_cost": 0.00001765,
+      "genesis_deviation": 0.21869874,
+      "controller_deviation": 0.00420124
     },
     {
       "tick": 430,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000066,
-      "controller_cost": 0.00001733,
-      "genesis_deviation": 0.18152593,
-      "controller_deviation": 0.00416267
+      "genesis_free_energy": 0.00000107,
+      "controller_cost": 0.00001716,
+      "genesis_deviation": 0.21659109,
+      "controller_deviation": 0.00414267
     },
     {
       "tick": 440,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000066,
-      "controller_cost": 0.00001691,
-      "genesis_deviation": 0.17896463,
-      "controller_deviation": 0.00411275
+      "genesis_free_energy": 0.00000083,
+      "controller_cost": 0.00001674,
+      "genesis_deviation": 0.21435389,
+      "controller_deviation": 0.00409204
     },
     {
       "tick": 450,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000066,
-      "controller_cost": 0.00001654,
-      "genesis_deviation": 0.17645063,
-      "controller_deviation": 0.00406674
+      "genesis_free_energy": 0.00000095,
+      "controller_cost": 0.00001637,
+      "genesis_deviation": 0.21204530,
+      "controller_deviation": 0.00404575
     },
     {
       "tick": 460,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00001619,
-      "genesis_deviation": 0.17398949,
-      "controller_deviation": 0.00402312
+      "genesis_free_energy": 0.00000066,
+      "controller_cost": 0.00001602,
+      "genesis_deviation": 0.20968026,
+      "controller_deviation": 0.00400204
     },
     {
       "tick": 470,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00001585,
-      "genesis_deviation": 0.17158458,
-      "controller_deviation": 0.00398096
+      "genesis_free_energy": 0.00000083,
+      "controller_cost": 0.00001568,
+      "genesis_deviation": 0.20727576,
+      "controller_deviation": 0.00395992
     },
     {
       "tick": 480,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000054,
-      "controller_cost": 0.00001552,
-      "genesis_deviation": 0.16923757,
-      "controller_deviation": 0.00393971
+      "genesis_free_energy": 0.00000095,
+      "controller_cost": 0.00001536,
+      "genesis_deviation": 0.20484807,
+      "controller_deviation": 0.00391951
     },
     {
       "tick": 490,
       "phase": "recovery_1",
-      "genesis_free_energy": 0.00000030,
-      "controller_cost": 0.00001520,
-      "genesis_deviation": 0.16694848,
-      "controller_deviation": 0.00389919
+      "genesis_free_energy": 0.00000066,
+      "controller_cost": 0.00001504,
+      "genesis_deviation": 0.20241155,
+      "controller_deviation": 0.00387870
     },
     {
       "tick": 500,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.02078718,
-      "controller_cost": 0.00089963,
-      "genesis_deviation": 0.18228883,
-      "controller_deviation": 0.02999386
+      "genesis_free_energy": 0.01457459,
+      "controller_cost": 0.00090083,
+      "genesis_deviation": 0.20378101,
+      "controller_deviation": 0.03001388
     },
     {
       "tick": 510,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.01131505,
-      "controller_cost": 0.00235639,
-      "genesis_deviation": 0.18840773,
-      "controller_deviation": 0.04854271
+      "genesis_free_energy": 0.01142728,
+      "controller_cost": 0.00236837,
+      "genesis_deviation": 0.20551258,
+      "controller_deviation": 0.04866586
     },
     {
       "tick": 520,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00914615,
-      "controller_cost": 0.00347007,
-      "genesis_deviation": 0.19054620,
-      "controller_deviation": 0.05890727
+      "genesis_free_energy": 0.00933325,
+      "controller_cost": 0.00349506,
+      "genesis_deviation": 0.20688522,
+      "controller_deviation": 0.05911900
     },
     {
       "tick": 530,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00779301,
-      "controller_cost": 0.00411774,
-      "genesis_deviation": 0.19152725,
-      "controller_deviation": 0.06416959
+      "genesis_free_energy": 0.00794983,
+      "controller_cost": 0.00415358,
+      "genesis_deviation": 0.20715778,
+      "controller_deviation": 0.06444829
     },
     {
       "tick": 540,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00688010,
-      "controller_cost": 0.00441720,
-      "genesis_deviation": 0.19141245,
-      "controller_deviation": 0.06646201
+      "genesis_free_energy": 0.00701517,
+      "controller_cost": 0.00446107,
+      "genesis_deviation": 0.20637961,
+      "controller_deviation": 0.06679121
     },
     {
       "tick": 550,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00622159,
-      "controller_cost": 0.00449626,
-      "genesis_deviation": 0.19053686,
-      "controller_deviation": 0.06705415
+      "genesis_free_energy": 0.00633967,
+      "controller_cost": 0.00454560,
+      "genesis_deviation": 0.20485662,
+      "controller_deviation": 0.06742110
     },
     {
       "tick": 560,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00570631,
-      "controller_cost": 0.00444539,
-      "genesis_deviation": 0.18920784,
-      "controller_deviation": 0.06667373
+      "genesis_free_energy": 0.00580925,
+      "controller_cost": 0.00449809,
+      "genesis_deviation": 0.20287725,
+      "controller_deviation": 0.06706779
     },
     {
       "tick": 570,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00527531,
-      "controller_cost": 0.00432163,
-      "genesis_deviation": 0.18763626,
-      "controller_deviation": 0.06573910
+      "genesis_free_energy": 0.00536531,
+      "controller_cost": 0.00437597,
+      "genesis_deviation": 0.20064549,
+      "controller_deviation": 0.06615110
     },
     {
       "tick": 580,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00489873,
-      "controller_cost": 0.00415957,
-      "genesis_deviation": 0.18595041,
-      "controller_deviation": 0.06449471
+      "genesis_free_energy": 0.00497752,
+      "controller_cost": 0.00421421,
+      "genesis_deviation": 0.19829103,
+      "controller_deviation": 0.06491698
     },
     {
       "tick": 590,
       "phase": "perturb_2",
-      "genesis_free_energy": 0.00456256,
-      "controller_cost": 0.00397986,
-      "genesis_deviation": 0.18422399,
-      "controller_deviation": 0.06308612
+      "genesis_free_energy": 0.00463140,
+      "controller_cost": 0.00403383,
+      "genesis_deviation": 0.19589257,
+      "controller_deviation": 0.06351246
     },
     {
       "tick": 600,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00006729,
-      "controller_cost": 0.00169650,
-      "genesis_deviation": 0.17691708,
-      "controller_deviation": 0.04118855
+      "genesis_free_energy": 0.00006610,
+      "controller_cost": 0.00173488,
+      "genesis_deviation": 0.18827508,
+      "controller_deviation": 0.04165192
     },
     {
       "tick": 610,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00001401,
-      "controller_cost": 0.00072911,
-      "genesis_deviation": 0.17189610,
-      "controller_deviation": 0.02700210
+      "genesis_free_energy": 0.00001359,
+      "controller_cost": 0.00075054,
+      "genesis_deviation": 0.18313423,
+      "controller_deviation": 0.02739598
     },
     {
       "tick": 620,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000340,
-      "controller_cost": 0.00031902,
-      "genesis_deviation": 0.16797215,
-      "controller_deviation": 0.01786100
+      "genesis_free_energy": 0.00000316,
+      "controller_cost": 0.00033010,
+      "genesis_deviation": 0.17903078,
+      "controller_deviation": 0.01816865
     },
     {
       "tick": 630,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000107,
-      "controller_cost": 0.00014468,
-      "genesis_deviation": 0.16469935,
-      "controller_deviation": 0.01202817
+      "genesis_free_energy": 0.00000119,
+      "controller_cost": 0.00015009,
+      "genesis_deviation": 0.17556940,
+      "controller_deviation": 0.01225121
     },
     {
       "tick": 640,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000066,
-      "controller_cost": 0.00006957,
-      "genesis_deviation": 0.16183110,
-      "controller_deviation": 0.00834099
+      "genesis_free_energy": 0.00000083,
+      "controller_cost": 0.00007211,
+      "genesis_deviation": 0.17252679,
+      "controller_deviation": 0.00849197
     },
     {
       "tick": 650,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000072,
-      "controller_cost": 0.00003672,
-      "genesis_deviation": 0.15923125,
-      "controller_deviation": 0.00605964
+      "genesis_free_energy": 0.00000066,
+      "controller_cost": 0.00003784,
+      "genesis_deviation": 0.16977461,
+      "controller_deviation": 0.00615130
     },
     {
       "tick": 660,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000030,
-      "controller_cost": 0.00002213,
-      "genesis_deviation": 0.15682155,
-      "controller_deviation": 0.00470410
+      "genesis_free_energy": 0.00000054,
+      "controller_cost": 0.00002258,
+      "genesis_deviation": 0.16723496,
+      "controller_deviation": 0.00475161
     },
     {
       "tick": 670,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000030,
-      "controller_cost": 0.00001550,
-      "genesis_deviation": 0.15455478,
-      "controller_deviation": 0.00393755
+      "genesis_free_energy": 0.00000042,
+      "controller_cost": 0.00001568,
+      "genesis_deviation": 0.16485889,
+      "controller_deviation": 0.00395956
     },
     {
       "tick": 680,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000012,
-      "controller_cost": 0.00001240,
-      "genesis_deviation": 0.15240103,
-      "controller_deviation": 0.00352085
+      "genesis_free_energy": 0.00000042,
+      "controller_cost": 0.00001247,
+      "genesis_deviation": 0.16261756,
+      "controller_deviation": 0.00353112
     },
     {
       "tick": 690,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00001085,
-      "genesis_deviation": 0.15034032,
-      "controller_deviation": 0.00329330
+      "genesis_free_energy": 0.00000024,
+      "controller_cost": 0.00001091,
+      "genesis_deviation": 0.16048278,
+      "controller_deviation": 0.00330233
     },
     {
       "tick": 700,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00001000,
-      "genesis_deviation": 0.14835884,
-      "controller_deviation": 0.00316297
+      "genesis_free_energy": 0.00000012,
+      "controller_cost": 0.00001008,
+      "genesis_deviation": 0.15843786,
+      "controller_deviation": 0.00317502
     },
     {
       "tick": 710,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00000949,
-      "genesis_deviation": 0.14644678,
-      "controller_deviation": 0.00308053
+      "genesis_free_energy": 0.00000030,
+      "controller_cost": 0.00000959,
+      "genesis_deviation": 0.15647045,
+      "controller_deviation": 0.00309654
     },
     {
       "tick": 720,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000030,
-      "controller_cost": 0.00000913,
-      "genesis_deviation": 0.14459667,
-      "controller_deviation": 0.00302155
+      "genesis_free_energy": 0.00000024,
+      "controller_cost": 0.00000925,
+      "genesis_deviation": 0.15457126,
+      "controller_deviation": 0.00304166
     },
     {
       "tick": 730,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000024,
-      "controller_cost": 0.00000885,
-      "genesis_deviation": 0.14280279,
-      "controller_deviation": 0.00297427
+      "genesis_free_energy": 0.00000042,
+      "controller_cost": 0.00000899,
+      "genesis_deviation": 0.15273306,
+      "controller_deviation": 0.00299796
     },
     {
       "tick": 740,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00000860,
-      "genesis_deviation": 0.14106081,
-      "controller_deviation": 0.00293307
+      "genesis_free_energy": 0.00000054,
+      "controller_cost": 0.00000876,
+      "genesis_deviation": 0.15095013,
+      "controller_deviation": 0.00295973
     },
     {
       "tick": 750,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000042,
-      "controller_cost": 0.00000838,
-      "genesis_deviation": 0.13936715,
-      "controller_deviation": 0.00289517
+      "genesis_free_energy": 0.00000054,
+      "controller_cost": 0.00000855,
+      "genesis_deviation": 0.14921793,
+      "controller_deviation": 0.00292476
     },
     {
       "tick": 760,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000012,
-      "controller_cost": 0.00000818,
-      "genesis_deviation": 0.13771875,
-      "controller_deviation": 0.00285925
+      "genesis_free_energy": 0.00000024,
+      "controller_cost": 0.00000835,
+      "genesis_deviation": 0.14753248,
+      "controller_deviation": 0.00289021
     },
     {
       "tick": 770,
       "phase": "recovery_2",
       "genesis_free_energy": 0.00000030,
-      "controller_cost": 0.00000798,
-      "genesis_deviation": 0.13611318,
-      "controller_deviation": 0.00282449
+      "controller_cost": 0.00000816,
+      "genesis_deviation": 0.14589074,
+      "controller_deviation": 0.00285676
     },
     {
       "tick": 780,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000024,
-      "controller_cost": 0.00000779,
-      "genesis_deviation": 0.13454826,
-      "controller_deviation": 0.00279051
+      "genesis_free_energy": 0.00000030,
+      "controller_cost": 0.00000797,
+      "genesis_deviation": 0.14428985,
+      "controller_deviation": 0.00282397
     },
     {
       "tick": 790,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000000,
-      "controller_cost": 0.00000760,
-      "genesis_deviation": 0.13302206,
-      "controller_deviation": 0.00275710
+      "genesis_free_energy": 0.00000030,
+      "controller_cost": 0.00000779,
+      "genesis_deviation": 0.14272752,
+      "controller_deviation": 0.00279162
     },
     {
       "tick": 799,
       "phase": "recovery_2",
-      "genesis_free_energy": 0.00000054,
-      "controller_cost": 0.00000744,
-      "genesis_deviation": 0.13168019,
-      "controller_deviation": 0.00272739
+      "genesis_free_energy": 0.00000042,
+      "controller_cost": 0.00000763,
+      "genesis_deviation": 0.14135276,
+      "controller_deviation": 0.00276282
     }
   ]
 }

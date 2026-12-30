@@ -228,6 +228,13 @@ fn main() {
         ltm_base.display()
     );
     eprintln!("[genesis]   socket:      {}", config.socket_path.display());
+    // The TCP backend is resolved once here so startup reports the
+    // same endpoint the listener will bind — `None` means disabled.
+    let backend_addr = genesis::infrastructure::backend::listen_addr();
+    match backend_addr {
+        Some(addr) => eprintln!("[genesis]   backend:     tcp://{addr}"),
+        None => eprintln!("[genesis]   backend:     disabled"),
+    }
 
     let now_ms = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -450,7 +457,24 @@ fn main() {
     let ipc_server = IpcServer::new(&config.socket_path);
     let ipc_shutdown_flag = ipc_server.shutdown_flag();
 
-    // Link the daemon's shutdown flag to the IPC server's shutdown flag.
+    // The TCP backend — the same protocol over IP, gated by the
+    // capability token minted into the data dir (the TCP stand-in
+    // for the socket file's owner-only permission). `None` when
+    // disabled or when the token cannot be minted — either way the
+    // Unix socket remains the required control plane.
+    let tcp_server = match backend_addr {
+        Some(addr) => match genesis::infrastructure::backend::ensure_token(&config.data_dir) {
+            Ok(token) => Some(genesis::daemon::TcpIpcServer::new(addr, Arc::from(token))),
+            Err(e) => {
+                eprintln!("[genesis] WARNING: TCP backend disabled — token mint failed: {e}");
+                None
+            }
+        },
+        None => None,
+    };
+    let tcp_shutdown_flag = tcp_server.as_ref().map(|s| s.shutdown_flag());
+
+    // Link the daemon's shutdown flag to the IPC servers' shutdown flags.
     let bridge_thread = {
         let daemon_flag = shutdown_flag.clone();
         let ipc_flag = ipc_shutdown_flag.clone();
@@ -458,6 +482,9 @@ fn main() {
             loop {
                 if daemon_flag.load(std::sync::atomic::Ordering::Relaxed) {
                     ipc_flag.store(true, std::sync::atomic::Ordering::Relaxed);
+                    if let Some(tcp_flag) = &tcp_shutdown_flag {
+                        tcp_flag.store(true, std::sync::atomic::Ordering::Relaxed);
+                    }
                     break;
                 }
                 std::thread::sleep(Duration::from_millis(50));
@@ -486,6 +513,9 @@ fn main() {
         config.data_dir.clone(),
         auto_internals.clone(),
     );
+    // The TCP backend serves the identical handler — clone it before
+    // the Unix thread takes ownership of this one.
+    let tcp_handler = handler.clone();
 
     let ipc_thread = match std::thread::Builder::new()
         .name("genesis-ipc".to_string())
@@ -498,6 +528,27 @@ fn main() {
             std::process::exit(1);
         }
     };
+
+    // The TCP backend runs beside the Unix socket, not instead of it.
+    // Same stores, same handler, same shutdown bridge. A spawn failure
+    // degrades the backend for this session — the Unix control plane
+    // is unaffected.
+    let tcp_thread = tcp_server.and_then(|server| {
+        let mmap = mmap.clone();
+        let stm = stm.clone();
+        let ltm = ltm.clone();
+        match std::thread::Builder::new()
+            .name("genesis-backend-tcp".to_string())
+            .spawn(move || {
+                server.run(mmap, stm, ltm, tcp_handler);
+            }) {
+            Ok(h) => Some(h),
+            Err(e) => {
+                eprintln!("[genesis] WARNING: failed to spawn TCP backend thread: {e}");
+                None
+            }
+        }
+    });
 
     // IpcServer reports readiness only after bind succeeds. Do not claim
     // the endpoint is listening from the spawning thread.
@@ -822,6 +873,15 @@ fn main() {
     // connections will be accepted before we sync to disk.
     if let Err(e) = ipc_thread.join() {
         eprintln!("[genesis] IPC thread panicked: {e:?}");
+    }
+
+    // Same discipline for the TCP backend: its accept loop joins every
+    // client handler it spawned, so after this join no TCP request can
+    // still be mutating the stores.
+    if let Some(tcp_thread) = tcp_thread
+        && let Err(e) = tcp_thread.join()
+    {
+        eprintln!("[genesis] TCP backend thread panicked: {e:?}");
     }
 
     // Join the watcher and bridge threads. Both poll every 50ms and

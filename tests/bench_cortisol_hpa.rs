@@ -86,7 +86,7 @@ fn run_cortisol_benchmark() -> Vec<(usize, f32)> {
         neuro.tick_with_params(&params);
     }
 
-    let baseline_cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
+    let baseline_cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX].level;
 
     // Apply a single CRH impulse (acute stressor).
     neuro.apply_impulse(genesis::neurochemical::crh::INDEX, 0.5, 0);
@@ -96,7 +96,7 @@ fn run_cortisol_benchmark() -> Vec<(usize, f32)> {
     let mut data = Vec::with_capacity(TOTAL_TICKS);
     for tick in 0..TOTAL_TICKS {
         neuro.tick_with_params(&params);
-        let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
+        let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX].level;
         data.push((tick, cortisol));
     }
 

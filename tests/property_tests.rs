@@ -925,7 +925,7 @@ fn prop_dt_convergence_for_neurochemical_levels() {
 fn prop_perturbation_growth_is_bounded() {
     let mut base = NeurochemicalVector::new(0);
     let mut perturbed = base;
-    perturbed.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level += 1e-4;
+    perturbed.chemicals[genesis::neurochemical::dopamine::INDEX].level += 1e-4;
     perturbed.recompute_derived();
 
     for _ in 0..1000 {

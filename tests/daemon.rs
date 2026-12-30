@@ -1054,13 +1054,10 @@ fn test_tick_loop_consolidates_and_restores_plasticity_while_sleeping() {
     sys.mmap
         .modify(now, |s| {
             s.zones.transition_to(CognitiveZone::Sleeping, now);
-            s.neurochemicals.chemicals[genesis::neurochemical::bdnf::INDEX as usize].level = 0.12;
-            s.neurochemicals.chemicals[genesis::neurochemical::bdnf::INDEX as usize].baseline =
-                0.40;
-            s.neurochemicals.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level =
-                0.05;
-            s.neurochemicals.chemicals[genesis::neurochemical::serotonin::INDEX as usize].level =
-                0.80;
+            s.neurochemicals.chemicals[genesis::neurochemical::bdnf::INDEX].level = 0.12;
+            s.neurochemicals.chemicals[genesis::neurochemical::bdnf::INDEX].baseline = 0.40;
+            s.neurochemicals.chemicals[genesis::neurochemical::cortisol::INDEX].level = 0.05;
+            s.neurochemicals.chemicals[genesis::neurochemical::serotonin::INDEX].level = 0.80;
             s.neurochemicals.recompute_derived();
             s.sync_neurochemistry_to_state();
         })

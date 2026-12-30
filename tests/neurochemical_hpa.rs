@@ -28,8 +28,8 @@ use genesis::state::sanitize::finite_clamp;
 
 // ─── HPA cascade maturation gating ─────────────────────────────
 
-/// At maturation 0.0 (newborn / SHRP), CRH impulses must NOT
-/// produce cortisol. The entire cascade is dormant.
+// At maturation 0.0 (newborn / SHRP), CRH impulses must NOT
+// produce cortisol. The entire cascade is dormant.
 
 /// At maturation 0.5 (partial), the cascade should be partially
 /// active — cortisol production is attenuated but not zero.
@@ -62,10 +62,8 @@ fn test_hpa_cascade_partial_at_half_maturation() {
         neuro_full.tick_with_params(&params_full);
     }
 
-    let cortisol_half =
-        neuro_half.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
-    let cortisol_full =
-        neuro_full.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
+    let cortisol_half = neuro_half.chemicals[genesis::neurochemical::cortisol::INDEX].level;
+    let cortisol_full = neuro_full.chemicals[genesis::neurochemical::cortisol::INDEX].level;
 
     // Half maturation should produce less cortisol than full
     assert!(
@@ -146,7 +144,7 @@ fn test_crh_impulse_routes_through_cascade() {
     let mut cortisol_peak = 0.0f32;
     for _ in 0..3000 {
         neuro.tick_with_params(&params);
-        let c = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
+        let c = neuro.chemicals[genesis::neurochemical::cortisol::INDEX].level;
         if c > cortisol_peak {
             cortisol_peak = c;
         }
@@ -157,7 +155,7 @@ fn test_crh_impulse_routes_through_cascade() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol_after = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
+    let cortisol_after = neuro.chemicals[genesis::neurochemical::cortisol::INDEX].level;
     assert!(
         cortisol_after < cortisol_peak,
         "Cortisol should decay after CRH stops: peak={cortisol_peak}, after={cortisol_after}"
@@ -183,7 +181,7 @@ fn test_cortisol_hard_clamp_under_sustained_crh() {
         neuro.tick_with_params(&params);
     }
 
-    let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level;
+    let cortisol = neuro.chemicals[genesis::neurochemical::cortisol::INDEX].level;
     assert!(
         cortisol <= 0.80 + 0.001,
         "Cortisol must not exceed hard clamp 0.80, got {cortisol}"
@@ -209,7 +207,7 @@ fn test_stronger_impulse_is_never_weaker_response() {
             nv.apply_impulse(genesis::neurochemical::crh::INDEX, imp, ms);
             nv.tick_with_params(&NeuroTickParams::default());
         }
-        nv.effective_levels[genesis::neurochemical::crh::INDEX as usize]
+        nv.effective_levels[genesis::neurochemical::crh::INDEX]
     };
     let mild = at(0.0001);
     let heavy = at(0.0005);
@@ -310,7 +308,7 @@ fn test_basal_cortisol_is_circadian() {
             neuro.set_circadian_phase(phase);
             neuro.tick_with_params(&params);
         }
-        neuro.chemicals[genesis::neurochemical::cortisol::INDEX as usize].level
+        neuro.chemicals[genesis::neurochemical::cortisol::INDEX].level
     };
 
     let nadir = settle(0.0); // 00:00 — biological nadir

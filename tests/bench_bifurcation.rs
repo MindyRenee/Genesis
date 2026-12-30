@@ -104,13 +104,13 @@ fn run_at_parameter(homeostatic_rate: f32) -> BifurcationPoint {
         / NEUROCHEMICAL_COUNT as f32;
 
     // Record pre-perturbation dopamine.
-    let pre_da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level;
+    let pre_da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX].level;
 
     // Apply perturbation.
     neuro.apply_impulse(genesis::neurochemical::dopamine::INDEX, PERTURB_MAG, 0);
     neuro.recompute_derived();
 
-    let post_perturb_da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level;
+    let post_perturb_da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX].level;
     let immediate_response = post_perturb_da - pre_da;
 
     // Measure recovery and oscillation over MEASURE_TICKS.
@@ -120,7 +120,7 @@ fn run_at_parameter(homeostatic_rate: f32) -> BifurcationPoint {
 
     for t in 0..MEASURE_TICKS {
         neuro.tick_with_params(&params);
-        let da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX as usize].level;
+        let da = neuro.chemicals[genesis::neurochemical::dopamine::INDEX].level;
         da_samples.push(da);
         if recovery_ticks == MEASURE_TICKS && (da - target).abs() < immediate_response.abs() * 0.05
         {

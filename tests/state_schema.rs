@@ -272,7 +272,7 @@ fn test_v2_to_v3_migration_zeroed_id_field() {
         genesis::neurochemical::melatonin::INDEX,
     ];
     for &id in &new_ids {
-        let idx = id as usize;
+        let idx = id;
         // Use get_mut_by_index to access the slot even though id is
         // about to be zeroed — get_mut would fail after zeroing.
         let chem = state.neurochemicals.get_mut_by_index(idx).unwrap();
@@ -1814,8 +1814,8 @@ fn test_metaplasticity_coupling_matrix_adapts() {
     let params = NeuroTickParams::COMPRESSED;
 
     // Snapshot a coupling value before adaptation
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
-    let end_idx = genesis::neurochemical::endorphin::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
+    let end_idx = genesis::neurochemical::endorphin::INDEX;
     let initial_coupling = state.neurochemicals.coupling_matrix[da_idx][end_idx];
 
     // Apply a large dopamine impulse to create sustained high DA
@@ -1867,8 +1867,8 @@ fn test_metaplasticity_restoring_force() {
     let mut state = GenesisCoreState::new(1, 1000);
     let params = NeuroTickParams::COMPRESSED;
 
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
-    let end_idx = genesis::neurochemical::endorphin::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
+    let end_idx = genesis::neurochemical::endorphin::INDEX;
     let default_val = genesis::state::neurochemical::DEFAULT_COUPLING_MATRIX[da_idx][end_idx];
 
     // Manually perturb the coupling matrix
@@ -2502,9 +2502,8 @@ fn test_metaplasticity_stress_strengthens_inhibitory_coupling() {
     // that downregulated receptors and collapsed arousal.
     let mut vec = NeurochemicalVector::new(0);
     // Record the initial GABA→DA coupling (should be negative)
-    let gaba_da_idx = genesis::neurochemical::dopamine::INDEX as usize;
-    let initial_gaba_to_da =
-        vec.coupling_matrix[gaba_da_idx][genesis::neurochemical::gaba::INDEX as usize];
+    let gaba_da_idx = genesis::neurochemical::dopamine::INDEX;
+    let initial_gaba_to_da = vec.coupling_matrix[gaba_da_idx][genesis::neurochemical::gaba::INDEX];
     assert!(
         initial_gaba_to_da < 0.0,
         "GABA→DA should start negative (inhibitory), got {}",
@@ -2523,8 +2522,7 @@ fn test_metaplasticity_stress_strengthens_inhibitory_coupling() {
             .level = 0.20;
         vec.tick_with_params(&NeuroTickParams::DEFAULT);
     }
-    let final_gaba_to_da =
-        vec.coupling_matrix[gaba_da_idx][genesis::neurochemical::gaba::INDEX as usize];
+    let final_gaba_to_da = vec.coupling_matrix[gaba_da_idx][genesis::neurochemical::gaba::INDEX];
     // Under stress, inhibitory coupling should stay negative or
     // become more negative — never flip positive.
     assert!(
@@ -2844,8 +2842,7 @@ fn test_wake_recovery_resensitizes_receptors() {
     state.neurochemicals.recompute_derived();
     state.write_end();
 
-    let eff_before =
-        state.neurochemicals.effective_levels[genesis::neurochemical::bdnf::INDEX as usize];
+    let eff_before = state.neurochemicals.effective_levels[genesis::neurochemical::bdnf::INDEX];
 
     // Apply wake recovery.
     // SAFETY: single-threaded test — no concurrent writers.
@@ -2859,8 +2856,7 @@ fn test_wake_recovery_resensitizes_receptors() {
         .neurochemicals
         .get(genesis::neurochemical::bdnf::INDEX)
         .unwrap();
-    let eff_after =
-        state.neurochemicals.effective_levels[genesis::neurochemical::bdnf::INDEX as usize];
+    let eff_after = state.neurochemicals.effective_levels[genesis::neurochemical::bdnf::INDEX];
 
     // All three receptor mechanisms should have recovered.
     assert!(
@@ -2985,7 +2981,7 @@ fn test_every_phase_gate_is_inside_the_reachable_envelope() {
         STRESS_CORTISOL_GATE, STRESS_NOREPI_GATE,
     };
     let p = measured_peaks();
-    let at = |id: usize| p[id as usize];
+    let at = |id: usize| p[id];
 
     // Each gate must be below what the substrate can actually reach,
     // or the phase is unreachable. Leave headroom: the gate is a
@@ -3033,8 +3029,8 @@ fn test_phase_gates_remain_above_the_resting_state() {
         nv.tick_with_params(&genesis::state::neurochemical::NeuroTickParams::default());
     }
     use genesis::state::neurochemical::{STRESS_CORTISOL_GATE, STRESS_NOREPI_GATE};
-    let cort = nv.effective_levels[genesis::neurochemical::cortisol::INDEX as usize];
-    let ne = nv.effective_levels[genesis::neurochemical::norepinephrine::INDEX as usize];
+    let cort = nv.effective_levels[genesis::neurochemical::cortisol::INDEX];
+    let ne = nv.effective_levels[genesis::neurochemical::norepinephrine::INDEX];
     assert!(
         cort < STRESS_CORTISOL_GATE,
         "resting cortisol {cort} already clears the stress gate"
@@ -3074,9 +3070,9 @@ fn test_encoding_weight_is_discriminating() {
                 nv.apply_impulse(genesis::neurochemical::norepinephrine::INDEX, ne, ms);
             }
             nv.tick_with_params(&params);
-            let e = 0.4 * nv.effective_levels[genesis::neurochemical::dopamine::INDEX as usize]
-                + 0.3 * nv.effective_levels[genesis::neurochemical::norepinephrine::INDEX as usize]
-                + 0.3 * nv.effective_levels[genesis::neurochemical::acetylcholine::INDEX as usize];
+            let e = 0.4 * nv.effective_levels[genesis::neurochemical::dopamine::INDEX]
+                + 0.3 * nv.effective_levels[genesis::neurochemical::norepinephrine::INDEX]
+                + 0.3 * nv.effective_levels[genesis::neurochemical::acetylcholine::INDEX];
             lo = lo.min(e);
             hi = hi.max(e);
         }

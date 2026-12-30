@@ -5,115 +5,115 @@
   "data_points": [
     {
       "homeostatic_rate": 0.001000,
-      "steady_state_variance": 0.00000479,
+      "steady_state_variance": 0.00000623,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.07114261,
-      "max_chemical_deviation": 0.54497510
+      "oscillation_amplitude": 0.08244026,
+      "max_chemical_deviation": 0.46945044
     },
     {
       "homeostatic_rate": 0.006000,
-      "steady_state_variance": 0.00000472,
+      "steady_state_variance": 0.00000506,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.12986973,
-      "max_chemical_deviation": 0.33904168
+      "oscillation_amplitude": 0.11887750,
+      "max_chemical_deviation": 0.32278901
     },
     {
       "homeostatic_rate": 0.011000,
-      "steady_state_variance": 0.00000173,
+      "steady_state_variance": 0.00000236,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.08810717,
-      "max_chemical_deviation": 0.30355495
+      "oscillation_amplitude": 0.12104115,
+      "max_chemical_deviation": 0.28561947
     },
     {
       "homeostatic_rate": 0.016000,
-      "steady_state_variance": 0.00000087,
+      "steady_state_variance": 0.00000155,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.09202704,
-      "max_chemical_deviation": 0.27697468
+      "oscillation_amplitude": 0.11349899,
+      "max_chemical_deviation": 0.26985377
     },
     {
       "homeostatic_rate": 0.021000,
-      "steady_state_variance": 0.00000053,
+      "steady_state_variance": 0.00000135,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.11257872,
-      "max_chemical_deviation": 0.26033196
+      "oscillation_amplitude": 0.11745790,
+      "max_chemical_deviation": 0.25669220
     },
     {
       "homeostatic_rate": 0.026000,
-      "steady_state_variance": 0.00000038,
+      "steady_state_variance": 0.00000110,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.12877557,
-      "max_chemical_deviation": 0.24810395
+      "oscillation_amplitude": 0.12923563,
+      "max_chemical_deviation": 0.24462438
     },
     {
       "homeostatic_rate": 0.031000,
-      "steady_state_variance": 0.00000029,
+      "steady_state_variance": 0.00000067,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.14050552,
-      "max_chemical_deviation": 0.23843238
+      "oscillation_amplitude": 0.13998926,
+      "max_chemical_deviation": 0.23478806
     },
     {
       "homeostatic_rate": 0.036000,
-      "steady_state_variance": 0.00000023,
+      "steady_state_variance": 0.00000045,
       "recovery_ticks": 1000,
-      "oscillation_amplitude": 0.14871442,
-      "max_chemical_deviation": 0.23041084
+      "oscillation_amplitude": 0.14809847,
+      "max_chemical_deviation": 0.22657865
     },
     {
       "homeostatic_rate": 0.041000,
-      "steady_state_variance": 0.00000019,
-      "recovery_ticks": 996,
-      "oscillation_amplitude": 0.15434363,
-      "max_chemical_deviation": 0.22351122
+      "steady_state_variance": 0.00000029,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.15382653,
+      "max_chemical_deviation": 0.21954817
     },
     {
       "homeostatic_rate": 0.046000,
-      "steady_state_variance": 0.00000017,
-      "recovery_ticks": 902,
-      "oscillation_amplitude": 0.15823737,
-      "max_chemical_deviation": 0.21740624
+      "steady_state_variance": 0.00000020,
+      "recovery_ticks": 930,
+      "oscillation_amplitude": 0.15775412,
+      "max_chemical_deviation": 0.21337986
     },
     {
       "homeostatic_rate": 0.051000,
-      "steady_state_variance": 0.00000015,
-      "recovery_ticks": 824,
-      "oscillation_amplitude": 0.16094348,
-      "max_chemical_deviation": 0.21191949
+      "steady_state_variance": 0.00000016,
+      "recovery_ticks": 825,
+      "oscillation_amplitude": 0.16044670,
+      "max_chemical_deviation": 0.20785457
     },
     {
       "homeostatic_rate": 0.056000,
-      "steady_state_variance": 0.00000014,
-      "recovery_ticks": 759,
-      "oscillation_amplitude": 0.16280979,
-      "max_chemical_deviation": 0.20693088
+      "steady_state_variance": 0.00000015,
+      "recovery_ticks": 743,
+      "oscillation_amplitude": 0.16231692,
+      "max_chemical_deviation": 0.20281792
     },
     {
       "homeostatic_rate": 0.061000,
       "steady_state_variance": 0.00000013,
-      "recovery_ticks": 702,
-      "oscillation_amplitude": 0.16404504,
-      "max_chemical_deviation": 0.20234078
+      "recovery_ticks": 677,
+      "oscillation_amplitude": 0.16357979,
+      "max_chemical_deviation": 0.19816208
     },
     {
       "homeostatic_rate": 0.066000,
-      "steady_state_variance": 0.00000012,
-      "recovery_ticks": 653,
-      "oscillation_amplitude": 0.16485670,
-      "max_chemical_deviation": 0.19806966
+      "steady_state_variance": 0.00000013,
+      "recovery_ticks": 622,
+      "oscillation_amplitude": 0.16445407,
+      "max_chemical_deviation": 0.19379470
     },
     {
       "homeostatic_rate": 0.071000,
-      "steady_state_variance": 0.00000011,
-      "recovery_ticks": 609,
-      "oscillation_amplitude": 0.16533333,
-      "max_chemical_deviation": 0.19405040
+      "steady_state_variance": 0.00000012,
+      "recovery_ticks": 576,
+      "oscillation_amplitude": 0.16501206,
+      "max_chemical_deviation": 0.18965286
     },
     {
       "homeostatic_rate": 0.076000,
       "steady_state_variance": 0.00000011,
-      "recovery_ticks": 571,
-      "oscillation_amplitude": 0.16556928,
-      "max_chemical_deviation": 0.19022837
+      "recovery_ticks": 536,
+      "oscillation_amplitude": 0.16534847,
+      "max_chemical_deviation": 0.18567470
     }
   ]
 }

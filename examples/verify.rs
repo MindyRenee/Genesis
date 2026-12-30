@@ -83,7 +83,7 @@ fn main() {
             post.copy_from_slice(&nv.effective_levels);
             eng.cycle(&pre, &post, 0.1, &seed);
             hist[nv.emergent_phase as usize] += 1;
-            pc = pc.max(post[genesis::neurochemical::cortisol::INDEX as usize]);
+            pc = pc.max(post[genesis::neurochemical::cortisol::INDEX]);
         }
         let total: u32 = hist.iter().sum();
         let mut line = format!("{label:12} cort={pc:.3} |");

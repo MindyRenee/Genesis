@@ -51,8 +51,8 @@ fn main() {
     println!("\n=== BEFORE RECOVERY ===");
     let names = (0..genesis::state::NEUROCHEMICAL_COUNT).collect::<Vec<usize>>();
     for id in &names {
-        let chem = &snap.neurochemicals.chemicals[*id as usize];
-        let eff = snap.neurochemicals.effective_levels[*id as usize];
+        let chem = &snap.neurochemicals.chemicals[*id];
+        let eff = snap.neurochemicals.effective_levels[*id];
         println!(
             "  {:<20} level={:.4} baseline={:.4} sens={:.4} eff={:.4}",
             genesis::neurochemical::spec::name(*id),
@@ -77,7 +77,7 @@ fn main() {
     let floor_chemicals: Vec<usize> = names
         .iter()
         .filter(|id| {
-            let chem = &snap.neurochemicals.chemicals[**id as usize];
+            let chem = &snap.neurochemicals.chemicals[**id];
             chem.receptor_sensitivity <= 0.60
                 || chem.desensitization_factor <= 0.25
                 || chem.internalization_factor <= 0.35
@@ -112,7 +112,7 @@ fn main() {
     mmap.modify(now_ms, |state| {
         let neuro = &mut state.neurochemicals;
         for id in &floor_chemicals {
-            let chem = &mut neuro.chemicals[*id as usize];
+            let chem = &mut neuro.chemicals[*id];
             let default_sens = genesis::neurochemical::spec::spec(*id).sensitivity;
             println!(
                 "  {:<20} sens {:.4} → {:.4}",
@@ -123,7 +123,7 @@ fn main() {
             chem.receptor_sensitivity = default_sens;
         }
         // Also boost BDNF to help reopen the plasticity gate
-        let bdnf = &mut neuro.chemicals[genesis::neurochemical::bdnf::INDEX as usize];
+        let bdnf = &mut neuro.chemicals[genesis::neurochemical::bdnf::INDEX];
         if bdnf.level < 0.10 {
             println!(
                 "  {:<20} level {:.4} → 0.20 (BDNF boost to reopen plasticity)",
@@ -133,7 +133,7 @@ fn main() {
         }
         // Reset desensitization and internalization factors for floor chemicals
         for id in &floor_chemicals {
-            let chem = &mut neuro.chemicals[*id as usize];
+            let chem = &mut neuro.chemicals[*id];
             chem.desensitization_factor = 1.0; // no desensitization
             chem.internalization_factor = 1.0; // no internalization
         }
@@ -154,8 +154,8 @@ fn main() {
     let snapshot = mmap.read_consistent().expect("post-recovery read failed");
     println!("\n=== AFTER RECOVERY ===");
     for id in &names {
-        let chem = &snapshot.neurochemicals.chemicals[*id as usize];
-        let eff = snapshot.neurochemicals.effective_levels[*id as usize];
+        let chem = &snapshot.neurochemicals.chemicals[*id];
+        let eff = snapshot.neurochemicals.effective_levels[*id];
         println!(
             "  {:<20} level={:.4} sens={:.4} eff={:.4}",
             genesis::neurochemical::spec::name(*id),

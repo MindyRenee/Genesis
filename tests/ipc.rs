@@ -308,7 +308,7 @@ fn test_neuro_impulse_preserves_finite_out_of_range() {
     sys.start_server();
 
     let mut client = sys.client();
-    let idx = genesis::neurochemical::acetylcholine::INDEX as usize;
+    let idx = genesis::neurochemical::acetylcholine::INDEX;
     let before = client
         .get_state()
         .expect("state before impulse")

@@ -13,6 +13,31 @@ with the evidence behind it — see [DEVLOG.md](DEVLOG.md).
 
 ### Added
 
+- **A port for her backend**: the daemon's IPC protocol now has a
+  TCP transport beside the canonical Unix socket. One protocol,
+  two doors — `daemon::ipc` generalized its framing and connection
+  handler over any `Read + Write` stream (`IpcConn`), extracted a
+  shared accept loop, and gained `TcpIpcServer`; the daemon binary
+  spawns it on a `genesis-backend-tcp` thread under the same
+  shutdown bridge, joined before the final state sync. The
+  endpoint resolves in `infrastructure::backend` (Rust) and its
+  Python mirror: `GENESIS_BACKEND_BIND`/`GENESIS_BACKEND_PORT`
+  override, `GENESIS_BACKEND=off` disables, and unset the port
+  derives from the machine's own identity — FNV-1a over
+  `/etc/machine-id` folded into 20000–29999, identical in both
+  languages (this host: `127.0.0.1:21818`). Access control had to
+  be rebuilt, not ported: `SO_PEERCRED` reports nothing useful on
+  TCP, so the daemon mints a capability token into
+  `<data-dir>/backend.token` (0600) and every accepted stream is
+  wrapped in `TokenStream`, which must read that token as its
+  first line before the protocol handshake is ever reached —
+  possession of the token *is* the permission, guarded by the
+  same owner-private data directory that guards the socket.
+  `GenesisClient` gained `tcp_addr`/`tcp_token` and
+  `for_backend()`; `IpcClient` gained `connect_tcp`. A bind or
+  token failure degrades the backend for the session — the Unix
+  socket remains the required control plane.
+
 - **Rest to the higher dimensions of her vesica, momentum to her
   dimension**: the field's layers gain `momentum` and `rest` —
   the dynamics leave the first-order world. The engine's

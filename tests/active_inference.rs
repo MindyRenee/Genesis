@@ -143,7 +143,7 @@ fn test_engine_predict_clamps_non_dopamine_to_range() {
     let current = [0.0f32; NEUROCHEMICAL_COUNT];
     let predicted = engine.predict(&current);
     for (i, p) in predicted.iter().enumerate() {
-        if i == genesis::neurochemical::dopamine::INDEX as usize {
+        if i == genesis::neurochemical::dopamine::INDEX {
             continue;
         }
         assert!((0.0..=2.0).contains(p), "predicted {p} out of [0,2]");
@@ -152,7 +152,7 @@ fn test_engine_predict_clamps_non_dopamine_to_range() {
     let current = [2.0f32; NEUROCHEMICAL_COUNT];
     let predicted = engine.predict(&current);
     for (i, p) in predicted.iter().enumerate() {
-        if i == genesis::neurochemical::dopamine::INDEX as usize {
+        if i == genesis::neurochemical::dopamine::INDEX {
             continue;
         }
         assert!((0.0..=2.0).contains(p), "predicted {p} out of [0,2]");
@@ -163,9 +163,9 @@ fn test_engine_predict_clamps_non_dopamine_to_range() {
 fn test_engine_predict_dopamine_unclamped() {
     let engine = ActiveInferenceEngine::new();
     let mut current = [0.0f32; NEUROCHEMICAL_COUNT];
-    current[genesis::neurochemical::dopamine::INDEX as usize] = 3.0;
+    current[genesis::neurochemical::dopamine::INDEX] = 3.0;
     let predicted = engine.predict(&current);
-    let da = predicted[genesis::neurochemical::dopamine::INDEX as usize];
+    let da = predicted[genesis::neurochemical::dopamine::INDEX];
     assert!(da > 2.0 && da.is_finite(), "dopamine prediction {da}");
 }
 
@@ -483,7 +483,7 @@ fn test_dopamine_prediction_error_positive() {
     // Second cycle: dopamine jumps up unexpectedly
     let mut pre2 = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post2 = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
     pre2[da_idx] = 0.5;
     post2[da_idx] = 0.8; // dopamine higher than predicted
     let result = engine.cycle(&pre2, &post2, 0.1, &[0.5f32; NEUROCHEMICAL_COUNT]);
@@ -509,7 +509,7 @@ fn test_dopamine_prediction_error_negative() {
     // Second cycle: dopamine drops unexpectedly
     let mut pre2 = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post2 = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
     pre2[da_idx] = 0.5;
     post2[da_idx] = 0.2; // dopamine lower than predicted
     let result = engine.cycle(&pre2, &post2, 0.1, &[0.5f32; NEUROCHEMICAL_COUNT]);
@@ -720,7 +720,7 @@ fn test_apply_inference_feedback_dopamine_impulse() {
     let mut engine = ActiveInferenceEngine::new();
     let pre = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
     post[da_idx] = 0.8; // dopamine higher than predicted
 
     // First cycle to initialize
@@ -766,7 +766,7 @@ fn test_apply_inference_feedback_dopamine_negative_dip() {
     let mut engine = ActiveInferenceEngine::new();
     let pre = [0.5f32; NEUROCHEMICAL_COUNT];
     let mut post = [0.5f32; NEUROCHEMICAL_COUNT];
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
     post[da_idx] = 0.2; // dopamine lower than predicted
 
     // First cycle to initialize
@@ -1788,7 +1788,7 @@ fn test_action_matrix_learns_action_effects() {
 
     // Run cycles where the state consistently shifts up in dopamine
     // (mimicking the engine's dopamine impulse taking effect).
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
     for _ in 0..200 {
         let pre = [0.5f32; NEUROCHEMICAL_COUNT];
         let mut post = pre;
@@ -1888,7 +1888,7 @@ fn test_engine_save_load_v3_round_trip() {
 
     // Run cycles to develop non-default state, including action
     // effects (the engine generates impulses that make B nonzero).
-    let da_idx = genesis::neurochemical::dopamine::INDEX as usize;
+    let da_idx = genesis::neurochemical::dopamine::INDEX;
     for _ in 0..50 {
         let mut next = state;
         next[da_idx] = 0.6;

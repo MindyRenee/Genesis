@@ -6,28 +6,28 @@
     {
       "name": "stable_baseline",
       "selected_policy": "noop",
-      "selected_policy_efe": 0.810167,
+      "selected_policy_efe": 0.811438,
       "precision": 0.899995,
-      "surprise": 0.000044,
+      "surprise": 0.000051,
       "free_energy": 0.000000,
       "model_maturity": 0.000000
     },
     {
       "name": "stressed",
       "selected_policy": "calm",
-      "selected_policy_efe": 0.937489,
+      "selected_policy_efe": 0.938100,
       "precision": 0.799996,
-      "surprise": 0.000186,
-      "free_energy": 0.000001,
+      "surprise": 0.000237,
+      "free_energy": 0.000002,
       "model_maturity": 0.000000
     },
     {
       "name": "uncertain",
       "selected_policy": "calm",
-      "selected_policy_efe": 0.979391,
-      "precision": 0.731018,
-      "surprise": 0.011258,
-      "free_energy": 0.001185,
+      "selected_policy_efe": 0.982934,
+      "precision": 0.725320,
+      "surprise": 0.011541,
+      "free_energy": 0.001282,
       "model_maturity": 0.000000
     }
   ]

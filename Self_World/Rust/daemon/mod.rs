@@ -14,7 +14,10 @@
 //!
 //! The daemon is a standalone process that owns the core state file,
 //! STM ring buffer, and LTM store. Other processes (the Python
-//! cognitive mind) communicate with it via a Unix domain socket.
+//! cognitive mind) communicate with it via a Unix domain socket —
+//! and, for consumers a filesystem path cannot reach, the same
+//! protocol over the TCP backend (`infrastructure::backend`), gated
+//! by a capability token minted into the data directory.
 //!
 //! The daemon is **lease-driven**: the cognitive mind holds a short
 //! lease (renewed by every reactive IPC command) and drives each
@@ -88,7 +91,7 @@ pub use interoception::{BodyState, INTEROCEPTION_INTERVAL_TICKS, Interoceptor};
 pub use ipc::cmd;
 pub use ipc::{
     BodyControlSummary, BodyStateSummary, IpcClient, IpcServer, LtmAccess, MAX_MESSAGE_LEN,
-    MemoryStats, NeuroSummary, PlasticityProfile, default_handler, reactive_handler, read_message,
-    write_message,
+    MemoryStats, NeuroSummary, PlasticityProfile, TcpIpcServer, default_handler, reactive_handler,
+    read_message, write_message,
 };
 pub use tick::{TICK_INTERVAL_MS, TickLoop, TickResult, current_ms};

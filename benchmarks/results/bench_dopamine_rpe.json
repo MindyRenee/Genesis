@@ -6,63 +6,63 @@
   "summary": {
     "pearson_correlation": 1.000000,
     "sign_accuracy": 1.0000,
-    "zero_trial_pe": 0.000040
+    "zero_trial_pe": 0.000041
   },
   "trials": [
     {
       "impulse": 0.3000,
-      "da_deviation": 0.327488,
-      "da_prediction_error": 0.327472
+      "da_deviation": 0.328344,
+      "da_prediction_error": 0.328327
     },
     {
       "impulse": 0.2500,
-      "da_deviation": 0.273144,
-      "da_prediction_error": 0.273129
+      "da_deviation": 0.273779,
+      "da_prediction_error": 0.273763
     },
     {
       "impulse": 0.2000,
-      "da_deviation": 0.218644,
-      "da_prediction_error": 0.218628
+      "da_deviation": 0.219118,
+      "da_prediction_error": 0.219101
     },
     {
       "impulse": 0.1500,
-      "da_deviation": 0.164038,
-      "da_prediction_error": 0.164022
+      "da_deviation": 0.164389,
+      "da_prediction_error": 0.164372
     },
     {
       "impulse": 0.1000,
-      "da_deviation": 0.109397,
-      "da_prediction_error": 0.109381
+      "da_deviation": 0.109632,
+      "da_prediction_error": 0.109615
     },
     {
       "impulse": 0.0500,
-      "da_deviation": 0.054736,
-      "da_prediction_error": 0.054720
+      "da_deviation": 0.054855,
+      "da_prediction_error": 0.054838
     },
     {
       "impulse": 0.0000,
-      "da_deviation": 0.000055,
-      "da_prediction_error": 0.000040
+      "da_deviation": 0.000058,
+      "da_prediction_error": 0.000041
     },
     {
       "impulse": -0.0500,
-      "da_deviation": -0.051167,
-      "da_prediction_error": -0.051183
+      "da_deviation": -0.051281,
+      "da_prediction_error": -0.051297
     },
     {
       "impulse": -0.1000,
-      "da_deviation": -0.102404,
-      "da_prediction_error": -0.102420
+      "da_deviation": -0.102633,
+      "da_prediction_error": -0.102649
     },
     {
       "impulse": -0.1500,
-      "da_deviation": -0.153657,
-      "da_prediction_error": -0.153673
+      "da_deviation": -0.154004,
+      "da_prediction_error": -0.154020
     },
     {
       "impulse": -0.2000,
-      "da_deviation": -0.204856,
-      "da_prediction_error": -0.204872
+      "da_deviation": -0.205345,
+      "da_prediction_error": -0.205362
     }
   ]
 }

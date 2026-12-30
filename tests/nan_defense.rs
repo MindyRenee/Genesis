@@ -243,7 +243,7 @@ fn test_dopamine_phasic_effective_unclamped_and_cached() {
 
     neuro.recompute_derived();
     let direct = neuro.effective(genesis::neurochemical::dopamine::INDEX);
-    let cached = neuro.effective_levels[genesis::neurochemical::dopamine::INDEX as usize];
+    let cached = neuro.effective_levels[genesis::neurochemical::dopamine::INDEX];
 
     assert!(direct.is_finite());
     assert!(

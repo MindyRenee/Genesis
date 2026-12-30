@@ -56,14 +56,14 @@ fn main() {
 
     // Check sleep-related fields
     println!("\n=== Sleep State ===");
-    let adn = &neuro.chemicals[genesis::neurochemical::adenosine::INDEX as usize];
+    let adn = &neuro.chemicals[genesis::neurochemical::adenosine::INDEX];
     println!(
         "adenosine_level: {:.4} baseline: {:.4}",
         adn.level, adn.baseline
     );
     println!(
         "adenosine_raw_level: {:.4}",
-        neuro.chemicals[genesis::neurochemical::adenosine::INDEX as usize].level
+        neuro.chemicals[genesis::neurochemical::adenosine::INDEX].level
     );
 }
 

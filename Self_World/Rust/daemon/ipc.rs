@@ -1,5 +1,9 @@
-//! IPC layer — Unix domain socket protocol for the Python cognitive
-//! mind to communicate with the Rust subcognitive daemon.
+//! IPC layer — the protocol the Python cognitive mind uses to
+//! communicate with the Rust subcognitive daemon.
+//!
+//! One protocol, two transports: the canonical Unix domain socket
+//! and the TCP backend (`infrastructure::backend`), which wraps every
+//! accepted stream in a capability-token gate before the handshake.
 //!
 //! # Protocol design
 //!
@@ -53,8 +57,12 @@
 //! |    |                   | + msg bytes                    |
 
 use std::io::{Read, Write};
+use std::net::{SocketAddr, TcpStream};
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
 
 use crate::cognition::SelfModel;
 use crate::state::{CognitiveZone, CoreStateSnapshot, GenesisCoreState, ModuleId};
@@ -1529,7 +1537,9 @@ fn serialize_episode_page(episodes: &[Episode]) -> Vec<u8> {
 /// Read a complete message from a stream.
 ///
 /// Returns (command_id, payload) where payload excludes the command_id.
-pub fn read_message(stream: &mut UnixStream) -> std::io::Result<(u8, Vec<u8>)> {
+/// Generic over `Read` so the same framing serves the Unix socket and
+/// the TCP backend (`infrastructure::backend`) unchanged.
+pub fn read_message<S: Read + ?Sized>(stream: &mut S) -> std::io::Result<(u8, Vec<u8>)> {
     // Read 4-byte length prefix
     let mut len_buf = [0u8; 4];
     stream.read_exact(&mut len_buf)?;
@@ -1573,7 +1583,11 @@ pub fn read_message(stream: &mut UnixStream) -> std::io::Result<(u8, Vec<u8>)> {
 /// but rejected by the client's `read_message`, causing a silent
 /// protocol desync. The guard also prevents the `as u32` cast from
 /// truncating on 64-bit targets if `payload.len()` exceeds `u32::MAX`.
-pub fn write_message(stream: &mut UnixStream, cmd_id: u8, payload: &[u8]) -> std::io::Result<()> {
+pub fn write_message<S: Write + ?Sized>(
+    stream: &mut S,
+    cmd_id: u8,
+    payload: &[u8],
+) -> std::io::Result<()> {
     let total_len = 1 + payload.len();
     if total_len > MAX_MESSAGE_LEN {
         return Err(std::io::Error::new(
@@ -1586,6 +1600,37 @@ pub fn write_message(stream: &mut UnixStream, cmd_id: u8, payload: &[u8]) -> std
     stream.write_all(&[cmd_id])?;
     stream.write_all(payload)?;
     stream.flush()
+}
+
+/// A byte stream the IPC protocol can be served over.
+///
+/// The framing is transport-agnostic; the only thing a connection
+/// handler needs beyond `Read`/`Write` is a read timeout so an idle
+/// client cannot pin a handler thread past shutdown. Both the Unix
+/// socket and the TCP backend implement this — one protocol, two
+/// doors into the same mind.
+pub trait IpcConn: Read + Write {
+    /// Bound a blocking read so the serve loop can observe the
+    /// shutdown flag while a client sits idle.
+    fn set_read_timeout(&self, timeout: Option<Duration>) -> std::io::Result<()>;
+}
+
+impl IpcConn for UnixStream {
+    fn set_read_timeout(&self, timeout: Option<Duration>) -> std::io::Result<()> {
+        UnixStream::set_read_timeout(self, timeout)
+    }
+}
+
+impl IpcConn for TcpStream {
+    fn set_read_timeout(&self, timeout: Option<Duration>) -> std::io::Result<()> {
+        TcpStream::set_read_timeout(self, timeout)
+    }
+}
+
+impl IpcConn for crate::infrastructure::backend::TokenStream {
+    fn set_read_timeout(&self, timeout: Option<Duration>) -> std::io::Result<()> {
+        crate::infrastructure::backend::TokenStream::set_read_timeout(self, timeout)
+    }
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1825,63 +1870,14 @@ impl IpcServer {
         sync_ltm_episode_count(&mmap, startup_ltm.access().count() as u64);
 
         eprintln!("[ipc] listening on {}", server.socket_path.display());
-        let mut client_threads: Vec<std::thread::JoinHandle<()>> = Vec::new();
-
-        while !server
-            .shutdown_flag
-            .load(std::sync::atomic::Ordering::Relaxed)
-        {
-            let mut i = 0;
-            while i < client_threads.len() {
-                if client_threads[i].is_finished() {
-                    if let Err(e) = client_threads.swap_remove(i).join() {
-                        eprintln!("[ipc] client thread panicked: {e:?}");
-                    }
-                } else {
-                    i += 1;
-                }
-            }
-            let stream = match listener.accept() {
-                Ok((s, _)) => s,
-                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
-                    std::thread::sleep(std::time::Duration::from_millis(10));
-                    continue;
-                }
-                Err(ref e) if e.kind() == std::io::ErrorKind::Interrupted => {
-                    continue;
-                }
-                Err(e) => {
-                    // Non-retryable listener errors (for example EBADF or
-                    // a closed listener) must terminate the IPC loop. A
-                    // permanent error here would otherwise spin forever at
-                    // 10 Hz and leave the daemon's control plane wedged.
-                    eprintln!("[ipc] fatal accept error: {e}");
-                    server
-                        .shutdown_flag
-                        .store(true, std::sync::atomic::Ordering::Release);
-                    break;
-                }
-            };
-
-            let shutdown_flag = server.shutdown_flag();
-            let mmap = mmap.clone();
-            let stm = stm.clone();
-            let ltm = ltm.clone();
-            let handler = handler.clone();
-            client_threads.push(std::thread::spawn(move || {
-                Self::serve_connection(shutdown_flag, stream, &mmap, &stm, ltm, &handler);
-            }));
-        }
-
-        // Do not return while a connected client may still be inside a
-        // handler that mutates mmap/STM/LTM. The caller syncs those
-        // stores after joining this thread; a fixed grace period would
-        // allow a slow handler to write after the final sync.
-        for client in client_threads {
-            if let Err(e) = client.join() {
-                eprintln!("[ipc] client thread panicked during shutdown: {e:?}");
-            }
-        }
+        Self::accept_loop(
+            &server.shutdown_flag,
+            || listener.accept().map(|(s, _)| Some(s)),
+            &mmap,
+            &stm,
+            &ltm,
+            &handler,
+        );
 
         // Ownership of the pathname ends here, not at Drop. If a
         // successor daemon binds this path while this process is still
@@ -1906,20 +1902,94 @@ impl IpcServer {
         Self::run_with_owned(self, mmap, stm, ltm, handler);
     }
 
+    /// The accept loop every IPC transport shares — Unix socket and
+    /// TCP backend alike. `accept` yields `Some(stream)` per admitted
+    /// connection and `None` for a peer the transport refused (the
+    /// TCP backend drops non-owner uids this way); `WouldBlock` and
+    /// `Interrupted` are retried, anything else is fatal to the loop.
+    ///
+    /// Each admitted connection is served on its own thread, and the
+    /// loop does not return until every client thread has finished —
+    /// a handler may still be mutating mmap/STM/LTM, and the caller
+    /// syncs those stores only after this returns.
+    fn accept_loop<S, L, F>(
+        shutdown_flag: &Arc<AtomicBool>,
+        accept: impl Fn() -> std::io::Result<Option<S>>,
+        mmap: &Arc<MmapState>,
+        stm: &Arc<RingBuffer>,
+        ltm: &L,
+        handler: &F,
+    ) where
+        S: IpcConn + Send + 'static,
+        L: LtmAccess + Clone + Send + 'static,
+        F: Fn(&MmapState, &RingBuffer, &mut L, u8, &[u8]) -> Vec<u8> + Clone + Send + 'static,
+    {
+        let mut client_threads: Vec<std::thread::JoinHandle<()>> = Vec::new();
+
+        while !shutdown_flag.load(Ordering::Relaxed) {
+            let mut i = 0;
+            while i < client_threads.len() {
+                if client_threads[i].is_finished() {
+                    if let Err(e) = client_threads.swap_remove(i).join() {
+                        eprintln!("[ipc] client thread panicked: {e:?}");
+                    }
+                } else {
+                    i += 1;
+                }
+            }
+            let stream = match accept() {
+                Ok(Some(s)) => s,
+                Ok(None) => continue,
+                Err(ref e) if e.kind() == std::io::ErrorKind::WouldBlock => {
+                    std::thread::sleep(Duration::from_millis(10));
+                    continue;
+                }
+                Err(ref e) if e.kind() == std::io::ErrorKind::Interrupted => {
+                    continue;
+                }
+                Err(e) => {
+                    // Non-retryable listener errors (for example EBADF or
+                    // a closed listener) must terminate the IPC loop. A
+                    // permanent error here would otherwise spin forever at
+                    // 10 Hz and leave the daemon's control plane wedged.
+                    eprintln!("[ipc] fatal accept error: {e}");
+                    shutdown_flag.store(true, Ordering::Release);
+                    break;
+                }
+            };
+
+            let shutdown_flag = shutdown_flag.clone();
+            let mmap = mmap.clone();
+            let stm = stm.clone();
+            let ltm = ltm.clone();
+            let handler = handler.clone();
+            client_threads.push(std::thread::spawn(move || {
+                Self::serve_connection(shutdown_flag, stream, &mmap, &stm, ltm, &handler);
+            }));
+        }
+
+        for client in client_threads {
+            if let Err(e) = client.join() {
+                eprintln!("[ipc] client thread panicked during shutdown: {e:?}");
+            }
+        }
+    }
+
     /// Serve a single connection to completion.
     ///
     /// The first message must be a HANDSHAKE. If the client's version
     /// doesn't match, the daemon responds with the daemon version and
     /// closes the connection. This prevents silent miscommunication
     /// when the protocol changes.
-    fn serve_connection<L, F>(
-        shutdown_flag: std::sync::Arc<std::sync::atomic::AtomicBool>,
-        mut stream: UnixStream,
-        mmap: &std::sync::Arc<MmapState>,
-        stm: &std::sync::Arc<RingBuffer>,
+    fn serve_connection<S, L, F>(
+        shutdown_flag: Arc<AtomicBool>,
+        mut stream: S,
+        mmap: &Arc<MmapState>,
+        stm: &Arc<RingBuffer>,
         mut ltm: L,
         handler: &F,
     ) where
+        S: IpcConn,
         L: LtmAccess,
         F: Fn(&MmapState, &RingBuffer, &mut L, u8, &[u8]) -> Vec<u8>,
     {
@@ -2047,12 +2117,145 @@ impl Drop for IpcServer {
 }
 
 // ─────────────────────────────────────────────────────────────────
+//  TCP backend
+// ─────────────────────────────────────────────────────────────────
+
+/// The daemon's TCP listener — the same IPC protocol over IP, for
+/// the consumers a filesystem path cannot reach.
+///
+/// This is a second door into the same handler, not a second
+/// protocol: `accept_loop` and `serve_connection` are shared with the
+/// Unix server verbatim. What differs is admission — where the Unix
+/// socket leans on `srwx------`, every accepted TCP stream is wrapped
+/// in a [`TokenStream`](crate::infrastructure::backend::TokenStream)
+/// that must read the capability token before the protocol handshake
+/// is ever reached.
+///
+/// A bind failure is degraded, not fatal: the Unix socket remains
+/// the required control plane, so the TCP thread logs and exits
+/// while the daemon keeps serving.
+pub struct TcpIpcServer {
+    addr: SocketAddr,
+    token: Arc<str>,
+    shutdown_flag: Arc<AtomicBool>,
+}
+
+impl TcpIpcServer {
+    /// Create a TCP backend server bound to `addr`, gated by `token`
+    /// — the capability minted by `infrastructure::backend::ensure_token`.
+    pub fn new(addr: SocketAddr, token: Arc<str>) -> Self {
+        Self {
+            addr,
+            token,
+            shutdown_flag: Arc::new(AtomicBool::new(false)),
+        }
+    }
+
+    /// Get a clone of the shutdown flag.
+    pub fn shutdown_flag(&self) -> Arc<AtomicBool> {
+        self.shutdown_flag.clone()
+    }
+
+    /// Signal the server to shut down.
+    pub fn shutdown(&self) {
+        self.shutdown_flag.store(true, Ordering::Relaxed);
+    }
+
+    /// Start the server (static method, owns the server).
+    /// This blocks the calling thread — run it in a dedicated thread.
+    pub fn run_with_owned<L, F>(
+        server: &TcpIpcServer,
+        mmap: Arc<MmapState>,
+        stm: Arc<RingBuffer>,
+        ltm: L,
+        handler: F,
+    ) where
+        L: LtmAccess + Clone + Send + 'static,
+        F: Fn(&MmapState, &RingBuffer, &mut L, u8, &[u8]) -> Vec<u8> + Clone + Send + 'static,
+    {
+        let listener = match crate::infrastructure::backend::bind(server.addr) {
+            Ok(l) => l,
+            Err(e) => {
+                // TCP is additive: the Unix socket is the required
+                // control plane, so a taken port degrades the backend
+                // instead of taking the daemon down with it.
+                eprintln!("[ipc] TCP backend unavailable at {}: {e}", server.addr);
+                server.shutdown_flag.store(true, Ordering::Release);
+                return;
+            }
+        };
+        let bound = listener.local_addr().unwrap_or(server.addr);
+        eprintln!("[ipc] TCP backend listening on {bound}");
+
+        // Startup pointer sync is the Unix server's job — it owns the
+        // canonical bring-up and runs first. This listener only admits
+        // work onto the same stores.
+        IpcServer::accept_loop(
+            &server.shutdown_flag,
+            || match listener.accept() {
+                Ok((stream, _)) => Ok(Some(crate::infrastructure::backend::TokenStream::new(
+                    stream,
+                    server.token.clone(),
+                ))),
+                Err(e) => Err(e),
+            },
+            &mmap,
+            &stm,
+            &ltm,
+            &handler,
+        );
+    }
+
+    /// Start the server (instance method, convenience).
+    pub fn run<L, F>(&self, mmap: Arc<MmapState>, stm: Arc<RingBuffer>, ltm: L, handler: F)
+    where
+        L: LtmAccess + Clone + Send + 'static,
+        F: Fn(&MmapState, &RingBuffer, &mut L, u8, &[u8]) -> Vec<u8> + Clone + Send + 'static,
+    {
+        Self::run_with_owned(self, mmap, stm, ltm, handler);
+    }
+}
+
+// ─────────────────────────────────────────────────────────────────
 //  IPC client (for testing and for Python via FFI later)
 // ─────────────────────────────────────────────────────────────────
 
 /// A simple IPC client for connecting to the daemon.
 pub struct IpcClient {
-    stream: UnixStream,
+    stream: ClientStream,
+}
+
+/// The client's connection endpoint — the Unix socket or the TCP
+/// backend. Same protocol either way; the enum exists only so one
+/// client type serves both doors.
+enum ClientStream {
+    Unix(UnixStream),
+    Tcp(TcpStream),
+}
+
+impl Read for ClientStream {
+    fn read(&mut self, buf: &mut [u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Unix(s) => s.read(buf),
+            Self::Tcp(s) => s.read(buf),
+        }
+    }
+}
+
+impl Write for ClientStream {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        match self {
+            Self::Unix(s) => s.write(buf),
+            Self::Tcp(s) => s.write(buf),
+        }
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        match self {
+            Self::Unix(s) => s.flush(),
+            Self::Tcp(s) => s.flush(),
+        }
+    }
 }
 
 impl IpcClient {
@@ -2061,12 +2264,31 @@ impl IpcClient {
     /// Performs a protocol version handshake. If the daemon's version
     /// doesn't match `PROTOCOL_VERSION`, returns an error.
     pub fn connect(socket_path: impl AsRef<Path>) -> std::io::Result<Self> {
-        let stream = UnixStream::connect(socket_path)?;
-        let mut client = Self { stream };
+        Self::open(ClientStream::Unix(UnixStream::connect(socket_path)?))
+    }
 
+    /// Connect to the daemon's TCP backend at `addr` — the same
+    /// protocol and handshake as [`connect`](Self::connect), reached
+    /// over IP instead of the filesystem.
+    ///
+    /// `token` is the capability minted by
+    /// `infrastructure::backend::ensure_token` and read by clients
+    /// via `read_token`: it is sent as the first line on the wire,
+    /// before the handshake. `None` connects unauthenticated — the
+    /// daemon will close the stream without serving a byte.
+    pub fn connect_tcp(addr: SocketAddr, token: Option<&str>) -> std::io::Result<Self> {
+        let mut stream = TcpStream::connect(addr)?;
+        if let Some(token) = token {
+            stream.write_all(&crate::infrastructure::backend::token_line(token))?;
+        }
+        Self::open(ClientStream::Tcp(stream))
+    }
+
+    /// Run the protocol handshake over an already-connected stream.
+    fn open(mut stream: ClientStream) -> std::io::Result<Self> {
         // Handshake: send our version, expect the daemon's version back.
-        write_message(&mut client.stream, cmd::HANDSHAKE, &[PROTOCOL_VERSION])?;
-        let (resp_cmd, resp_data) = read_message(&mut client.stream)?;
+        write_message(&mut stream, cmd::HANDSHAKE, &[PROTOCOL_VERSION])?;
+        let (resp_cmd, resp_data) = read_message(&mut stream)?;
         if resp_cmd != cmd::HANDSHAKE || resp_data.is_empty() {
             return Err(std::io::Error::new(
                 std::io::ErrorKind::InvalidData,
@@ -2103,7 +2325,7 @@ impl IpcClient {
             ));
         }
 
-        Ok(client)
+        Ok(Self { stream })
     }
 
     /// Send a request and receive the response.

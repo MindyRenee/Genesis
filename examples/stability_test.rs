@@ -33,10 +33,8 @@ fn main() {
 
         let arousal = state.neurochemicals.arousal;
         let valence = state.neurochemicals.valence;
-        let cort =
-            state.neurochemicals.effective_levels[genesis::neurochemical::cortisol::INDEX as usize];
-        let da =
-            state.neurochemicals.effective_levels[genesis::neurochemical::dopamine::INDEX as usize];
+        let cort = state.neurochemicals.effective_levels[genesis::neurochemical::cortisol::INDEX];
+        let da = state.neurochemicals.effective_levels[genesis::neurochemical::dopamine::INDEX];
 
         arousal_min = arousal_min.min(arousal);
         arousal_max = arousal_max.max(arousal);

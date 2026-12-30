@@ -215,19 +215,52 @@ def _finite_or(value: float, default: float) -> float:
 class GenesisClient:
     """Client for the Genesis subcognitive daemon.
 
-    Connects to the daemon via a Unix domain socket and provides
-    a Pythonic API for all IPC commands.
+    Connects to the daemon via its Unix domain socket — or its TCP
+    backend when constructed with ``tcp_addr`` — and provides a
+    Pythonic API for all IPC commands. The protocol is identical on
+    both transports.
 
     Args:
         socket_path: Path to the daemon's Unix socket file.
+        tcp_addr: ``(host, port)`` or ``"host:port"`` for the TCP
+            backend; overrides ``socket_path`` when given.
+        tcp_token: capability token for the TCP backend, sent before
+            the handshake; read from ``<data-dir>/backend.token``.
 
     Raises:
         DaemonNotRunning: If the socket file doesn't exist (daemon not running).
     """
 
-    def __init__(self, socket_path: str, request_timeout: float = 30.0) -> None:
-        """Initialize the client with a socket path and request timeout."""
+    def __init__(
+        self,
+        socket_path: str | None = None,
+        request_timeout: float = 30.0,
+        *,
+        tcp_addr: tuple[str, int] | str | None = None,
+        tcp_token: str | None = None,
+    ) -> None:
+        """Initialize the client with a socket path and request timeout.
+
+        ``tcp_addr`` aims the client at the daemon's TCP backend
+        instead of the Unix socket — ``("127.0.0.1", 24321)`` or the
+        equivalent ``"127.0.0.1:24321"``. Same protocol, same
+        handshake; the daemon gates TCP on a capability token (the
+        TCP stand-in for the socket file's owner-only permission),
+        sent as the first line before the handshake. ``tcp_token``
+        supplies it — ``Self_World.Python.infrastructure.backend``
+        resolves both the endpoint and the token from the data dir.
+        """
         self.socket_path = socket_path
+        self.tcp_token = tcp_token
+        if tcp_addr is None:
+            self.tcp_addr: tuple[str, int] | None = None
+        elif isinstance(tcp_addr, str):
+            host, _, port = tcp_addr.rpartition(":")
+            self.tcp_addr = (host or "127.0.0.1", int(port))
+        else:
+            self.tcp_addr = tcp_addr
+        if self.tcp_addr is None and socket_path is None:
+            raise ValueError("GenesisClient needs a socket_path or a tcp_addr")
         # Channels are thread-local: every thread owns its own control
         # and read socket, so concurrent commands can never interleave
         # bytes on one stream — no lock needed because nothing is
@@ -265,6 +298,30 @@ class GenesisClient:
     @_read_sock.setter
     def _read_sock(self, value: socket.socket | None) -> None:
         self._tls.read_sock = value
+
+    @classmethod
+    def for_backend(cls, request_timeout: float = 30.0) -> GenesisClient:
+        """Client aimed at the daemon's TCP backend.
+
+        Resolves the live endpoint through
+        ``infrastructure.backend.backend_addr`` — the same machine-
+        derived port the Rust listener binds. Raises
+        ``DaemonNotRunning`` when the backend is disabled
+        (``GENESIS_BACKEND=off``) or unresolvable.
+        """
+        from Self_World.Python.infrastructure.backend import backend_addr
+
+        addr = backend_addr()
+        if addr is None:
+            raise DaemonNotRunning("TCP backend disabled or unresolvable")
+        from Self_World.Python.infrastructure.backend import read_token
+        from Self_World.Python.infrastructure.config import default_data_dir
+
+        return cls(
+            tcp_addr=addr,
+            tcp_token=read_token(default_data_dir()),
+            request_timeout=request_timeout,
+        )
 
     def connect(self) -> None:
         """Connect to the daemon with protocol version handshake.
@@ -333,15 +390,39 @@ class GenesisClient:
         connected, version-checked socket; raises on any failure after
         closing the half-open socket.
         """
-        if not os.path.exists(self.socket_path):
-            raise DaemonNotRunning(f"socket not found: {self.socket_path} (is the daemon running?)")
-        sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-        sock.settimeout(self.request_timeout)  # 30s timeout — daemon should never take longer
-        try:
-            sock.connect(self.socket_path)
-        except OSError as e:
-            self._close(sock, "genesis_client.client._open_channel")
-            raise GenesisConnectionError(f"failed to connect: {e}") from e
+        if self.tcp_addr is not None:
+            host, port = self.tcp_addr
+            sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            sock.settimeout(self.request_timeout)
+            try:
+                sock.connect((host, port))
+            except OSError as e:
+                self._close(sock, "genesis_client.client._open_channel")
+                raise GenesisConnectionError(f"failed to connect tcp backend: {e}") from e
+            # The capability token is the first line on the wire —
+            # the daemon closes the stream without it, before the
+            # protocol handshake is ever reached.
+            if self.tcp_token:
+                try:
+                    sock.sendall(self.tcp_token.encode() + b"\n")
+                except OSError as e:
+                    self._close(sock, "genesis_client.client._open_channel")
+                    raise GenesisConnectionError(f"backend token send failed: {e}") from e
+        else:
+            # The constructor guarantees socket_path is set whenever
+            # tcp_addr is not.
+            assert self.socket_path is not None
+            if not os.path.exists(self.socket_path):
+                raise DaemonNotRunning(
+                    f"socket not found: {self.socket_path} (is the daemon running?)"
+                )
+            sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+            sock.settimeout(self.request_timeout)  # 30s timeout — daemon should never take longer
+            try:
+                sock.connect(self.socket_path)
+            except OSError as e:
+                self._close(sock, "genesis_client.client._open_channel")
+                raise GenesisConnectionError(f"failed to connect: {e}") from e
 
         # Protocol version handshake
         try:
@@ -389,9 +470,19 @@ class GenesisClient:
         survives a crash — but a missing file proves it is gone, which
         is the check teardown needs before writing status into the
         void. Same condition :meth:`_open_channel` uses to raise
-        ``DaemonNotRunning``.
+        ``DaemonNotRunning``. On the TCP backend the equivalent check
+        is a bare connect: accepted-then-closed costs the daemon one
+        refused handshake, nothing more.
         """
-        return os.path.exists(self.socket_path)
+        if self.tcp_addr is not None:
+            host, port = self.tcp_addr
+            probe = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+            probe.settimeout(0.5)
+            try:
+                return probe.connect_ex((host, port)) == 0
+            finally:
+                probe.close()
+        return self.socket_path is not None and os.path.exists(self.socket_path)
 
     def disconnect(self) -> None:
         """Close every channel across all threads."""
@@ -732,8 +823,9 @@ class GenesisClient:
                 # for good leaves nothing to reconnect to. Fail
                 # quietly instead of logging a warning that can only
                 # end in failure — mirrored to her feed, it reads as
-                # a crash on her way out.
-                if not os.path.exists(self.socket_path):
+                # a crash on her way out. TCP clients have no socket
+                # file to check — the connect itself is the probe.
+                if self.socket_path is not None and not os.path.exists(self.socket_path):
                     raise GenesisConnectionError(f"connection lost: {e}") from e
                 # Name the command — a bare "timed out" hides
                 # which request was stalled on the daemon.

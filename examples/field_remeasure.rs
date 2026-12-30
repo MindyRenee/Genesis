@@ -34,11 +34,11 @@ fn quiet_state(rng: &mut SplitMix64) -> GenesisCoreState {
         (center + (rng.next_f64() as f32 - 0.5) * 2.0 * amp).clamp(0.0, 2.0)
     };
     let c = &mut state.neurochemicals.chemicals;
-    c[genesis::neurochemical::norepinephrine::INDEX as usize].level = jit(0.45, 0.03, rng);
-    c[genesis::neurochemical::dopamine::INDEX as usize].level = jit(0.40, 0.03, rng);
-    c[genesis::neurochemical::serotonin::INDEX as usize].level = jit(0.60, 0.03, rng);
-    c[genesis::neurochemical::bdnf::INDEX as usize].level = jit(0.45, 0.03, rng);
-    c[genesis::neurochemical::cortisol::INDEX as usize].level = jit(0.08, 0.02, rng);
+    c[genesis::neurochemical::norepinephrine::INDEX].level = jit(0.45, 0.03, rng);
+    c[genesis::neurochemical::dopamine::INDEX].level = jit(0.40, 0.03, rng);
+    c[genesis::neurochemical::serotonin::INDEX].level = jit(0.60, 0.03, rng);
+    c[genesis::neurochemical::bdnf::INDEX].level = jit(0.45, 0.03, rng);
+    c[genesis::neurochemical::cortisol::INDEX].level = jit(0.08, 0.02, rng);
     state.neurochemicals.recompute_derived();
     state.neurochemicals.valence = jit(0.10, 0.04, rng);
 
