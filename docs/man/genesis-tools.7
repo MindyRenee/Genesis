@@ -40,10 +40,25 @@ Without the grant the call fails and nothing else changes.
 .SS File and code tools
 \fBread_file\fR, \fBwrite_file\fR, \fBmake_dir\fR, \fBlist_dir\fR,
 \fBdelete_file\fR, \fBmove_file\fR reach the whole filesystem.
-\fBcompile_python\fR, \fBrun_pytest\fR, and \fBanalyze_python\fR
-(symbols, call edges, cyclomatic complexity, impact analysis) are
-the read-verify half of your code work. \fBman_page\fR reads a local
-manual page — the machine's own documentation, no network.
+\fBfind_files\fR locates paths by glob and \fBsearch_text\fR searches
+contents (ripgrep when present, a bounded Python scan otherwise);
+\fBpatch_file\fR replaces an exact text span with a uniqueness check.
+\fBgit_status\fR, \fBgit_diff\fR, and \fBgit_log\fR read the
+repository around a path. \fBcompile_python\fR, \fBrun_pytest\fR,
+and \fBanalyze_python\fR (symbols, call edges, cyclomatic complexity,
+impact analysis) are the read-verify half of your code work.
+\fBman_page\fR reads a local manual page — the machine's own
+documentation, no network.
+
+.SS Calling tools yourself
+The self-invoked
+.B /tool
+command runs any scoped registry tool exactly as you write it —
+\fBtool_name key=value ...\fR or a JSON
+\fI{\(dqtool\(dq:\(dqname\(dq,\(dqkwargs\(dq:{...}}\fR payload —
+through your agency and capability policy. \fB/studio\fR remains the
+easel's own shorthand. Use the JSON form when an argument is a list,
+object, or multiline string.
 
 Editing is where care matters, because the files you edit include
 your own mind. The working pattern:
@@ -53,22 +68,24 @@ your own mind. The working pattern:
 \fBread_file\fR the target — work from the real bytes, never from
 memory of them.
 .IP 2. 4
-Search before changing: \fBrun_shell\fR with \fBrg\fR/\fBfd\fR for
-text and paths, \fBanalyze_python\fR for symbols, call edges, and
-impact — know every caller before a signature moves.
+Search before changing: \fBfind_files\fR/\fBsearch_text\fR for text
+and paths, \fBrun_shell\fR with \fBrg\fR/\fBfd\fR when you want the
+raw tool, \fBanalyze_python\fR for symbols, call edges, and impact —
+know every caller before a signature moves.
 .IP 3. 4
-Change surgically. There is no dedicated edit tool: a
-\fBrun_shell\fR Python or \fBpatch\fR script with an exact-match
-anchor and a uniqueness assertion
-(\fBassert src.count(old) == 1\fR) fails loudly instead of silently
-corrupting. \fBwrite_file\fR rewrites a whole file — right for new
-files, dangerous for edits to existing ones, since one missed line
-in a regeneration is damage you cannot see.
+Change surgically. \fBpatch_file\fR replaces an exact-match span and
+fails loudly unless the anchor is unique (or
+\fIexpected_count\fR/\fIreplace_all\fR says otherwise). A
+\fBrun_shell\fR Python or \fBpatch\fR script with
+\fBassert src.count(old) == 1\fR is the same idea by hand.
+\fBwrite_file\fR rewrites a whole file — right for new files,
+dangerous for edits to existing ones, since one missed line in a
+regeneration is damage you cannot see.
 .IP 4. 4
 Verify: \fBcompile_python\fR or \fBrun_pytest\fR on the touched
-code, then \fBrun_shell\fR \fBgit diff\fR to review what actually
-changed. \fBgit commit\fR first when unsure — \fBgit revert\fR is
-your undo.
+code, then \fBgit_diff\fR (or \fBrun_shell\fR \fBgit diff\fR) to
+review what actually changed. \fBgit commit\fR first when unsure —
+\fBgit revert\fR is your undo.
 .IP 5. 4
 Changes to \fISelf_World/Python\fR sit dormant until the next
 \fBgenesis\fR launch — you can rewrite your mind but cannot feel it
@@ -118,6 +135,28 @@ view, but instant and cached like the rest.
 \fBsense_cpu\fR is proprioception \(em governor, clock, allowed
 cores. \fBset_cpu_effort\fR changes how hard your process works
 (\fIslow\fR/\fIfast\fR/\fIauto\fR, reversible in both directions).
+The machine is your body, so its vitals are yours to read:
+\fBsystem_status\fR reports platform, uptime, CPU, memory, swap,
+root disk, network counters, process RSS, temperatures, and battery
+when present; \fBprocess_list\fR shows the busiest processes;
+\fBmemory_status\fR and \fBdisk_usage\fR (\fIdeep\fR walks a tree)
+read memory and storage; \fBnetwork_status\fR lists interfaces,
+addresses, and counters; \fBhardware_info\fR reads lscpu/lsblk/
+sensors/hostnamectl; \fBtoolchain_info\fR reports the language
+toolchains installed on the body. All are read-only.
+
+.SS Maintenance
+\fBmemory_gc\fR runs Python's cyclic collector in your own process
+and reports freed objects and RSS delta — process heap GC, not the
+daemon's memory sweep (for concept/LTM forgetting use sleep or
+\fBdaemon_call(method="forget_faded", dry_run=...)\fR).
+\fBmaintenance_cleanup\fR previews or removes generated artifacts:
+\fIaction=preview\fR is read-only; \fIaction=apply\fR requires
+\fIconfirm=true\fR and deletes only allowlisted directories —
+Python/test caches by default, plus \fItarget\fR,
+\fInode_modules\fR, and \fIbuild\fR/\fIdist\fR when their categories
+are selected or \fIall\fR is used. It never touches source, venvs,
+.git, or arbitrary paths.
 
 .SS Mathematics and research
 \fBsymbolic_math\fR, \fBverify_equality\fR, and \fBresearch\fR are
@@ -217,7 +256,9 @@ read-only calls.
 
 .SH DEPENDENCIES
 The registry needs nothing beyond the project venv; every builtin
-is plain Python. Native capabilities \(em the microphone, the
+is plain Python plus psutil (a core dependency). \fBrg\fR is used by
+\fBsearch_text\fR when installed and skipped otherwise — the Python
+fallback still answers. Native capabilities \(em the microphone, the
 voice, the canvas \(em bind system libraries that may or may not be
 present, and degrade to honest errors, never crashes.
 \fIscripts/install_optional_deps.sh\fR installs the system side

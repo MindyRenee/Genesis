@@ -134,6 +134,10 @@ class VolitionMixin:
                 # One studio tool call she chose herself, run through
                 # her acting loop. Exact call — nothing paints for her.
                 return self.studio_call(args)
+            if command == "/tool":
+                # One registry tool call she chose herself, run through
+                # her acting loop under the same capability policy.
+                return self.tool_call(args)
             # Default: call the mapped method with no args
             method = getattr(self, method_name, None)
             if method is None:

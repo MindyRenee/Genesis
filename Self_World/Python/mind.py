@@ -184,6 +184,7 @@ class Mind(
         "/close-eyes": "close_eyes",
         "/open-eyes": "open_eyes",
         "/studio": "studio_call",
+        "/tool": "tool_call",
     }
     # The voluntary lid's held positions — openness [0, 1] over SET_LID.
     # _LID_REST is a shut eye, not a shutter: a few percent of light
@@ -816,6 +817,19 @@ class Mind(
         if agency is None:
             return None
         return agency.studio_command(args)
+
+    def tool_call(self, args: str = "") -> str | None:
+        """Issue one registry tool call she chose, through her agency.
+
+        Used by the self-invoked ``/tool`` command: ``tool_name
+        key=value ...`` or a JSON ``{"tool": ..., "kwargs": {...}}``
+        payload. The acting loop checks the tool against its scopes,
+        runs exactly the call she wrote, and records it.
+        """
+        agency = getattr(self, "agency", None)
+        if agency is None:
+            return None
+        return agency.tool_command(args)
 
     @property
     def is_resting(self) -> bool:

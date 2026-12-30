@@ -93,15 +93,34 @@ _MEASURE = "measure"  # run a measurement command over the tree
 _MAINTAIN = "maintain"  # run a staged admin script — the privileged capability
 _DRAW = "draw"  # open the studio for her
 _STUDIO = "studio"  # one studio tool call she chose herself — target is JSON
+_TOOL = "tool"  # one registry tool call she chose herself — target is JSON
 
 # Which scopes each tool may be used in autonomously. "host" is the
-# whole filesystem — available to every filesystem tool, and the
-# default when a call does not name a scope. "any" marks tools that
-# take no filesystem scope at all (concept_lookup takes a network).
+# whole filesystem — available to every filesystem tool, chosen only
+# when a call names it explicitly. When a call does not name a scope,
+# the narrowest project-area root wins (repo, then data, scratch,
+# config, then host); absolute paths still resolve anywhere.
+# "any" marks tools that take no filesystem scope at all.
 _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "concept_lookup": frozenset({"any"}),
     "sense_cpu": frozenset({"any"}),
     "set_cpu_effort": frozenset({"any"}),
+    "man_page": frozenset({"any"}),
+    "system_status": frozenset({"any"}),
+    "process_list": frozenset({"any"}),
+    "memory_status": frozenset({"any"}),
+    "memory_gc": frozenset({"any"}),
+    "network_status": frozenset({"any"}),
+    "hardware_info": frozenset({"any"}),
+    "toolchain_info": frozenset({"any"}),
+    "find_files": frozenset({"repo", "data", "scratch", "config"}),
+    "search_text": frozenset({"repo", "data", "scratch", "config"}),
+    "patch_file": frozenset({"repo", "scratch"}),
+    "git_status": frozenset({"repo"}),
+    "git_diff": frozenset({"repo"}),
+    "git_log": frozenset({"repo"}),
+    "disk_usage": frozenset({"repo", "data", "scratch", "config"}),
+    "maintenance_cleanup": frozenset({"repo", "data", "scratch", "config"}),
     "studio_open": frozenset({"any"}),
     "studio_sheet": frozenset({"any"}),
     "studio_color": frozenset({"any"}),
@@ -124,6 +143,17 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "arcade_leave": frozenset({"any"}),
     "arcade_status": frozenset({"any"}),
     "daemon_call": frozenset({"any"}),
+    "symbolic_math": frozenset({"any"}),
+    "verify_equality": frozenset({"any"}),
+    "research": frozenset({"any"}),
+    "desktop_status": frozenset({"any"}),
+    "desktop_look": frozenset({"any"}),
+    "desktop_screen": frozenset({"any"}),
+    "desktop_windows": frozenset({"any"}),
+    "desktop_cursor": frozenset({"any"}),
+    "desktop_pointer": frozenset({"any"}),
+    "desktop_type": frozenset({"any"}),
+    "desktop_key": frozenset({"any"}),
     "read_file": frozenset({"host", "repo", "data", "scratch", "config"}),
     "list_dir": frozenset({"host", "repo", "data", "scratch", "config"}),
     "analyze_python": frozenset({"host", "repo"}),
@@ -334,6 +364,7 @@ class ActingLoop:
             _MAINTAIN: self._execute_maintain,
             _DRAW: self._execute_draw,
             _STUDIO: self._execute_studio,
+            _TOOL: self._execute_tool,
         }
 
     # ─── Public entry ────────────────────────────────────────────────
@@ -488,6 +519,110 @@ class ActingLoop:
         step = result.steps[-1]
         return step.detail if step.ok else (step.detail or "studio tool failed")
 
+    @staticmethod
+    def encode_tool_call(name: str, **kwargs: Any) -> str:
+        """Encode one registry tool call as an executive objective target."""
+        return json.dumps(
+            {"tool": name, "kwargs": kwargs},
+            sort_keys=True,
+            separators=(",", ":"),
+            default=str,
+        )
+
+    @staticmethod
+    def _decode_tool_call(target: str) -> tuple[str, dict[str, Any]] | None:
+        """Decode a generic tool-call target; any scoped tool is allowed."""
+        try:
+            payload = json.loads(target)
+        except (TypeError, ValueError):
+            return None
+        if not isinstance(payload, dict):
+            return None
+        tool = str(payload.get("tool", "")).strip()
+        kwargs = payload.get("kwargs", {})
+        if tool not in _TOOL_SCOPES:
+            return None
+        if not isinstance(kwargs, dict):
+            return None
+        return tool, kwargs
+
+    def call_tool(self, name: str, **kwargs: Any) -> ActingResult:
+        """Execute one registry tool she chose — through the acting loop.
+
+        Unlike ``call_studio_tool`` this is not limited to the easel:
+        any tool in the capability policy can be invoked by name with
+        exactly the arguments she supplies. The call is recorded as a
+        step and an act like every other intention.
+        """
+        target = self.encode_tool_call(name, **kwargs)
+        intention = Intention(_TOOL, target, "her choice")
+        result = ActingResult(intention=intention)
+        try:
+            self._execute_tool(intention, result)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"frontal_lobe.agency.call_tool: {e!r}")
+        self._finish(result)
+        return result
+
+    def tool_command(self, args: str) -> str | None:
+        """Run one tool call written as a short command by her.
+
+        Two forms::
+
+            tool_name key=value key=value ...
+            {"tool": "tool_name", "kwargs": {"key": "value"}}
+
+        Values parse as JSON when possible (numbers, bools, lists),
+        else as strings; quoted values keep their text. Returns the
+        tool's output or error, or None when the command names no
+        scoped tool.
+        """
+        text = (args or "").strip()
+        if not text:
+            return None
+        if text.startswith("{"):
+            try:
+                payload = json.loads(text)
+            except ValueError:
+                return None
+            if not isinstance(payload, dict):
+                return None
+            tool = str(payload.get("tool") or payload.get("name") or "").strip()
+            kwargs = payload.get("kwargs") or payload.get("arguments") or {}
+            if not tool or not isinstance(kwargs, dict):
+                return None
+            return self._tool_command_result(tool, kwargs)
+        try:
+            tokens = shlex.split(text)
+        except ValueError:
+            return None
+        if not tokens:
+            return None
+        tool = tokens[0].strip()
+        if tool not in _TOOL_SCOPES:
+            return None
+        kwargs: dict[str, Any] = {}
+        for token in tokens[1:]:
+            if "=" not in token:
+                return None
+            key, raw = token.split("=", 1)
+            key = key.strip()
+            if not key:
+                return None
+            try:
+                kwargs[key] = json.loads(raw)
+            except ValueError:
+                kwargs[key] = raw
+        return self._tool_command_result(tool, kwargs)
+
+    def _tool_command_result(self, tool: str, kwargs: dict[str, Any]) -> str | None:
+        """Run a parsed tool command and return its step detail."""
+        result = self.call_tool(tool, **kwargs)
+        if not result.steps:
+            return None
+        step = result.steps[-1]
+        return step.detail if step.ok else (step.detail or f"{tool} failed")
+
     def propose(self) -> Intention | None:
         """Form an intention from current state.
 
@@ -587,11 +722,14 @@ class ActingLoop:
             _MAINTAIN,
             _DRAW,
             _STUDIO,
+            _TOOL,
         }:
             return None
         if is_blank(target):
             return None
         if kind == _STUDIO and ActingLoop._decode_studio_call(target) is None:
+            return None
+        if kind == _TOOL and ActingLoop._decode_tool_call(target) is None:
             return None
         return Intention(
             kind=kind,
@@ -611,6 +749,7 @@ class ActingLoop:
             _MAINTAIN: "a staged admin task executed and audit-logged",
             _DRAW: "the studio open for her",
             _STUDIO: "the studio tool she chose executed",
+            _TOOL: "the registry tool she chose executed",
         }.get(intention.kind, "an observable result recorded")
 
     # ─── Intention sources ───────────────────────────────────────────
@@ -899,6 +1038,16 @@ class ActingLoop:
         if sensed is None or not sensed.success:
             return
         result.discoveries.append(f"body: {sensed.output}")
+        vitals = self._use(result, "system_status")
+        if vitals is not None and vitals.success:
+            vd = vitals.data or {}
+            mem = vd.get("memory") or {}
+            result.discoveries.append(
+                "vitals: "
+                f"cpu {vd.get('cpu_percent', '?')}%, "
+                f"mem {mem.get('percent', '?')}%, "
+                f"swap {(vd.get('swap') or {}).get('percent', '?')}%"
+            )
         data = sensed.data or {}
         mine = data.get("cores_mine") or 0
         total = data.get("cores_total") or 0
@@ -1023,10 +1172,9 @@ class ActingLoop:
         scope = kwargs.pop("_scope", None)
         if scope is None:
             non_any = scopes - {"any"}
-            scope = (
-                "host"
-                if "host" in non_any
-                else ("repo" if "repo" in non_any else next(iter(non_any or scopes)))
+            scope = next(
+                (s for s in ("repo", "data", "scratch", "config", "host") if s in non_any),
+                next(iter(non_any or scopes)),
             )
         if scope not in scopes:
             result.steps.append(StepOutcome(tool, False, f"bad scope {scope}"))
@@ -1176,6 +1324,18 @@ class ActingLoop:
         """
         opened = self._use(result, "studio_open")
         result.success = opened is not None and opened.success
+
+    def _execute_tool(self, intention: Intention, result: ActingResult) -> None:
+        """Run one registry tool call her executive formed — exactly as given."""
+        decoded = self._decode_tool_call(intention.target)
+        if decoded is None:
+            result.steps.append(StepOutcome("tool", False, "invalid tool call"))
+            return
+        tool, kwargs = decoded
+        called = self._use(result, tool, **kwargs)
+        result.success = called is not None and called.success
+        if called is not None:
+            result.discoveries.append((called.output or called.error or tool)[:120])
 
     def _execute_studio(self, intention: Intention, result: ActingResult) -> None:
         """Run one studio tool call her executive formed — exactly as given."""

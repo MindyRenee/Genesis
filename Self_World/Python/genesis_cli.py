@@ -1959,6 +1959,38 @@ def _cmd_studio(mind: Mind, rest: str) -> str:
     return f"  {result}\n"
 
 
+def _cmd_tool(mind: Mind, rest: str) -> str:
+    """Issue one of her own /tool calls in a live session.
+
+    Routes through her self-invoked command path, so the exact registry
+    tool call goes through her agency and capability policy.
+    """
+    if mind.is_sleeping:
+        return (
+            _compose(
+                mind,
+                "asleep, needs to be woken first",
+                fallback="[asleep]",
+                confidence=0.4,
+            )
+            + "\n  Use /wake to wake it first.\n"
+        )
+    if mind.is_meditating:
+        return (
+            _compose(
+                mind,
+                "meditating, try again after",
+                fallback="[meditating]",
+                confidence=0.4,
+            )
+            + "\n"
+        )
+    result = mind.self_invoke("/tool", rest)
+    if not result:
+        return "  No tool call ran. Use: /tool tool_name key=value ...\n"
+    return f"  {result}\n"
+
+
 def _cmd_meditate(mind: Mind, rest: str) -> str:
     """Put Genesis into meditation for quiet restoration.
 
@@ -2234,6 +2266,7 @@ _COMMAND_HANDLERS: dict[str, Callable[[Mind, str], str]] = {
     "/nap": _cmd_nap,
     "/draw": _cmd_draw,
     "/studio": _cmd_studio,
+    "/tool": _cmd_tool,
     "/meditate": _cmd_meditate,
     "/teach": _cmd_teach,
     "/endteach": _cmd_endteach,
@@ -2408,6 +2441,7 @@ def _print_help() -> None:
     logger.info("    /voice-mode   — continuous voice conversation")
     logger.info("    /draw         — sit down and paint a full sitting")
     logger.info("    /studio <studio_tool key=value ...> — make one studio call yourself")
+    logger.info("    /tool <tool_name key=value ...> — make one registry tool call yourself")
     logger.info("    /register-face <name> — teach it your face")
     logger.info("    /faces        — show known faces and who it last saw")
     logger.info("    /mission [text] — set or show its top-level mission")

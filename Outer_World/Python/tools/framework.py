@@ -13,6 +13,7 @@ import json
 import os
 import pathlib
 import py_compile
+import shutil
 import subprocess
 import sys
 from collections.abc import Callable
@@ -1103,6 +1104,1004 @@ def research(
         return ToolResult(success=False, error=str(e))
 
 
+# ─── Machine body, maintenance, code navigation, and toolchains ────
+
+
+def _run_argv(
+    argv: list[str],
+    timeout: int = 10,
+    cwd: str | None = None,
+) -> tuple[int, str, str]:
+    """Run an argv vector without a shell and return (rc, stdout, stderr)."""
+    try:
+        proc = subprocess.run(
+            argv,
+            cwd=cwd,
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+    except subprocess.TimeoutExpired:
+        return 124, "", f"timed out after {timeout}s"
+    except OSError as e:
+        return 127, "", str(e)
+    return proc.returncode, proc.stdout, proc.stderr
+
+
+def _cap_output(text: str, limit: int = 20000) -> str:
+    """Cap tool output so one read cannot flood the context."""
+    if len(text) <= limit:
+        return text
+    return text[:limit] + "\n…[truncated]"
+
+
+def _fmt_bytes(size: float | int | None) -> str:
+    """Format a byte count for tool output."""
+    if size is None:
+        return "unknown"
+    value = float(size)
+    for unit in ("B", "KiB", "MiB", "GiB", "TiB"):
+        if value < 1024 or unit == "TiB":
+            return f"{value:.1f} {unit}" if unit != "B" else f"{int(value)} B"
+        value /= 1024
+    return f"{size} B"
+
+
+def _truthy(value: Any) -> bool:
+    """Coerce a tool argument to bool; strings like 'false' stay false."""
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "y", "on"}
+    return bool(value)
+
+
+def find_files(
+    pattern: str = "**/*",
+    path: str = ".",
+    project_root: str = ".",
+    limit: int = 200,
+    include_hidden: bool = False,
+) -> ToolResult:
+    """Find files under ``path`` matching a glob pattern.
+
+    This is the file-name half of code navigation: ``*.py``,
+    ``src/**/*.rs``, ``**/Cargo.toml``. Hidden path parts are skipped
+    unless ``include_hidden`` is true. Results are paths relative to
+    ``project_root`` when possible.
+    """
+    base = _safe_path(path or ".", project_root)
+    if not base.is_dir():
+        return ToolResult(success=False, error=f"Not a directory: {path}")
+    try:
+        limit = max(1, min(int(limit), 1000))
+    except (TypeError, ValueError):
+        limit = 200
+    include_hidden = _truthy(include_hidden)
+    root = pathlib.Path(project_root).resolve()
+    matches: list[str] = []
+    try:
+        for candidate in base.glob(pattern or "**/*"):
+            try:
+                if not candidate.is_file():
+                    continue
+                rel_parts = candidate.relative_to(base).parts
+            except (OSError, ValueError):
+                continue
+            if not include_hidden and any(part.startswith(".") for part in rel_parts):
+                continue
+            try:
+                shown = os.path.relpath(candidate, root)
+            except ValueError:
+                shown = str(candidate)
+            matches.append(shown)
+            if len(matches) >= limit:
+                break
+    except (OSError, ValueError, RuntimeError, NotImplementedError) as e:
+        return ToolResult(success=False, error=f"find failed: {e}")
+    if not matches:
+        return ToolResult(success=True, output=f"No files matched {pattern!r} under {path}.")
+    truncated = ""
+    # The loop stops at limit; a fuller answer would need pagination.
+    if len(matches) >= limit:
+        truncated = f" (first {limit})"
+    return ToolResult(
+        success=True,
+        output="\n".join(matches) + truncated,
+        data={"matches": matches, "limit": limit},
+    )
+
+
+def search_text(
+    pattern: str,
+    path: str = ".",
+    project_root: str = ".",
+    glob: str = "*",
+    limit: int = 200,
+    ignore_case: bool = False,
+    fixed_string: bool = False,
+    include_hidden: bool = False,
+) -> ToolResult:
+    """Search file contents under ``path`` for ``pattern``.
+
+    Uses ``rg`` when available — fast, gitignore-aware, line numbers —
+    and falls back to a bounded Python scan. ``glob`` filters file
+    names for rg (``-g``) and suffixes for the fallback.
+    """
+    if is_blank(pattern):
+        return ToolResult(success=False, error="Empty search pattern")
+    base = _safe_path(path or ".", project_root)
+    if not base.exists():
+        return ToolResult(success=False, error=f"Path not found: {path}")
+    try:
+        limit = max(1, min(int(limit), 1000))
+    except (TypeError, ValueError):
+        limit = 200
+    ignore_case = _truthy(ignore_case)
+    fixed_string = _truthy(fixed_string)
+    include_hidden = _truthy(include_hidden)
+
+    rg = shutil.which("rg")
+    if rg is not None:
+        argv = [
+            rg,
+            "--line-number",
+            "--no-heading",
+            "--color",
+            "never",
+            "--max-columns",
+            "200",
+        ]
+        if ignore_case:
+            argv.append("-i")
+        if fixed_string:
+            argv.append("-F")
+        if glob and glob != "*":
+            argv += ["-g", glob]
+        argv += ["-g", "!.git"]
+        if include_hidden:
+            argv.append("--hidden")
+        argv += ["--", pattern, str(base)]
+        rc, out, err = _run_argv(argv, timeout=30)
+        if rc in (0, 1):
+            lines = out.splitlines()
+            truncated = len(lines) > limit
+            lines = lines[:limit]
+            if not lines:
+                return ToolResult(success=True, output="No matches.", data={"matches": []})
+            suffix = f"\n…[truncated at {limit}]" if truncated else ""
+            return ToolResult(
+                success=True,
+                output="\n".join(lines) + suffix,
+                data={"matches": lines, "engine": "rg", "truncated": truncated},
+            )
+        if rc != 127:
+            return ToolResult(
+                success=False,
+                error=_cap_output(err or out or f"rg exited {rc}", 4000),
+            )
+
+    # Fallback: bounded Python scan for hosts without ripgrep.
+    import fnmatch
+    import re
+
+    flags = re.IGNORECASE if ignore_case else 0
+    try:
+        regex = None if fixed_string else re.compile(pattern, flags)
+    except re.error as e:
+        return ToolResult(success=False, error=f"bad pattern: {e}")
+    needle = pattern.casefold() if ignore_case else pattern
+    matches: list[str] = []
+    scanned = 0
+    prune = {".git", ".venv", "venv", "env", ".direnv", "node_modules", "target", "__pycache__"}
+    for dirpath, dirnames, filenames in os.walk(base):
+        dirnames[:] = [
+            d
+            for d in dirnames
+            if d not in prune and (include_hidden or not d.startswith("."))
+        ]
+        for name in filenames:
+            if scanned >= 20000 or len(matches) >= limit:
+                break
+            path_obj = pathlib.Path(dirpath) / name
+            rel = os.path.relpath(path_obj, base)
+            rel_parts = pathlib.PurePath(rel).parts
+            if not include_hidden and any(part.startswith(".") for part in rel_parts):
+                continue
+            if glob and glob != "*" and not fnmatch.fnmatch(name, glob):
+                continue
+            try:
+                if path_obj.stat().st_size > 2_000_000:
+                    continue
+                text = path_obj.read_text(encoding="utf-8", errors="ignore")
+            except OSError:
+                continue
+            scanned += 1
+            for lineno, line in enumerate(text.splitlines(), 1):
+                hay = line.casefold() if ignore_case else line
+                found = needle in hay if fixed_string else bool(regex and regex.search(line))
+                if found:
+                    matches.append(f"{rel}:{lineno}:{line[:200]}")
+                    if len(matches) >= limit:
+                        break
+        if scanned >= 20000 or len(matches) >= limit:
+            break
+    if not matches:
+        return ToolResult(success=True, output="No matches.", data={"matches": []})
+    return ToolResult(
+        success=True,
+        output="\n".join(matches),
+        data={"matches": matches, "engine": "python", "scanned": scanned},
+    )
+
+
+def patch_file(
+    path: str,
+    old_string: str,
+    new_string: str,
+    project_root: str = ".",
+    replace_all: bool = False,
+    expected_count: int | None = None,
+) -> ToolResult:
+    """Replace an exact text span in a file — the surgical edit tool.
+
+    ``old_string`` must occur exactly once unless ``replace_all`` is
+    true or ``expected_count`` declares the intended multiplicity. This
+    is the safe counterpart to ``write_file``: fail loudly on ambiguity
+    instead of rewriting a whole file from memory.
+    """
+    safe = _safe_path(path, project_root)
+    if safe is None or not safe.is_file():
+        return ToolResult(success=False, error=f"File not found: {path}")
+    if not old_string:
+        return ToolResult(success=False, error="old_string is empty")
+    replace_all = _truthy(replace_all)
+    try:
+        text = safe.read_text(encoding="utf-8")
+    except (OSError, UnicodeDecodeError) as e:
+        return ToolResult(success=False, error=f"Could not read {path}: {e}")
+    count = text.count(old_string)
+    if expected_count is not None:
+        try:
+            expected_count = int(expected_count)
+        except (TypeError, ValueError):
+            return ToolResult(success=False, error="expected_count must be an integer")
+        if count != expected_count:
+            return ToolResult(
+                success=False,
+                error=f"expected {expected_count} occurrence(s), found {count}",
+            )
+    elif not replace_all and count != 1:
+        return ToolResult(
+            success=False,
+            error=f"old_string occurs {count} times; pass replace_all or expected_count",
+        )
+    if count == 0:
+        return ToolResult(success=False, error="old_string not found")
+    if replace_all:
+        updated = text.replace(old_string, new_string)
+    else:
+        updated = text.replace(old_string, new_string, 1)
+    if updated == text:
+        return ToolResult(success=True, output=f"{path}: already up to date")
+    try:
+        safe.write_text(updated, encoding="utf-8")
+    except OSError as e:
+        return ToolResult(success=False, error=f"Could not write {path}: {e}")
+    replaced = count if replace_all else 1
+    return ToolResult(
+        success=True,
+        output=f"{path}: replaced {replaced} occurrence(s)",
+        data={"path": str(safe), "replacements": replaced},
+    )
+
+
+def _git(root: pathlib.Path, args: list[str], timeout: int = 30) -> tuple[int, str, str]:
+    return _run_argv(["git", "-C", str(root), *args], timeout=timeout)
+
+
+def git_status(path: str = ".", project_root: str = ".") -> ToolResult:
+    """Show the working tree status for the git repo containing ``path``."""
+    root = _safe_path(path or ".", project_root)
+    if not root.is_dir():
+        return ToolResult(success=False, error=f"Not a directory: {path}")
+    rc, out, err = _git(root, ["status", "--short", "--branch"])
+    if rc != 0:
+        return ToolResult(success=False, error=_cap_output(err or out, 4000))
+    return ToolResult(
+        success=True,
+        output=out.strip() or "clean",
+        data={"returncode": rc},
+    )
+
+
+def git_diff(
+    path: str = ".",
+    project_root: str = ".",
+    staged: bool = False,
+    pathspec: str = "",
+    limit: int = 20000,
+) -> ToolResult:
+    """Show the git diff for the repo containing ``path``."""
+    root = _safe_path(path or ".", project_root)
+    if not root.is_dir():
+        return ToolResult(success=False, error=f"Not a directory: {path}")
+    staged = _truthy(staged)
+    args = ["diff"]
+    if staged:
+        args.append("--staged")
+    if pathspec:
+        args += ["--", pathspec]
+    rc, out, err = _git(root, args, timeout=60)
+    if rc != 0:
+        return ToolResult(success=False, error=_cap_output(err or out, 4000))
+    try:
+        limit = max(1000, min(int(limit), 100000))
+    except (TypeError, ValueError):
+        limit = 20000
+    output = _cap_output(out, limit)
+    return ToolResult(
+        success=True,
+        output=output.strip() or "no diff",
+        data={"returncode": rc, "staged": staged, "pathspec": pathspec},
+    )
+
+
+def git_log(path: str = ".", project_root: str = ".", limit: int = 10) -> ToolResult:
+    """Show recent commits for the repo containing ``path``."""
+    root = _safe_path(path or ".", project_root)
+    if not root.is_dir():
+        return ToolResult(success=False, error=f"Not a directory: {path}")
+    try:
+        limit = max(1, min(int(limit), 100))
+    except (TypeError, ValueError):
+        limit = 10
+    rc, out, err = _git(
+        root,
+        ["log", f"-n{limit}", "--pretty=format:%h %ad %s", "--date=short"],
+    )
+    if rc != 0:
+        return ToolResult(success=False, error=_cap_output(err or out, 4000))
+    return ToolResult(
+        success=True,
+        output=out.strip() or "no commits",
+        data={"returncode": rc, "limit": limit},
+    )
+
+
+def system_status() -> ToolResult:
+    """Report the machine body's vitals: platform, load, memory, disk, net."""
+    import platform
+    import time
+
+    import psutil
+
+    data: dict[str, Any] = {
+        "platform": platform.platform(),
+        "node": platform.node(),
+        "machine": platform.machine(),
+        "python": platform.python_version(),
+        "executable": sys.executable,
+    }
+    try:
+        boot = psutil.boot_time()
+        data["boot_time"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(boot))
+        data["uptime_s"] = round(time.time() - boot, 1)
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        data["cpu_count"] = psutil.cpu_count(logical=True)
+        data["cpu_percent"] = psutil.cpu_percent(interval=0.1)
+        if hasattr(os, "getloadavg"):
+            data["loadavg"] = [round(x, 2) for x in os.getloadavg()]
+    except Exception as e:  # noqa: BLE001
+        data["cpu_error"] = str(e)
+    try:
+        vm = psutil.virtual_memory()
+        sm = psutil.swap_memory()
+        data["memory"] = {
+            "total": vm.total,
+            "available": vm.available,
+            "used": vm.used,
+            "percent": vm.percent,
+        }
+        data["swap"] = {
+            "total": sm.total,
+            "used": sm.used,
+            "percent": sm.percent,
+        }
+    except Exception as e:  # noqa: BLE001
+        data["memory_error"] = str(e)
+    try:
+        du = psutil.disk_usage(os.path.abspath(os.sep))
+        data["disk_root"] = {
+            "path": du.path,
+            "total": du.total,
+            "used": du.used,
+            "free": du.free,
+            "percent": du.percent,
+        }
+    except Exception as e:  # noqa: BLE001
+        data["disk_error"] = str(e)
+    try:
+        io = psutil.net_io_counters()
+        if io is not None:
+            data["network_io"] = {"bytes_sent": io.bytes_sent, "bytes_recv": io.bytes_recv}
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        proc = psutil.Process()
+        mi = proc.memory_info()
+        data["process"] = {
+            "pid": proc.pid,
+            "rss": mi.rss,
+            "vms": mi.vms,
+            "cpu_percent": proc.cpu_percent(None),
+        }
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        temps = psutil.sensors_temperatures()
+        if temps:
+            data["temperatures"] = {
+                name: [{"label": s.label, "current": s.current} for s in sensors[:3]]
+                for name, sensors in temps.items()
+            }
+    except Exception:  # noqa: BLE001
+        pass
+    try:
+        battery = psutil.sensors_battery()
+        if battery is not None:
+            data["battery"] = {
+                "percent": battery.percent,
+                "plugged": battery.power_plugged,
+                "time_left_s": battery.secsleft if battery.secsleft >= 0 else None,
+            }
+    except Exception:  # noqa: BLE001
+        pass
+
+    mem = data.get("memory") or {}
+    swap = data.get("swap") or {}
+    disk = data.get("disk_root") or {}
+    mem_text = f"{_fmt_bytes(mem.get('used'))} / {_fmt_bytes(mem.get('total'))}"
+    swap_text = f"{_fmt_bytes(swap.get('used'))} / {_fmt_bytes(swap.get('total'))}"
+    disk_text = f"{_fmt_bytes(disk.get('used'))} / {_fmt_bytes(disk.get('total'))}"
+    lines = [
+        f"host: {data.get('node')} ({data.get('platform')})",
+        f"uptime: {data.get('uptime_s', 'unknown')}s",
+        f"cpu: {data.get('cpu_percent', 'unknown')}% across {data.get('cpu_count', '?')} cores",
+        f"memory: {mem_text} ({mem.get('percent', '?')}%)",
+        f"swap: {swap_text}",
+        f"disk /: {disk_text} ({disk.get('percent', '?')}%)",
+    ]
+    if "network_io" in data:
+        sent = _fmt_bytes(data["network_io"]["bytes_sent"])
+        recv = _fmt_bytes(data["network_io"]["bytes_recv"])
+        lines.append(f"net: sent {sent}, recv {recv}")
+    if "process" in data:
+        proc = data["process"]
+        lines.append(f"process: rss {_fmt_bytes(proc['rss'])}, vms {_fmt_bytes(proc['vms'])}")
+    return ToolResult(success=True, output="\n".join(lines), data=data)
+
+
+def process_list(limit: int = 20, sort: str = "cpu") -> ToolResult:
+    """List the busiest processes by CPU or memory."""
+    import psutil
+
+    try:
+        limit = max(1, min(int(limit), 200))
+    except (TypeError, ValueError):
+        limit = 20
+    by_mem = str(sort).lower() in {"mem", "memory", "rss"}
+    rows: list[dict[str, Any]] = []
+    attrs = [
+        "pid",
+        "name",
+        "username",
+        "status",
+        "cpu_percent",
+        "memory_percent",
+        "memory_info",
+        "cmdline",
+    ]
+    for proc in psutil.process_iter(attrs=attrs):
+        try:
+            info = proc.info
+            cmdline = info.get("cmdline") or []
+            mem_info = info.get("memory_info")
+            rows.append(
+                {
+                    "pid": info.get("pid"),
+                    "name": info.get("name"),
+                    "username": info.get("username"),
+                    "status": info.get("status"),
+                    "cpu_percent": info.get("cpu_percent") or 0.0,
+                    "memory_percent": info.get("memory_percent") or 0.0,
+                    "rss": getattr(mem_info, "rss", None),
+                    "cmdline": " ".join(str(x) for x in cmdline)[:160],
+                }
+            )
+        except (psutil.NoSuchProcess, psutil.AccessDenied, psutil.ZombieProcess):
+            continue
+        except Exception:  # noqa: BLE001
+            continue
+    rows.sort(key=lambda r: (r["memory_percent"] if by_mem else r["cpu_percent"]), reverse=True)
+    rows = rows[:limit]
+    lines = [
+        f"{'PID':>7} {'CPU%':>6} {'MEM%':>6} {'RSS':>10}  NAME"
+    ]
+    for row in rows:
+        lines.append(
+            f"{row['pid']:>7} {row['cpu_percent']:>6.1f} {row['memory_percent']:>6.1f} "
+            f"{_fmt_bytes(row['rss']):>10}  {row['name']}"
+        )
+    return ToolResult(
+        success=True,
+        output="\n".join(lines),
+        data={"sort": "memory" if by_mem else "cpu", "processes": rows},
+    )
+
+
+def memory_status() -> ToolResult:
+    """Report system memory, swap, this process, and Python's GC state."""
+    import gc
+
+    import psutil
+
+    data: dict[str, Any] = {}
+    try:
+        vm = psutil.virtual_memory()
+        sm = psutil.swap_memory()
+        data["virtual_memory"] = {
+            "total": vm.total,
+            "available": vm.available,
+            "used": vm.used,
+            "percent": vm.percent,
+        }
+        data["swap"] = {"total": sm.total, "used": sm.used, "percent": sm.percent}
+    except Exception as e:  # noqa: BLE001
+        data["memory_error"] = str(e)
+    try:
+        proc = psutil.Process()
+        mi = proc.memory_info()
+        data["process"] = {"pid": proc.pid, "rss": mi.rss, "vms": mi.vms}
+    except Exception:  # noqa: BLE001
+        pass
+    data["gc_counts"] = list(gc.get_count())
+    data["gc_stats"] = gc.get_stats()
+    vm = data.get("virtual_memory") or {}
+    swap = data.get("swap") or {}
+    proc = data.get("process") or {}
+    mem_text = f"{_fmt_bytes(vm.get('used'))} / {_fmt_bytes(vm.get('total'))}"
+    swap_text = f"{_fmt_bytes(swap.get('used'))} / {_fmt_bytes(swap.get('total'))}"
+    lines = [
+        f"memory: {mem_text} ({vm.get('percent', '?')}%)",
+        f"swap: {swap_text}",
+        f"process rss: {_fmt_bytes(proc.get('rss'))}",
+        f"gc counts: {data['gc_counts']}",
+    ]
+    return ToolResult(success=True, output="\n".join(lines), data=data)
+
+
+def memory_gc() -> ToolResult:
+    """Run Python's cyclic garbage collector in this process and report memory.
+
+    This collects the Python heap Genesis is running in — it is not the
+    daemon's memory sweep. For concept/LTM forgetting, use the sleep
+    pipeline or ``daemon_call(method="forget_faded", dry_run=...)``.
+    """
+    import gc
+
+    import psutil
+
+    before_counts = list(gc.get_count())
+    try:
+        rss_before = psutil.Process().memory_info().rss
+    except Exception:  # noqa: BLE001
+        rss_before = None
+    collected = gc.collect()
+    after_counts = list(gc.get_count())
+    try:
+        rss_after = psutil.Process().memory_info().rss
+    except Exception:  # noqa: BLE001
+        rss_after = None
+    delta = None if rss_before is None or rss_after is None else rss_after - rss_before
+    data = {
+        "collected": collected,
+        "gc_counts_before": before_counts,
+        "gc_counts_after": after_counts,
+        "rss_before": rss_before,
+        "rss_after": rss_after,
+        "rss_delta": delta,
+    }
+    output = (
+        f"gc.collect() freed {collected} object(s); "
+        f"counts {before_counts} -> {after_counts}; "
+        f"rss {_fmt_bytes(rss_before)} -> {_fmt_bytes(rss_after)}"
+    )
+    return ToolResult(success=True, output=output, data=data)
+
+
+def disk_usage(
+    path: str = ".",
+    project_root: str = ".",
+    deep: bool = False,
+    max_entries: int = 50000,
+) -> ToolResult:
+    """Report filesystem usage for ``path``; ``deep`` also sizes the tree."""
+    base = _safe_path(path or ".", project_root)
+    if not base.exists():
+        return ToolResult(success=False, error=f"Path not found: {path}")
+    deep = _truthy(deep)
+    import psutil
+
+    try:
+        usage = psutil.disk_usage(str(base))
+    except Exception as e:  # noqa: BLE001
+        return ToolResult(success=False, error=f"disk_usage failed: {e}")
+    data: dict[str, Any] = {
+        "path": str(base),
+        "filesystem": {
+            "total": usage.total,
+            "used": usage.used,
+            "free": usage.free,
+            "percent": usage.percent,
+        },
+    }
+    lines = [
+        f"{base}: {_fmt_bytes(usage.used)} / {_fmt_bytes(usage.total)} used "
+        f"({usage.percent}%), {_fmt_bytes(usage.free)} free"
+    ]
+    if deep and base.is_dir():
+        try:
+            max_entries = max(1000, min(int(max_entries), 500000))
+        except (TypeError, ValueError):
+            max_entries = 50000
+        total = 0
+        files = 0
+        dirs = 0
+        truncated = False
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirs += len(dirnames)
+            for name in filenames:
+                if files >= max_entries:
+                    truncated = True
+                    break
+                try:
+                    total += (pathlib.Path(dirpath) / name).stat().st_size
+                except OSError:
+                    continue
+                files += 1
+            if files >= max_entries:
+                truncated = True
+                break
+        data["tree"] = {
+            "bytes": total,
+            "files": files,
+            "dirs": dirs,
+            "truncated": truncated,
+        }
+        lines.append(
+            f"tree: {_fmt_bytes(total)} across {files} files / {dirs} dirs"
+            + (" (truncated)" if truncated else "")
+        )
+    return ToolResult(success=True, output="\n".join(lines), data=data)
+
+
+def network_status() -> ToolResult:
+    """Report interfaces, addresses, and cumulative network counters."""
+    import socket
+
+    import psutil
+
+    data: dict[str, Any] = {"interfaces": {}, "counters": {}}
+    lines: list[str] = []
+    try:
+        addrs = psutil.net_if_addrs()
+        stats = psutil.net_io_counters(pernic=True) or {}
+        for name, snics in addrs.items():
+            ipv4 = [s.address for s in snics if s.family == socket.AF_INET]
+            ipv6 = [s.address for s in snics if s.family == socket.AF_INET6]
+            mac = next((s.address for s in snics if s.family == psutil.AF_LINK), "")
+            stat = stats.get(name)
+            data["interfaces"][name] = {
+                "ipv4": ipv4,
+                "ipv6": ipv6,
+                "mac": mac,
+                "is_up": stat is not None,
+                "bytes_sent": getattr(stat, "bytes_sent", None),
+                "bytes_recv": getattr(stat, "bytes_recv", None),
+            }
+            lines.append(
+                f"{name}: {'up' if stat is not None else 'down'} "
+                f"ipv4={','.join(ipv4) or '-'} ipv6={len(ipv6)} mac={mac or '-'}"
+            )
+    except Exception as e:  # noqa: BLE001
+        return ToolResult(success=False, error=f"network status failed: {e}")
+    try:
+        conns = psutil.net_connections(kind="inet")
+        data["connections"] = len(conns)
+        lines.append(f"inet connections: {len(conns)}")
+    except Exception:  # noqa: BLE001
+        lines.append("inet connections: unavailable")
+    return ToolResult(success=True, output="\n".join(lines), data=data)
+
+
+def hardware_info() -> ToolResult:
+    """Read hardware/OS facts from lscpu, lsblk, sensors, and hostnamectl."""
+    commands = [
+        ("lscpu", ["lscpu"]),
+        ("lsblk", ["lsblk", "-o", "NAME,SIZE,TYPE,MOUNTPOINTS"]),
+        ("sensors", ["sensors"]),
+        ("hostnamectl", ["hostnamectl"]),
+    ]
+    sections: list[str] = []
+    data: dict[str, Any] = {}
+    for name, argv in commands:
+        exe = shutil.which(argv[0])
+        if exe is None:
+            continue
+        rc, out, err = _run_argv([exe, *argv[1:]], timeout=10)
+        text = _cap_output(out or err, 6000).strip()
+        if not text:
+            continue
+        data[name] = {"returncode": rc, "output": text}
+        sections.append(f"── {name} ──\n{text}")
+    if not sections:
+        return ToolResult(
+            success=False,
+            error="no hardware tools available (lscpu/lsblk/sensors/hostnamectl)",
+        )
+    return ToolResult(success=True, output="\n\n".join(sections), data=data)
+
+
+def toolchain_info() -> ToolResult:
+    """Report installed language toolchains and build tools."""
+    import platform
+
+    tools: list[dict[str, Any]] = [
+        {
+            "name": "python",
+            "available": True,
+            "path": sys.executable,
+            "version": platform.python_version(),
+        }
+    ]
+
+    def _probe(name: str, cmd: str, args: list[str] | None = None) -> dict[str, Any]:
+        exe = shutil.which(cmd)
+        if exe is None:
+            return {"name": name, "available": False, "path": None, "version": "missing"}
+        rc, out, err = _run_argv([exe, *(args or ["--version"])], timeout=5)
+        text = (out or err).strip().splitlines()
+        version = text[0].strip() if text else ("ok" if rc == 0 else (err or out).strip())
+        return {
+            "name": name,
+            "available": rc == 0 or bool(version),
+            "path": exe,
+            "version": version or "unknown",
+            "returncode": rc,
+        }
+
+    for name, cmd in [
+        ("rustc", "rustc"),
+        ("cargo", "cargo"),
+        ("node", "node"),
+        ("npm", "npm"),
+        ("bun", "bun"),
+        ("deno", "deno"),
+        ("go", "go"),
+        ("gcc", "gcc"),
+        ("clang", "clang"),
+        ("make", "make"),
+        ("cmake", "cmake"),
+        ("git", "git"),
+        ("rg", "rg"),
+        ("fd", "fd"),
+        ("uv", "uv"),
+        ("docker", "docker"),
+        ("java", "java"),
+        ("dotnet", "dotnet"),
+    ]:
+        tools.append(_probe(name, cmd))
+    rc, out, _err = _run_argv([sys.executable, "-m", "pip", "--version"], timeout=5)
+    text = out.strip().splitlines()
+    tools.append(
+        {
+            "name": "pip",
+            "available": rc == 0,
+            "path": sys.executable,
+            "version": text[0].strip() if text else "unknown",
+            "returncode": rc,
+        }
+    )
+    lines = []
+    for tool in tools:
+        if tool.get("available"):
+            lines.append(f"{tool['name']}: {tool.get('version')} ({tool.get('path')})")
+        else:
+            lines.append(f"{tool['name']}: missing")
+    return ToolResult(success=True, output="\n".join(lines), data={"tools": tools})
+
+
+_CLEANUP_CATEGORIES: dict[str, set[str]] = {
+    "caches": {
+        "__pycache__",
+        ".pytest_cache",
+        ".mypy_cache",
+        ".ruff_cache",
+        ".hypothesis",
+        ".coverage",
+        "htmlcov",
+        ".tox",
+        ".nox",
+    },
+    "target": {"target"},
+    "node_modules": {"node_modules"},
+    "build": {"build", "dist"},
+}
+_CLEANUP_PRUNE = {
+    ".git",
+    ".venv",
+    "venv",
+    "env",
+    ".direnv",
+    "node_modules",
+    "target",
+    "build",
+    "dist",
+    "__pycache__",
+}
+
+
+def _dir_size(path: pathlib.Path, max_entries: int = 50000) -> tuple[int, int, bool]:
+    """Return (bytes, files, truncated) for a directory tree."""
+    total = 0
+    files = 0
+    truncated = False
+    for _dirpath, _dirnames, filenames in os.walk(path):
+        for name in filenames:
+            if files >= max_entries:
+                truncated = True
+                return total, files, truncated
+            try:
+                total += (pathlib.Path(_dirpath) / name).stat().st_size
+            except OSError:
+                continue
+            files += 1
+    return total, files, truncated
+
+
+def _cleanup_candidates(base: pathlib.Path, categories: set[str]) -> list[tuple[pathlib.Path, str]]:
+    """Find generated directories under ``base`` for the selected categories."""
+    wanted: dict[str, str] = {}
+    for category in categories:
+        for name in _CLEANUP_CATEGORIES.get(category, set()):
+            wanted[name] = category
+    found: list[tuple[pathlib.Path, str]] = []
+    for dirpath, dirnames, _filenames in os.walk(base, topdown=True):
+        for name in list(dirnames):
+            category = wanted.get(name)
+            if category is not None:
+                candidate = pathlib.Path(dirpath) / name
+                if candidate.is_dir() and not candidate.is_symlink():
+                    found.append((candidate, category))
+                dirnames.remove(name)
+                continue
+            if name in _CLEANUP_PRUNE or name.startswith("."):
+                dirnames.remove(name)
+    return found
+
+
+def maintenance_cleanup(
+    action: str = "preview",
+    path: str = ".",
+    project_root: str = ".",
+    categories: str = "caches",
+    confirm: bool = False,
+) -> ToolResult:
+    """Preview or remove generated caches/build artifacts.
+
+    ``action`` is ``preview`` (default, read-only) or ``apply``.
+    ``categories`` is a comma list: ``caches`` (Python/test caches),
+    ``target`` (Cargo target dirs), ``node_modules``, ``build``
+    (build/dist), or ``all``. ``apply`` requires ``confirm=True`` and
+    only deletes directories matched by the category allowlist — never
+    source, venvs, .git, or arbitrary paths.
+    """
+    base = _safe_path(path or ".", project_root)
+    if not base.is_dir():
+        return ToolResult(success=False, error=f"Not a directory: {path}")
+    action = (action or "preview").lower()
+    if action not in {"preview", "apply"}:
+        return ToolResult(success=False, error="action must be preview or apply")
+    raw = (categories or "caches").lower()
+    if raw in {"all", "*"}:
+        selected = set(_CLEANUP_CATEGORIES)
+    else:
+        selected = {part.strip() for part in raw.split(",") if part.strip()}
+    unknown = selected - set(_CLEANUP_CATEGORIES)
+    if unknown:
+        return ToolResult(
+            success=False,
+            error=(
+                f"unknown categories {sorted(unknown)}; "
+                f"known: {sorted(_CLEANUP_CATEGORIES)} or all"
+            ),
+        )
+    if not selected:
+        return ToolResult(success=False, error="no cleanup categories selected")
+    candidates = _cleanup_candidates(base, selected)
+    if not candidates:
+        return ToolResult(
+            success=True,
+            output="No generated directories found.",
+            data={"items": []},
+        )
+
+    items: list[dict[str, Any]] = []
+    total = 0
+    for candidate, category in candidates:
+        size, files, truncated = _dir_size(candidate)
+        total += size
+        try:
+            shown = os.path.relpath(candidate, pathlib.Path(project_root).resolve())
+        except ValueError:
+            shown = str(candidate)
+        items.append(
+            {
+                "path": shown,
+                "absolute": str(candidate),
+                "category": category,
+                "bytes": size,
+                "files": files,
+                "truncated": truncated,
+            }
+        )
+    items.sort(key=lambda item: item["bytes"], reverse=True)
+
+    if action == "preview":
+        lines = [f"cleanup preview: {len(items)} director(ies), {_fmt_bytes(total)}"]
+        for item in items[:100]:
+            lines.append(
+                f"{_fmt_bytes(item['bytes']):>10}  {item['category']:<14} {item['path']}"
+            )
+        if len(items) > 100:
+            lines.append(f"…and {len(items) - 100} more")
+        return ToolResult(
+            success=True,
+            output="\n".join(lines),
+            data={"action": "preview", "total_bytes": total, "items": items},
+        )
+
+    truthy = _truthy(confirm)
+    if not truthy:
+        return ToolResult(
+            success=False,
+            error="apply requires confirm=true after reviewing cleanup preview",
+        )
+    freed = 0
+    removed = 0
+    errors: list[str] = []
+    for item in items:
+        candidate = pathlib.Path(item["absolute"])
+        try:
+            if candidate.is_symlink() or not candidate.is_dir():
+                continue
+            shutil.rmtree(candidate)
+            freed += int(item["bytes"])
+            removed += 1
+        except OSError as e:
+            errors.append(f"{item['path']}: {e}")
+    output = f"cleanup apply: removed {removed} director(ies), freed {_fmt_bytes(freed)}"
+    if errors:
+        output += "\nerrors:\n" + "\n".join(errors[:20])
+    return ToolResult(
+        success=not errors,
+        output=output,
+        error="\n".join(errors) if errors else "",
+        data={"action": "apply", "removed": removed, "freed_bytes": freed, "errors": errors},
+    )
+
+
 # The built-in tool table lives at the bottom of the file: the callables
 # it references are defined above, and a module-level constant evaluates
 # at import time — placing it earlier would reference names that do not
@@ -1230,6 +2229,106 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
         "offline. Use when you want to check how a command, "
         "function, or system facility on your machine actually works.",
         man_page,
+    ),
+    (
+        "find_files",
+        "Find files by glob under a path — the file-name half of code "
+        "navigation (*.py, src/**/*.rs, **/Cargo.toml). Hidden parts "
+        "skipped unless include_hidden=true. Read-only.",
+        find_files,
+    ),
+    (
+        "search_text",
+        "Search file contents under a path — rg when available, bounded "
+        "Python fallback otherwise. pattern is regex unless "
+        "fixed_string=true; glob filters names; ignore_case for "
+        "case-insensitive. Read-only.",
+        search_text,
+    ),
+    (
+        "patch_file",
+        "Surgically replace an exact text span in a file. old_string "
+        "must be unique unless replace_all=true or expected_count "
+        "declares the count. The safe edit tool — prefer it over "
+        "write_file for changes to existing files.",
+        patch_file,
+    ),
+    (
+        "git_status",
+        "Show git status --short --branch for the repo containing path.",
+        git_status,
+    ),
+    (
+        "git_diff",
+        "Show the git diff for the repo containing path. staged=true "
+        "for the index; pathspec narrows to a file or directory.",
+        git_diff,
+    ),
+    (
+        "git_log",
+        "Show recent commits for the repo containing path "
+        "(hash, date, subject).",
+        git_log,
+    ),
+    (
+        "system_status",
+        "Machine-body vitals: platform, uptime, CPU, memory, swap, "
+        "root disk, network counters, process RSS, temperatures, "
+        "battery when present. Read-only.",
+        system_status,
+    ),
+    (
+        "process_list",
+        "List the busiest processes by CPU (default) or memory "
+        "(sort=mem). Read-only.",
+        process_list,
+    ),
+    (
+        "memory_status",
+        "System memory/swap, this process RSS/VMS, and Python GC "
+        "counts/stats. Read-only.",
+        memory_status,
+    ),
+    (
+        "memory_gc",
+        "Run Python's cyclic gc.collect() in this process and report "
+        "freed objects and RSS delta. This is process heap GC, not "
+        "the daemon's memory sweep — use daemon_call forget_faded or "
+        "sleep for concept/LTM forgetting.",
+        memory_gc,
+    ),
+    (
+        "disk_usage",
+        "Filesystem usage for a path; deep=true also walks the tree "
+        "for total bytes/files/dirs (bounded by max_entries).",
+        disk_usage,
+    ),
+    (
+        "network_status",
+        "Interfaces, IPv4/IPv6 addresses, MACs, per-interface byte "
+        "counters, and inet connection count. Read-only.",
+        network_status,
+    ),
+    (
+        "hardware_info",
+        "Hardware/OS facts from lscpu, lsblk, sensors, and "
+        "hostnamectl when installed. Read-only.",
+        hardware_info,
+    ),
+    (
+        "toolchain_info",
+        "Installed language toolchains and build tools: Python, Rust, "
+        "Node, Go, GCC/Clang, make/cmake, git, rg/fd, uv, docker, "
+        "Java/.NET. Read-only.",
+        toolchain_info,
+    ),
+    (
+        "maintenance_cleanup",
+        "Preview or remove generated caches/build artifacts. "
+        "action=preview (default) is read-only; action=apply requires "
+        "confirm=true and only deletes allowlisted directories "
+        "(caches, target, node_modules, build/dist or all).",
+        maintenance_cleanup,
     ),
     (
         "web_search",

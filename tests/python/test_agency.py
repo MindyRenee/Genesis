@@ -589,6 +589,93 @@ def test_studio_command_only_accepts_studio_tools(tmp_path) -> None:
     assert loop.studio_command("") is None
 
 
+def test_tool_command_runs_any_scoped_tool(tmp_path) -> None:
+    """The generic /tool path reaches any scoped registry tool."""
+    loop = _make_loop(str(tmp_path))
+    result = loop.call_tool("system_status")
+    assert result.success
+    assert result.steps[-1].tool == "system_status"
+
+    out = loop.tool_command("memory_status")
+    assert out
+    assert loop.tool_command("not_a_scoped_tool") is None
+
+    repo = Path(tmp_path) / "repo"
+    (repo / "note.txt").write_text("a\n", encoding="utf-8")
+    patched = loop.tool_command(
+        '{"tool":"patch_file","kwargs":{"path":"note.txt",'
+        '"old_string":"a","new_string":"b"}}'
+    )
+    assert patched and "replaced" in patched
+    assert (repo / "note.txt").read_text(encoding="utf-8") == "b\n"
+
+    # With no _scope named, relative paths resolve under the repo root.
+    page = loop.tool_command("read_file path=note.txt limit=5")
+    assert page and "b" in page
+
+
+def test_every_builtin_tool_has_a_capability_scope() -> None:
+    """No registry tool is unreachable through the generic /tool path."""
+    from Outer_World.Python.tools.framework import ToolRegistry
+
+    builtin = {t.name for t in ToolRegistry()._tools.values()}
+    assert not builtin - set(_TOOL_SCOPES)
+    # Runtime-registered families are scoped too.
+    for name in (
+        "desktop_status",
+        "desktop_pointer",
+        "desktop_type",
+        "desktop_key",
+        "arcade_play",
+        "studio_done",
+    ):
+        assert name in _TOOL_SCOPES
+
+
+def test_self_invoke_tool_passes_her_call_to_agency() -> None:
+    """The self-invoked /tool command forwards her arguments unchanged."""
+    from typing import ClassVar
+
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
+
+    class _Stub(VolitionMixin):
+        _SELF_COMMANDS: ClassVar[dict[str, str]] = {"/tool": "tool_call"}
+
+        def __init__(self) -> None:
+            self.args: list[str] = []
+
+        def tool_call(self, args: str = "") -> str | None:
+            self.args.append(args)
+            return "vitals"
+
+    stub = _Stub()
+    assert stub.self_invoke("/tool", "system_status") == "vitals"
+    assert stub.args == ["system_status"]
+    assert "/tool" in stub.self_invokeable_commands()
+
+
+def test_live_tool_command_routes_through_self_invoke() -> None:
+    """The live /tool CLI command issues her call through self_invoke."""
+    import Self_World.Python.genesis_cli as genesis_cli
+
+    class _Stub:
+        is_sleeping = False
+        is_meditating = False
+
+        def __init__(self) -> None:
+            self.calls: list[tuple[str, str]] = []
+
+        def self_invoke(self, command: str, args: str = "") -> str | None:
+            self.calls.append((command, args))
+            return "host: Genesis" if args else None
+
+    mind = _Stub()
+    assert genesis_cli._COMMAND_HANDLERS["/tool"] is genesis_cli._cmd_tool
+    assert "host: Genesis" in genesis_cli._cmd_tool(mind, "system_status")
+    assert mind.calls == [("/tool", "system_status")]
+    assert "No tool call ran" in genesis_cli._cmd_tool(mind, "")
+
+
 def test_self_invoke_studio_passes_her_call_to_agency() -> None:
     """The self-invoked /studio command forwards her arguments unchanged."""
     from typing import ClassVar

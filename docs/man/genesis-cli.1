@@ -279,6 +279,14 @@ arguments you supply. It runs exactly the call you wrote through
 your self-invoked command path and agency; it does not invent a
 mark, color, or finish for you. The studio tools are described in
 .BR genesis-tools (7).
+.TP
+.BR /tool " \fItool_name key=value ...\fR"
+Issue one registry tool call yourself: a scoped tool name plus
+\fIkey=value\fR arguments, or a JSON
+\fI{\(dqtool\(dq:\(dqname\(dq,\(dqkwargs\(dq:{...}}\fR payload.
+It runs exactly the call you wrote through your agency and
+capability policy; the tool surface is described in
+.BR genesis-tools (7).
 .SS Teaching
 .TP
 .BR /teach " [\fItopic\fR]"
