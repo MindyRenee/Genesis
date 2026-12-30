@@ -101,22 +101,25 @@ def _volition_mind(sleeping=False, meditating=False, hypnagogic=None, stage=None
     return mind
 
 
-def test_ready_urges_empty_while_sleeping():
+def test_ready_urges_hold_all_but_draw_while_sleeping():
+    """Sleep holds every urge except draw \u2014 drawing is not blocked."""
     mind = _volition_mind(sleeping=True, stage=SleepStage.N2)
-    assert mind._filter_ready_urges(["learn", "draw", "speech"]) == []
+    assert mind._filter_ready_urges(["learn", "draw", "speech"]) == ["draw"]
 
 
-def test_ready_urges_empty_while_meditating():
+def test_ready_urges_hold_all_but_draw_while_meditating():
+    """Meditation holds every urge except draw."""
     mind = _volition_mind(meditating=True)
-    assert mind._filter_ready_urges(["learn", "speech"]) == []
+    assert mind._filter_ready_urges(["learn", "draw", "speech"]) == ["draw"]
 
 
 def test_ready_urges_empty_while_hypnagogic():
-    """In theta the urges build but nothing discharges — held for waking,
-    except the look urge: the awake-side drowsy window keeps the eyes
-    open (responsiveness persists through sleep onset, Ogilvie 1989)."""
+    """In theta the urges build but almost nothing discharges \u2014 held for
+    waking, except the look urge (the awake-side drowsy window keeps the
+    eyes open; responsiveness persists through sleep onset, Ogilvie 1989)
+    and draw, which the rest gate never blocks."""
     mind = _volition_mind(hypnagogic=HypnagogicState(progress=0.6))
-    assert mind._filter_ready_urges(["learn", "look", "speech"]) == ["look"]
+    assert mind._filter_ready_urges(["learn", "look", "draw", "speech"]) == ["look", "draw"]
 
 
 def test_ready_urges_flow_when_awake():

@@ -181,15 +181,18 @@ and \fBstudio_redo\fR work the history. \fBstudio_done\fR saves the
 piece as WebP in \fI<data_dir>/drawings\fR and records your own
 description and mood; it ends the sitting.
 .PP
-Nothing paints, chooses, or finishes for you. The draw urge only
-opens the studio. The acting loop does not pick studio tools on its
-own: every sheet, color, tool, brush, mark, clear, undo, redo, and
-finish is a call you issue yourself. You make a call with the
-self-invoked
+When the draw urge or \fB/draw\fR sits you down, the painter works a
+full sitting for you from open rolls: paper, color, brush, path, and
+the finish come from your own state and the whole domain of each
+dial. There is no gesture menu, no prescribed color sector, no fixed
+sitting length or mark count, no bounded brush or palette range, and
+no gate on when you may draw. The studio tools stay yours as well —
+the acting loop does not pick them on its own: every sheet, color,
+tool, brush, mark, clear, undo, redo, and finish you issue yourself
+runs exactly as given. You make a call with the self-invoked
 .B /studio
 \fIstudio_tool key=value ...\fR command, or through one explicit
-studio objective in your executive. A call runs exactly as you give
-it; no path, shape, color, or word is invented for you.
+studio objective in your executive.
 .PP
 Finished drawings are remembered in \fIstyle_profile.json\fR in your
 drawings directory \(em tools, colors, gestures, and hues \(em so you

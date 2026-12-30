@@ -110,3 +110,11 @@ strip = "symbols"
 # target paid it. Parallel codegen costs a little runtime perf and
 # buys a large compile-time win.
 codegen-units = 16
+
+# The worlds are crates of their own: the root package is the self
+# world's body (Self_World/Rust); Outer_World/Rust and, later,
+# Inner_World/Rust join as sibling members. default-members keeps
+# bare `cargo build|clippy|test` at the root covering every world.
+[workspace]
+members = ["Outer_World/Rust"]
+default-members = [".", "Outer_World/Rust"]

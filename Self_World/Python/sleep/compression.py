@@ -103,6 +103,7 @@ from typing import TYPE_CHECKING, Any
 
 from Self_World.Python.genesis_client.types import EPISODE_FLAG_META as _EPISODE_FLAG_META
 from Self_World.Python.temporal_lobe.concepts import HolographicGraph
+from Self_World.Python.temporal_lobe.concepts.holographic import DEFAULT_BUCKETS
 from Self_World.Python.temporal_lobe.concepts.vq_codebook import VQCodebook
 
 __all__ = ["SleepCompressor"]
@@ -560,14 +561,11 @@ class SleepCompressor:
         stats: dict[str, float] = {}
         self._compress_cycle = getattr(self, "_compress_cycle", 0) + 1
         journal_size = self.holographic_graph.distinct_edges
-        # Saturation trigger: raw adds beyond ~2× the journal's capacity
-        # are ghost/duplicate bindings — LTM compaction alone can add
-        # ~57K pairs a pass, so waiting 10 cycles lets the memory
-        # drown its journaled signal long before the cadence fires.
-        saturated = (
-            journal_size > 0
-            and self.holographic_graph.bindings_written > self.holographic_graph.journal_cap * 2
-        )
+        # Saturation trigger: raw writes beyond 2× the journal's own
+        # size are duplicate/ghost bindings drowning its signal. Tying
+        # this to journal_cap (49,152 → 98,304 writes) let a 7,312-edge
+        # journal accumulate 58,048 writes, a 7.9× duplicate load.
+        saturated = journal_size > 0 and self.holographic_graph.bindings_written > journal_size * 2
         if (
             self._compress_cycle % 10 == 0 or saturated
         ) and self.holographic_graph.bindings_written > 0:
@@ -1247,4 +1245,21 @@ class SleepCompressor:
                 s["residual_saturation_fraction"] * 100.0,
             )
         if hg_loaded:
+            # A file saved under an older bucket count keeps that count
+            # on load. Re-encode it under the current default so hub
+            # concepts stop colliding with their bucket-mates. The
+            # journal is the clean source, so this also clears any
+            # duplicate bindings the file accumulated.
+            if self.holographic_graph.distinct_edges and (
+                self.holographic_graph.n_buckets != DEFAULT_BUCKETS
+            ):
+                old_buckets = self.holographic_graph.n_buckets
+                self.holographic_graph.n_buckets = DEFAULT_BUCKETS
+                rebuilt = self.holographic_graph.rebuild_from_journal()
+                logger.info(
+                    "Migrated holographic graph from %d to %d buckets; rebuilt %d journaled edges",
+                    old_buckets,
+                    DEFAULT_BUCKETS,
+                    rebuilt,
+                )
             logger.info("Loaded holographic graph: %s", self.holographic_graph.stats())

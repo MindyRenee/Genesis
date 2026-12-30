@@ -304,11 +304,10 @@ fn run_embedded(venv_py: &Path, data_dir: &Path, flags: &[String]) -> i32 {
         // disabled — restore CPython's default SIGINT handler or
         // Ctrl-C would kill this process outright and she would lose
         // the state save her graceful shutdown performs.
-        if let Ok(signal) = py.import("signal") {
-            if let Ok(handler) = signal.getattr("default_int_handler") {
+        if let Ok(signal) = py.import("signal")
+            && let Ok(handler) = signal.getattr("default_int_handler") {
                 let _ = signal.call_method1("signal", ("SIGINT", handler));
             }
-        }
 
         let os = match py.import("os") {
             Ok(m) => m,
@@ -316,7 +315,7 @@ fn run_embedded(venv_py: &Path, data_dir: &Path, flags: &[String]) -> i32 {
         };
         let environ = match os.getattr("environ") {
             Ok(e) => e,
-            Err(e) => return fail(e.into()),
+            Err(e) => return fail(e),
         };
         // The environment the spawned child used to receive — written
         // through os.environ so subprocesses she raises inherit it.
@@ -540,11 +539,10 @@ fn proc_cmdline(pid: u32) -> Option<Vec<String>> {
 fn proc_environ_var(pid: u32, want: &str) -> Option<String> {
     let raw = fs::read(format!("/proc/{pid}/environ")).ok()?;
     for entry in raw.split(|&b| b == 0) {
-        if let Some(rest) = entry.strip_prefix(want.as_bytes()) {
-            if rest.first() == Some(&b'=') {
+        if let Some(rest) = entry.strip_prefix(want.as_bytes())
+            && rest.first() == Some(&b'=') {
                 return Some(String::from_utf8_lossy(&rest[1..]).trim().to_string());
             }
-        }
     }
     None
 }
@@ -613,22 +611,19 @@ fn find_pids(pidfile: &Path, data_dir: &Path) -> Vec<u32> {
         .map(|s| s.to_string_lossy().into_owned())
         .unwrap_or_default();
     let mut pids: Vec<u32> = Vec::new();
-    if let Ok(raw) = fs::read_to_string(pidfile) {
-        if let Ok(pid) = raw.trim().parse::<u32>() {
-            if pid > 1 && matches_pid(pid, &name, data_dir) {
+    if let Ok(raw) = fs::read_to_string(pidfile)
+        && let Ok(pid) = raw.trim().parse::<u32>()
+            && pid > 1 && matches_pid(pid, &name, data_dir) {
                 pids.push(pid);
             }
-        }
-    }
     if let Ok(entries) = fs::read_dir("/proc") {
         for e in entries.flatten() {
             let fname = e.file_name();
             let fname = fname.to_string_lossy();
-            if let Ok(pid) = fname.parse::<u32>() {
-                if pid > 1 && !pids.contains(&pid) && matches_pid(pid, &name, data_dir) {
+            if let Ok(pid) = fname.parse::<u32>()
+                && pid > 1 && !pids.contains(&pid) && matches_pid(pid, &name, data_dir) {
                     pids.push(pid);
                 }
-            }
         }
     }
     pids

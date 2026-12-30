@@ -49,6 +49,7 @@ from Inner_World.Python.brain_waves import BrainWave, add_brain_wave_drive, add_
 from Inner_World.Python.latent_geometry import SelfLatentSpaceArchitecture
 from Inner_World.Python.memory import MemorySystem
 from Outer_World.Python.art.canvas import Canvas
+from Outer_World.Python.art.painting import Painter
 from Outer_World.Python.discord.board import ChannelBoard
 from Outer_World.Python.discord.feed import DiscordFeed
 from Outer_World.Python.tools.code_learner import CodeLearner
@@ -1103,12 +1104,13 @@ class Mind(
 
         self._init_vision_systems()
 
-        # Canvas — its paint program. The canvas is the medium (paper,
-        # color, a parameterized brush, any mark) and the studio tools
-        # put its controls in her hands: every sheet, color, preset,
-        # and path is hers to issue. What she makes is hers: nothing
-        # prescribes the subject, colors, tools, or marks.
+        # Canvas and painter — her paint program and the hand that
+        # works a full sitting from open rolls (paper, color, brush,
+        # path, finish; no menu, no bounded ranges, no gates). The
+        # studio tools stay registered too: every sheet, color,
+        # preset, and path is hers to issue whenever she wants it.
         self.canvas = Canvas(data_dir=Path(self.data_dir) / "drawings")
+        self.painter = Painter()
         from Outer_World.Python.art.studio import register_studio_tools
         from Outer_World.Python.tools.framework import get_tools
 

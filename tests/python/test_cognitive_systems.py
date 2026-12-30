@@ -3845,7 +3845,7 @@ def test_perform_draw_sits_at_the_easel() -> None:
     holder, posts, said, _emitted, acted = _draw_holder()
     holder.draw = lambda: "sitting at the easel"
     VolitionMixin._perform_draw(holder)
-    assert acted == [("sat down to draw", "opened her studio")]
+    assert acted == [("sat down to draw", "painted a sitting")]
     assert posts == [] and said == []
 
 
@@ -3862,7 +3862,7 @@ def test_draw_failure_posts_nothing() -> None:
 
 
 def test_draw_command_sits_at_the_easel() -> None:
-    """``draw()`` — the /draw entry point — opens the studio; the
+    """``draw()`` with no painter falls back to opening the studio; the
     paper and everything after are hers."""
     from types import SimpleNamespace
 
@@ -3873,6 +3873,28 @@ def test_draw_command_sits_at_the_easel() -> None:
     assert VolitionMixin.draw(holder) == "sitting at the easel"
     holder.canvas = SimpleNamespace(open_studio=lambda: False)
     assert VolitionMixin.draw(holder) == "no painting surface — the sketchbook can't open"
+
+
+def test_draw_paints_a_full_sitting_without_discord(tmp_path) -> None:
+    """The pre-Discord painter paints a whole sitting itself — even in
+    rest — and nothing goes to Discord."""
+    from Outer_World.Python.art.canvas import Canvas
+    from Outer_World.Python.art.painting import Painter
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
+
+    holder, posts, said, emitted, acted = _draw_holder()
+    holder.canvas = Canvas(data_dir=tmp_path / "drawings", seed=7)
+    holder.painter = Painter(seed=3)
+    holder.feel = lambda: None
+    holder.is_resting = True  # no gate blocks the sitting
+    holder._on_drawing_finished = lambda result: VolitionMixin._on_drawing_finished(holder, result)
+
+    out = VolitionMixin.draw(holder)
+    assert out == "sat at the easel and painted"
+    saved = list((tmp_path / "drawings").glob("drawing_*.webp"))
+    assert saved
+    assert posts == [] and said == [] and emitted == []
+    assert acted == [("drew a picture", "")]
 
 
 def test_announce_creation_posts_composed_words() -> None:

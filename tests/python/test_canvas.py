@@ -319,6 +319,22 @@ class TestArtHistory:
         assert canvas.finish() is not None
 
 
+def test_painter_paints_a_full_sitting(tmp_path):
+    """The pre-Discord painter works a whole sitting from open rolls."""
+    from Outer_World.Python.art.painting import Painter
+
+    canvas = _canvas(tmp_path)
+    result = Painter(seed=11).paint(canvas)
+    assert result is not None
+    assert result.filepath and Path(result.filepath).exists()
+    assert result.filepath.endswith(".webp")
+    assert result.strokes >= 1
+    assert result.description == "" and result.mood == ""
+    assert canvas.sheet is None
+    profile = tmp_path / "drawings" / "style_profile.json"
+    assert profile.exists()
+
+
 # ── Her free play ─────────────────────────────────────────────────
 
 

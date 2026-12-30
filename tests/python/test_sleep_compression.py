@@ -6,7 +6,8 @@ from dataclasses import dataclass
 import pytest
 
 from Self_World.Python.sleep.compression import SleepCompressor
-from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
+from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, HolographicGraph
+from Self_World.Python.temporal_lobe.concepts.holographic import DEFAULT_BUCKETS
 
 
 @dataclass
@@ -143,6 +144,43 @@ class TestSleepCompressor:
         assert [r[0] for r in sc.holographic_graph.query("dog", "related_to", top_k=5)].count(
             "cat"
         ) == 1
+
+    def test_duplicate_writes_trigger_rebuild_before_journal_cap(self, tmp_path):
+        """Duplicate raw writes beyond 2× the journal size rebuild at once.
+
+        The old trigger waited for journal_cap × 2 (98,304 writes), so a
+        7,312-edge journal accumulated 58,048 bindings (7.9×) before a
+        rebuild. The trigger is now relative to the journal's own size.
+        """
+        sc = SleepCompressor(data_dir=str(tmp_path))
+        for _ in range(10):
+            sc.holographic_graph.add("dog", "related_to", "cat", weight=0.3)
+        assert sc.holographic_graph.distinct_edges == 1
+        assert sc.holographic_graph.bindings_written == 10
+        assert sc.holographic_graph.bindings_written < sc.holographic_graph.journal_cap * 2
+
+        stats = sc._maybe_rebuild_holographic_graph(ConceptNetwork())
+
+        assert stats.get("hg_rebuilt") == 1.0
+        assert sc.holographic_graph.distinct_edges == 1
+        assert sc.holographic_graph.bindings_written == 1
+
+    def test_load_migrates_old_bucket_count_from_journal(self, tmp_path):
+        """A 64-bucket file re-encodes at the current default on load."""
+        old = HolographicGraph(dim=256, n_buckets=64)
+        for i in range(5):
+            old.add("dog", "related_to", f"target_{i}", weight=0.5)
+        old.add("dog", "related_to", "target_0", weight=0.5)  # duplicate write
+        assert old.bindings_written == 6
+        old.save(str(tmp_path / "holographic_graph.npz"))
+
+        sc = SleepCompressor(data_dir=str(tmp_path))
+
+        assert sc.holographic_graph.n_buckets == DEFAULT_BUCKETS
+        assert sc.holographic_graph.distinct_edges == 5
+        assert sc.holographic_graph.bindings_written == 5  # duplicate cleared
+        targets = [r[0] for r in sc.holographic_graph.query("dog", "related_to", top_k=5)]
+        assert "target_0" in targets
 
     def test_rebuild_skipped_when_journal_empty(self, tmp_path):
         """A journalless (legacy) graph is never wiped by the rebuild."""

@@ -316,7 +316,7 @@ fn rgb24_to_bgr(width: usize, height: usize, rgb24: &[u8]) -> PyResult<Array3<f6
     // Flat-vec build: per-pixel ndarray indexing costs a bounds check
     // and stride computation per channel on ~1M-pixel frames.
     let mut data = vec![0.0f64; width * height * 3];
-    for (i, px) in rgb24.chunks_exact(3).enumerate() {
+    for (i, px) in rgb24.as_chunks::<3>().0.iter().enumerate() {
         let o = i * 3;
         data[o] = f64::from(px[2]) / 255.0;
         data[o + 1] = f64::from(px[1]) / 255.0;

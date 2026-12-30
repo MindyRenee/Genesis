@@ -2,7 +2,15 @@
 
 import random
 
-from Self_World.Python.temporal_lobe.concepts.holographic import HolographicGraph
+from Self_World.Python.temporal_lobe.concepts.holographic import DEFAULT_BUCKETS, HolographicGraph
+
+
+def test_default_buckets_is_256() -> None:
+    """Production uses 256 buckets per relation so hub concepts do not
+    share a memory vector with unrelated concepts."""
+    graph = HolographicGraph()
+    assert DEFAULT_BUCKETS == 256
+    assert graph.n_buckets == 256
 
 
 def test_holographic_fidelity_measures_association_retrieval() -> None:
@@ -66,8 +74,8 @@ def test_rebuild_from_journal_restores_fidelity() -> None:
     live 1.9M-binding graph (distinct LTM co-occurrence pairs).
     """
     rng = random.Random(0)
-    # Few buckets keeps the overload real — at the production 64 the
-    # same edge volume barely saturates, which is the point of 64.
+    # Few buckets keeps the overload real — at the production 256 the
+    # same edge volume barely saturates, which is the point of 256.
     graph = HolographicGraph(n_buckets=4, journal_cap=2000)
     concepts = [f"c{i}" for i in range(400)]
     strong = [(rng.choice(concepts), "related_to", rng.choice(concepts), 0.9) for _ in range(150)]

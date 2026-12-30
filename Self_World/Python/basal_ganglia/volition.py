@@ -513,21 +513,21 @@ class VolitionMixin:
 
     def _filter_ready_urges(self, ready: list[str]) -> list[str]:
         """Apply the readiness gates to the evaluated urges, in order:
-        the rest gate, the protective-posture CPU cap and delta-wave
-        creative suppression."""
+        the rest gate and the protective-posture CPU cap."""
         # The rest gate — sleep, meditation, and the hypnagogic
         # theta descent all hold voluntary action. Nothing is
         # admitted while she is under, whatever the urge levels say;
-        # the urges keep accumulating and discharge on waking.
+        # the urges keep accumulating and discharge on waking. The
+        # draw urge is exempt: drawing is not blocked while she rests
+        # or meditates.
         if self.is_resting:
             # Awake-side hypnagogia keeps one channel open: the look
             # urge. Every other urge stays held until the state
-            # resolves — the urges keep accumulating and discharge
-            # on waking.
+            # resolves — except draw, which stays open too.
             if self._drowsy_eyes_open():
-                ready = [r for r in ready if r == "look"]
+                ready = [r for r in ready if r in {"look", "draw"}]
             else:
-                return []
+                ready = [r for r in ready if r == "draw"]
         # Gate heavy CPU activities on learning posture
         posture = self._get_current_posture()
         from Self_World.Python.genesis_client.types import LEARNING_POSTURE_PROTECTIVE
@@ -540,22 +540,6 @@ class VolitionMixin:
         if posture == LEARNING_POSTURE_PROTECTIVE:
             ready = [r for r in ready if r not in heavy_cpu]
 
-        # Gate creative urges on brain-wave state. Delta (deep rest)
-        # suppresses drawing — creative expression needs at least
-        # theta-level arousal. Without this, the draw urge fires in
-        # delta, draw() returns None, and it emits a misleading
-        # "couldn't save it" message when the real reason is that
-        # its brain is in deep rest.
-        creative = {"draw"}
-        if creative & set(ready):
-            try:
-                from Inner_World.Python.brain_waves import BrainWave
-
-                bw = self.brain_waves()
-                if bw.dominant == BrainWave.DELTA:
-                    ready = [r for r in ready if r not in creative]
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"mind.volition._act_on_volition: {e!r}")
         return ready
 
     def _emit_volition_thought(
@@ -1286,46 +1270,43 @@ class VolitionMixin:
         self._self_meditate()
 
     def draw(self) -> str | None:
-        """Sit down at the easel — even the paper is her call.
+        """Sit down at the easel and paint a full sitting.
 
         This is the public entry point for drawing — used by both the
         volition system (via :meth:`_perform_draw`) and the ``/draw``
-        CLI command. Sitting down opens the surface; the sitting
-        itself is then worked through the ``studio_*`` tools by her own
-        explicit calls. There is no scripted painter and no automatic
-        chooser: sheet, paper, colors, tools, and every mark are her
-        choices through the studio tools. A finished piece leaves
-        through ``studio_done`` and lands in
-        :meth:`_on_drawing_finished`.
+        CLI command. The painter works the whole sitting: paper, color,
+        brush, path, and the finish all come from its open rolls — no
+        gesture menu, no bounded ranges, no fixed length, and no gate
+        on when she may draw. The studio tools stay available too: she
+        can still issue her own ``studio_*`` calls at any time.
 
-        Brain-wave-gated: delta-dominant (deep rest) skips drawing —
-        creative expression needs at least theta-level arousal. Theta
-        is allowed (REM creativity, dream-like art).
+        A finished piece lands in :meth:`_on_drawing_finished`. Art
+        stays out of Discord: nothing is posted to her channel.
 
         Returns:
-            A short status string, or None if she couldn't sit down
-            (sleeping, meditating, delta state, or no surface).
+            A short status string, or None if no surface could paint.
         """
-        if self.is_resting or self._is_teaching:
-            return None
-        try:
-            from Inner_World.Python.brain_waves import BrainWave
-
-            bw = self.brain_waves()
-            if bw.dominant == BrainWave.DELTA:
-                return None  # deep rest — not enough arousal for creative expression
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition.draw: {e!r}")
         try:
             canvas = getattr(self, "canvas", None)
             if canvas is None:
                 return None
-            # The paper is her call — she lays out a sheet
-            # (studio_sheet) whenever she wants one.
+            painter = getattr(self, "painter", None)
+            if painter is not None:
+                try:
+                    emotion = self.feel()
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"mind.volition.draw: {e!r}")
+                    emotion = None
+                try:
+                    result = painter.paint(canvas, emotion=emotion)
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"mind.volition.draw: {e!r}")
+                    result = None
+                if result is not None:
+                    self._on_drawing_finished(result)
+                    return result.description or "sat at the easel and painted"
+            # No painter — leave the studio open for her own calls.
             if canvas.open_studio():
-                # The sitting only opens the studio. Every sheet,
-                # color, tool, mark, and finish call is her choice
-                # through the studio tools; nothing paints for her.
                 agency = getattr(self, "agency", None)
                 if agency is not None:
                     try:
@@ -1335,8 +1316,6 @@ class VolitionMixin:
                         )
                     except Exception as e:  # noqa: BLE001
                         logger.debug(f"mind.volition.draw: {e!r}")
-                # No acting loop — the studio stays open for her;
-                # nothing paints on her behalf.
                 return "sitting at the easel"
             return "no painting surface — the sketchbook can't open"
         except Exception as e:  # noqa: BLE001
@@ -1400,38 +1379,18 @@ class VolitionMixin:
         """Draw because the creative urge crossed its threshold.
 
         Volition wrapper around :meth:`draw` — emits a volition
-        thought, then sits her at the easel. What she makes there is
-        entirely hers: nothing prescribes the subject, the colors,
-        the tools, or the marks — she issues them through the studio
-        tools herself. When she closes the sheet,
-        :meth:`_on_drawing_finished` remembers the piece.
+        thought, then paints a full sitting. Nothing prescribes the
+        subject, the colors, the tools, or the marks; the finished
+        piece lands in :meth:`_on_drawing_finished`.
         """
-        if self.is_resting or self._is_teaching:
-            return
         self._emit_volition_thought(("drawing", "art", "expression", "creativity"), "creating")
         if self.draw() is not None:
             try:
-                self.world.it_acted("sat down to draw", detail="opened her studio")
+                self.world.it_acted("sat down to draw", detail="painted a sitting")
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.volition._perform_draw: {e!r}")
             return
-        # draw() returns no result for several reasons:
-        # sleeping, meditating, delta-dominant brain state, daemon
-        # unreachable, or save failure. The message should reflect
-        # the actual cause, not always claim a save failure.
-        reason = "couldn't draw right now"
-        try:
-            if self.is_resting:
-                reason = "asleep or meditating, not drawing"
-            else:
-                from Inner_World.Python.brain_waves import BrainWave
-
-                bw = self.brain_waves()
-                if bw.dominant == BrainWave.DELTA:
-                    reason = "too tired to draw, need rest first"
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._perform_draw: {e!r}")
-        self._emit_live_thought("art", reason)
+        self._emit_live_thought("art", "couldn't draw right now")
 
     def _store_creation_memory(self, result, topic: str) -> None:
         """Store the creation as a long-term memory.

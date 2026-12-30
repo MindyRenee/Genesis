@@ -42,20 +42,20 @@ We use **bucketed per-relation memory** to keep the signal-to-noise
 ratio healthy:
 
 - D = 2048 dimensions (fixed)
-- B = 64 buckets per relation type
+- B = 256 buckets per relation type
 - Each concept gets a deterministic random unit vector (its "address")
 - Each relation type gets a deterministic random unit vector (its "role")
 - Adding edge (A, R, B): ``memory_R[hash(A) % B] += bind(addr_A, addr_B)``
 - Querying (A, R): ``unbind(addr_A, memory_R[hash(A) % B])`` → compare
   to all concept addresses
 
-With ~40K journaled edges across ~11 relation types and 64 buckets, each
-bucket holds ~50-200 bindings. The SNR is sqrt(D/N) ≈ 3-6, sufficient
+With ~40K journaled edges across ~11 relation types and 256 buckets,
+each bucket holds ~14 bindings. The SNR is sqrt(D/N) ≈ 12, sufficient
 for candidate generation — with the proviso that a hub concept carries
 all its own bindings in one bucket, so the journal's weight-ordered
 capacity bound is what keeps hub buckets retrievable.
 
-Storage: 15 relations × 64 buckets × 2048 dims × 4 bytes = 7.9 MB **fixed**.
+Storage: 15 relations × 256 buckets × 2048 dims × 4 bytes = 31.5 MB **fixed**.
 
 # Neuroscience grounding
 
@@ -91,17 +91,21 @@ DEFAULT_DIM = 2048
 
 # Number of buckets per relation type. More buckets = fewer sources
 # sharing each memory vector = better SNR for everyone but the hubs.
-# Storage is still trivial: ~8 MB for 15 relations × 64 × 2048.
-DEFAULT_BUCKETS = 64
+# 256 keeps hub concepts from colliding with their bucket-mates: at
+# 64 buckets the busiest bucket (a 599-edge hub) shared its vector
+# with nine unrelated concepts, and all nine lost recall. Storage is
+# still modest: ~31.5 MB for 15 relations × 256 × 2048 (12.6 MB at
+# the six relations in use today).
+DEFAULT_BUCKETS = 256
 
 # Maximum distinct associations the journal tracks. Holographic
 # memory cannot enumerate its contents — superposition is one-way —
 # so the journal is the rebuild record: every (source, relation,
 # target) ever bound, deduplicated with accumulated weight. Its cap
-# is the capacity budget: at ~280 bindings per (relation, bucket)
-# vector the SNR is sqrt(D/N) ≈ 2.7, near the designed operating
-# point. When the journal is full the weakest entries are evicted —
-# their bindings remain in memory until the next rebuild, a slow
+# bounds the journal itself; at 49,152 edges over 6 relations × 256
+# buckets that is ~32 journaled bindings per vector (SNR ~8). When
+# the journal is full the weakest entries are evicted — their
+# bindings remain in memory until the next rebuild, a slow
 # forgetting rather than a cliff.
 DEFAULT_JOURNAL_CAP = 49152
 

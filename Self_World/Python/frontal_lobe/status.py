@@ -2826,7 +2826,7 @@ class StatusMixin:
     def _attention_status(self) -> dict[str, Any]:
         """The attention system's held foci, goal, and suppressions."""
         try:
-            att = self.attention
+            att = self.brain.frontal.attention
             dominant = att.dominant_focus
             return {
                 "goal": att.current_goal,
@@ -2861,7 +2861,7 @@ class StatusMixin:
     def _workspace_status(self) -> dict[str, Any]:
         """The global workspace's ignition field and audience."""
         try:
-            gw = self.global_workspace
+            gw = self.brain.frontal.global_workspace
             items = gw.items
             refreshes = [i.refresh_count for i in items]
             return {

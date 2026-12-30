@@ -44,7 +44,7 @@ Commands (typed during conversation):
     /growth-report — markdown growth report
     /voice       — speak to Genesis (one utterance)
     /voice-mode  — continuous voice conversation
-    /draw        — sit it at the easel; what it makes there is its own
+    /draw        — sit down and paint a full sitting
     /register-face <name> — teach it your face (look at the camera)
     /faces       — show known faces and who it last saw
     /mission [text] — set or show its top-level mission
@@ -1876,34 +1876,13 @@ def _cmd_nap(mind: Mind, rest: str) -> str:
 
 
 def _cmd_draw(mind: Mind, rest: str) -> str:
-    """Ask Genesis to sit down at her studio.
+    """Ask Genesis to sit down at the easel and paint a full sitting.
 
-    Opens her studio (the internal sheet); even the paper is her
-    call — what she makes and when she finishes are hers, through
-    the studio_* tools, and the piece lands in her drawings
-    directory when she closes the sheet.
+    The painter works the sitting from open rolls — paper, color,
+    brush, path, and the finish. The piece lands in her drawings
+    directory and nothing is posted to Discord. No state gate blocks
+    the sitting.
     """
-    if mind.is_sleeping:
-        return (
-            _compose(
-                mind,
-                "asleep, needs to be woken first",
-                fallback="[asleep]",
-                confidence=0.4,
-            )
-            + "\n  Use /wake to wake it first.\n"
-        )
-    if mind.is_meditating:
-        return (
-            _compose(
-                mind,
-                "meditating, try again after",
-                fallback="[meditating]",
-                confidence=0.4,
-            )
-            + "\n"
-        )
-
     # Drawing can take a few seconds (Cairo render + OpenCV post-processing)
     result_holder: dict[str, str | None] = {}
     t = named_thread(
@@ -2416,7 +2395,7 @@ def _print_help() -> None:
     logger.info("    /man [topic]  — read the manual (/man list for topics)")
     logger.info("    /voice        — speak to Genesis (one utterance)")
     logger.info("    /voice-mode   — continuous voice conversation")
-    logger.info("    /draw         — sit it at the easel; what it makes is its own")
+    logger.info("    /draw         — sit down and paint a full sitting")
     logger.info("    /studio <studio_tool key=value ...> — make one studio call yourself")
     logger.info("    /register-face <name> — teach it your face")
     logger.info("    /faces        — show known faces and who it last saw")
