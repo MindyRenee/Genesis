@@ -314,7 +314,7 @@ here; frontal_lobe consumes it across the boundary.
         parietal-prefrontal networks. Integrates with the concept
         network (amplifies/suppresses concept activation).
 
-    (parietal_lobe/) system_monitor.py
+    (insula/) system_monitor.py
         SystemMonitor — Genesis's awareness of its machine
         environment. CPU, memory, disk, network state. This is
         interoception of the physical environment — the parietal
@@ -434,7 +434,7 @@ import importlib
 from types import ModuleType
 
 
-def __getattr__(name: str) -> ModuleType:
+def __getattr__(name: str) -> ModuleType:  # noqa: V103 — PEP 562 lazy-import hook
     """Resolve ``pkg.module`` on first access.
 
     These packages sit inside import cycles (self -> perception ->
@@ -451,7 +451,6 @@ def __getattr__(name: str) -> ModuleType:
 
 __all__ = [
     "abstract_reasoning",
-    "agency",
     "attention",
     "belief",
     "correspondence",
@@ -459,12 +458,13 @@ __all__ = [
     "grid",
     "grounding",
     "hand",
+    "math",
     "parietal",
     "scene",
     "situation_model",
+    "spatial",
     "spatial_imagery",
     "strips",
     "structure",
-    "system_monitor",
     "transforms",
 ]

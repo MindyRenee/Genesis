@@ -190,6 +190,32 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
         if arithmetic_cue and result.error != "no arithmetic found":
             return ParietalAnswer("arithmetic", result.error, [result.expression], success=False)
 
+    # Explicit magnitude estimation: the approximate number system
+    # reports its mean and scalar spread instead of an exact answer.
+    estimation = re.search(
+        r"\b(?:estimate|approximate)(?:\s+(?:the\s+)?(?:magnitude|size|number|quantity))?"
+        r"(?:\s+of)?\s+(-?\d+(?:\.\d+)?)\b",
+        lower,
+    )
+    if estimation is not None:
+        value = float(estimation.group(1))
+        if value < 0:
+            return ParietalAnswer(
+                "number sense",
+                "magnitude estimation needs a non-negative quantity",
+                success=False,
+            )
+        estimate, spread = faculty.estimate(value)
+        if spread == 0.0:
+            answer = f"{estimate:g} (exact, within the subitizing range)"
+        else:
+            answer = f"about {estimate:g} (±{spread:g})"
+        return ParietalAnswer(
+            "number sense",
+            answer,
+            [f"estimate={estimate:g}", f"spread={spread:g}"],
+        )
+
     # Basic number sense compares magnitudes without pretending its
     # approximate faculty is exact arithmetic outside the subitizing range.
     comparison = re.search(

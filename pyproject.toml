@@ -93,6 +93,21 @@ module = [
 ]
 ignore_missing_imports = true
 
+[tool.vulture]
+# `vulture .` from the repo root: without these excludes, vulture walks
+# .venv (and the cache dirs) and hits a RecursionError in third-party
+# code. Anchored with */ so only those folders are skipped.
+paths = ["."]
+exclude = [
+    "*/.venv/*",
+    "*/.git/*",
+    "*/target/*",
+    "*/.mypy_cache/*",
+    "*/.pytest_cache/*",
+    "*/.ruff_cache/*",
+    "*/.freebuff/*",
+]
+
 [tool.ruff]
 target-version = "py312"
 line-length = 100
@@ -100,6 +115,9 @@ extend-exclude = ["build", "notebooks"]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "UP", "RUF", "B", "BLE", "C4"]
+# Vulture codes used in inline `# noqa` comments for false-positive dead-code
+# reports (e.g. PEP 562 module `__getattr__` hooks).
+external = ["V103"]
 # Project deliberately uses unicode typography (em-dashes, Greek letters) in
 # docstrings and comments for math notation and prose.
 ignore = ["RUF001", "RUF002", "RUF003"]

@@ -349,6 +349,12 @@ class QuestionHandler:
         if result is not None:
             return result
 
+        # Then common structure — "what do X and Y have in common?"
+        # anti-unifies the instances' skeletons into the shared schema.
+        result = self.question_common_structure(perception, emotion)
+        if result is not None:
+            return result
+
         lower = perception.raw_text.lower()
         result = self.question_creator_personal(lower, emotion)
         if result is not None:
@@ -1378,6 +1384,59 @@ class QuestionHandler:
             objects=names,
             confidence=0.6,
             extra={"detail": " and ".join(names)},
+        )
+
+    # "What do fire and friction have in common?" / "What do X and Y share?"
+    _COMMON_STRUCTURE_RE = re.compile(
+        r"\bwhat\s+(?:do|does)\s+(.+?)\s+(?:have\s+)?in\s+common\b"
+        r"|\bwhat\s+(?:do|does)\s+(.+?)\s+share\b",
+        re.I,
+    )
+
+    def question_common_structure(
+        self,
+        perception: Perception,
+        emotion: EmotionalState,
+    ) -> Thought | None:
+        """Answer "what do X and Y have in common?" by schema induction.
+
+        The parietal abstract reasoner anti-unifies the instances'
+        relational skeletons — the relations every instance has in
+        common survive, while the things they connect to generalize
+        to variables. This is the least-general generalization that
+        turns two concrete concepts into the abstract pattern they
+        jointly instantiate.
+        """
+        if self._abstract is None:
+            return None
+        text = perception.raw_text.strip().rstrip("?").strip()
+        m = self._COMMON_STRUCTURE_RE.match(text)
+        if not m:
+            return None
+        raw = next((g for g in m.groups() if g), "").strip()
+        if not raw:
+            return None
+        parts = [p.strip() for p in re.split(r"\s*(?:,|&|\band\b)\s*", raw) if p.strip()]
+        if len(parts) < 2:
+            return None
+        resolved: list[str] = []
+        for part in parts:
+            cid = self._resolve_question_subject(part)
+            if cid is not None and cid not in resolved:
+                resolved.append(cid)
+        if len(resolved) < 2:
+            return None
+        schema = self._abstract.induce(resolved)
+        if schema is None or not schema.atoms:
+            return None
+        names = [self._display_name(cid) for cid in resolved]
+        return self._situation_thought(
+            emotion,
+            kind="common_structure",
+            subject=" and ".join(names),
+            objects=names,
+            confidence=min(0.85, 0.55 + 0.3 * schema.coverage),
+            extra={"detail": schema.describe()},
         )
 
     # ─── Tool lookup ─────────────────────────────────────────────

@@ -2230,17 +2230,32 @@ def _fold(*, position: float, bistable: bool):
 
 
 def test_hypnagogia_enters_on_fold_geometry_before_the_label():
-    """Inside the bistable band the transition is underway even while
-    the phase label still reads wake — the tipping point precedes
-    scored sleep (the 2025 bifurcation-dynamics result)."""
+    """Deep in the band the transition is underway even while the phase
+    label still reads wake — the tipping point precedes scored sleep
+    (the 2025 bifurcation-dynamics result)."""
     il = _thought_gen_life(
         phase_name="awake",
-        fold=_fold(position=0.45, bistable=True),
+        fold=_fold(position=0.7, bistable=True),
     )
     il._run_thought_generation(now=1000.0)
     assert il._hypnagogic is not None
-    assert il._hypnagogic.progress == 0.45
+    assert il._hypnagogic.progress == 0.7
     assert il._hypnagogic_count == 1
+
+
+def test_hypnagogia_not_claimed_on_shallow_bistable_band():
+    """Bistable alone is not drowsy: near the wake-up edge the sleep
+    branch exists but the barrier is still too high for noise-driven
+    flicker, so a merely-bistable awake read stays awake."""
+    from Self_World.Python.thalamus.events import HypnagogicState
+
+    il = _thought_gen_life(
+        phase_name="awake",
+        fold=_fold(position=0.037, bistable=True),
+    )
+    il._hypnagogic = HypnagogicState(progress=0.4, started_at=900.0)
+    il._run_thought_generation(now=1000.0)
+    assert il._hypnagogic is None
 
 
 def test_hypnagogic_progress_tracks_the_band_coordinate():

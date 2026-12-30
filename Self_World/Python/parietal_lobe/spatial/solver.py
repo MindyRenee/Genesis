@@ -46,6 +46,7 @@ from Self_World.Python.frontal_lobe.reasoning.competence import (
     TaskContext,
 )
 from Self_World.Python.frontal_lobe.reasoning.induction import ExampleInductor
+from Self_World.Python.parietal_lobe.delta import perceive_changes
 from Self_World.Python.parietal_lobe.grid import Grid
 from Self_World.Python.parietal_lobe.scene import Scene, perceive
 from Self_World.Python.parietal_lobe.transforms import Transform, Transition, propose
@@ -244,16 +245,24 @@ class SpatialReasoner:
         return str(value)
 
     @staticmethod
-    def _task_state_features(transitions: list[Transition], queries: list[Grid]) -> dict[str, Any]:
+    def _task_state_features(
+        transitions: list[Transition],
+        queries: list[Grid],
+        structure_forms: Iterable[str] | None = None,
+    ) -> dict[str, Any]:
         """Describe the task's structure without binding its answer."""
         features: dict[str, Any] = {
             "grid.task": True,
             "transitions.multi": len(transitions) > 1,
             "queries.present": bool(queries),
         }
+        for form in structure_forms or ():
+            if form:
+                features[f"structure.{form}"] = True
         if not transitions:
             return features
 
+        change = perceive_changes(transitions)
         same_shape = all(inp.shape == out.shape for inp, out in transitions)
         shrinks = all(
             out.width <= inp.width and out.height <= inp.height and out.shape != inp.shape
@@ -303,6 +312,8 @@ class SpatialReasoner:
         features["color.map.consistent"] = map_consistent and bool(color_map)
         features["color.added"] = added
         features["color.removed"] = removed
+        features["change.pure_removal"] = change.pure_removal
+        features["change.pure_recolor"] = change.pure_recolor
         features["objects.present"] = input_objects > 0
         features["objects.count.same"] = input_objects == output_objects
         features["objects.count.delta"] = (
@@ -328,8 +339,10 @@ class SpatialReasoner:
             affordances.add("recolor")
         if state.get("color.added"):
             affordances.add("fill")
-        if state.get("color.removed"):
+        if state.get("color.removed") or state.get("change.pure_removal"):
             affordances.add("erase")
+        if state.get("change.pure_recolor"):
+            affordances.add("recolor")
         if state.get("objects.present"):
             affordances.add("object_manipulation")
         if transitions and all(
@@ -342,9 +355,14 @@ class SpatialReasoner:
             affordances.add("translate")
         return affordances
 
-    def _recognize_task(self, transitions: list[Transition], queries: list[Grid]) -> TaskContext:
+    def _recognize_task(
+        self,
+        transitions: list[Transition],
+        queries: list[Grid],
+        structure_forms: Iterable[str] | None = None,
+    ) -> TaskContext:
         """Bind this grid task to a domain-general task schema."""
-        state = self._task_state_features(transitions, queries)
+        state = self._task_state_features(transitions, queries, structure_forms)
         goal = GoalCondition("train.exact_match", "eq", 1.0)
         context = self.task_competence.recognize(
             domain="spatial.transform",
@@ -731,6 +749,7 @@ class SpatialReasoner:
         num_guesses: int = 2,
         exclude_rules: set[str] | None = None,
         exclude_predictions: set[str] | None = None,
+        structure_forms: Iterable[str] | None = None,
     ) -> SpatialSolution:
         """Induce the shortest program explaining the transitions.
 
@@ -753,13 +772,16 @@ class SpatialReasoner:
                 already disproven on this task. This is behavioral pruning:
                 semantically equivalent hypotheses making the same wrong
                 prediction are excluded without banning an entire family.
+            structure_forms: dominant structural forms the demonstration
+                inputs were read as — a one-shot structural perception of
+                the posed problem, used as task-state features.
         """
         excluded = exclude_rules or set()
         excluded_predictions = exclude_predictions or set()
         scenes = [perceive(inp) for inp, _ in transitions]
         if not transitions:
             return SpatialSolution(solved=False, hypothesis=None, scenes=scenes)
-        task_context = self._recognize_task(transitions, queries)
+        task_context = self._recognize_task(transitions, queries, structure_forms)
         retrieved_skills = [match.skill.skill_id for match in self._active_skills]
 
         def evaluate(transforms: list[Transform]) -> tuple[float, int]:

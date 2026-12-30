@@ -71,29 +71,30 @@ def ground_scene(
         )
         created.append(name)
 
-    for rel in scene.relations:
-        subject = _object_concept_name(ns, rel.subject)
-        # Target concept encodes both relation kind and object index so
-        # the edge remains a directed triple: obj:0 → "above(obj:1)".
-        target = f"{ns}:rel:{rel.kind.value}:{rel.object}"
-        network.add_concept(
-            target,
-            origin="perception",
-            properties={
-                "kind": "spatial_relation",
-                "relation": rel.kind.value,
-                "object": _object_concept_name(ns, rel.object),
-                "scene": ns,
-            },
-        )
-        network.add_edge(
-            subject,
-            target,
-            RelationType.SPATIAL_RELATION,
-            weight=0.8,
-            origin="perceived",
-        )
-        created.append(target)
+    for obj in scene.objects:
+        subject = _object_concept_name(ns, obj.index)
+        for rel in scene_relations_for(scene, obj.index):
+            # Target concept encodes both relation kind and object index so
+            # the edge remains a directed triple: obj:0 → "above(obj:1)".
+            target = f"{ns}:rel:{rel.kind.value}:{rel.object}"
+            network.add_concept(
+                target,
+                origin="perception",
+                properties={
+                    "kind": "spatial_relation",
+                    "relation": rel.kind.value,
+                    "object": _object_concept_name(ns, rel.object),
+                    "scene": ns,
+                },
+            )
+            network.add_edge(
+                subject,
+                target,
+                RelationType.SPATIAL_RELATION,
+                weight=0.8,
+                origin="perceived",
+            )
+            created.append(target)
 
     return created
 

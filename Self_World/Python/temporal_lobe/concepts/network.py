@@ -1795,6 +1795,11 @@ class ConceptNetwork(
             "{subject} plays a similar role to {detail}",
             "{subject} shares a hidden structure with {detail}",
         ],
+        # Induced common structure — {detail} is the shared schema.
+        "common_structure": [
+            "{subject} share {detail}",
+            "{subject} have a common structure: {detail}",
+        ],
         # Yes/no questions — the stance a judgment took on the claim.
         # {claim} is the checked content's surface form, so restating
         # it under a stance lets her say what she judged, not just how.

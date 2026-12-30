@@ -118,6 +118,16 @@ CHAIN_THOUGHT_DELAY = 8.0
 # emotional state and whether the thought produced an insight
 CHAIN_CONTINUE_BASE = 0.6
 
+# Depth into the LC–VLPO hysteresis band at which the awake-side
+# transition counts as hypnagogic. The band coordinate runs 0 at the
+# wake-up edge to 1 at the fall-asleep edge; near the lower edge both
+# branches exist but the saddle-node barrier is still too high for
+# noise to hop on behavioral timescales, so she is bistable-capable,
+# not drowsy. 0.6 is where the hop rate becomes seconds-to-tens-of-
+# seconds — and, under the body's current folds, lines up with the
+# ~0.45 adenosine sleep-urge floor.
+FOLD_HYPNAGOGIC_POSITION = 0.6
+
 # Focus (absorbed-in-a-world) parameters
 # Engagement at/above this level engages the candidate filter — the
 # engaged world supplies the topics the stream dwells on.
@@ -1219,15 +1229,21 @@ class InnerLife:
         phase = getattr(summary, "phase_name", "") if summary else ""
         is_sleeping = self._is_currently_sleeping(summary)
         # The switch's fold geometry marks the transition before the
-        # phase label does: inside the bistable band the wake and
-        # sleep branches coexist and noise flickers between them, and
-        # past the wake fold the wake attractor is already gone while
-        # the label may still read wake. Either is the hypnagogic
-        # regime; the label-only path remains the fallback when the
-        # daemon reports no margins.
+        # phase label does, but only deep in the band: merely being
+        # bistable means the sleep branch exists somewhere, not that
+        # noise can reach it. Past the wake fold the wake attractor is
+        # already gone even if the label still reads wake; inside the
+        # band, hypnagogia begins once the barrier is low enough for
+        # behavioral flicker. The label-only path remains the fallback
+        # when the daemon reports no margins.
         fold = self._fold_margins()
+        fold_position = fold.position if fold is not None else math.nan
         fold_in_transition = fold is not None and (
-            fold.bistable or (math.isfinite(fold.position) and fold.position >= 1.0)
+            (math.isfinite(fold_position) and fold_position >= 1.0)
+            or (
+                fold.bistable
+                and (not math.isfinite(fold_position) or fold_position >= FOLD_HYPNAGOGIC_POSITION)
+            )
         )
         is_drowsy = (phase == "drowsy" or fold_in_transition) and not is_sleeping
 

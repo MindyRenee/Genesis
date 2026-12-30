@@ -2911,6 +2911,10 @@ class StatusMixin:
             inductor = getattr(reasoner, "_inductor", None)
             if inductor is not None:
                 out["inductor"] = inductor.describe()
+            parietal = getattr(self.brain, "parietal", None)
+            imagery = getattr(parietal, "imagery", None)
+            if imagery is not None:
+                out["imagery"] = imagery.summary()
             cmap = getattr(getattr(self.brain, "temporal", None), "cognitive_map", None)
             if cmap is not None:
                 out["cognitive_map"] = self._cognitive_map_status(cmap)

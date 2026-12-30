@@ -305,14 +305,20 @@ def standard_error(xs: Iterable[float]) -> float:
 class _Choices(Protocol):
     """Anything with ``random.Random.choices``-shaped sampling.
 
-    ``population`` is ``Any`` and the return ``list[Any]`` rather
-    than the float-flavored signature above: the canonical
+    The element type is ``Any`` and the return is ``list[Any]``
+    rather than the float-flavored signature above: the canonical
     implementation, ``random.Random.choices``, is generic over the
     element type, and mypy cannot match a generic method against a
     concrete protocol signature.
+
+    The population parameter is positional-only and named
+    ``_population``: callers pass it positionally (the name is not
+    part of the protocol's API), and the leading underscore keeps
+    static dead-code scans from reading a signature-only stub as an
+    unused argument.
     """
 
-    def choices(self, population: Any, k: int = ...) -> list[Any]: ...
+    def choices(self, _population: Any, /, k: int = ...) -> list[Any]: ...
 
 
 def sampling_means(

@@ -370,6 +370,10 @@ class ParietalMath:
         """Approximate magnitude comparison (the ANS, not exact math)."""
         return self.sense.compare(a, b)
 
+    def estimate(self, n: float) -> tuple[float, float]:
+        """Approximate magnitude and its scalar noise (mean, spread)."""
+        return self.sense.estimate(n)
+
     def subitizes(self, n: float) -> bool:
         """Whether *n* is small enough to be perceived instantly."""
         return self.sense.subitizes(n)

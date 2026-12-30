@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import math
 import os
 import threading
 import time
@@ -16,8 +17,9 @@ from Self_World.Python.genesis_client.protocol import (
     MODULE_SENSORY,
 )
 from Self_World.Python.genesis_client.threads import named_thread
+from Self_World.Python.parietal_lobe.delta import perceive_change
 from Self_World.Python.parietal_lobe.grid import Grid
-from Self_World.Python.parietal_lobe.grounding import ground_scene
+from Self_World.Python.parietal_lobe.grounding import ground_scene, scene_facts
 from Self_World.Python.parietal_lobe.scene import Scene
 from Self_World.Python.parietal_lobe.scene import perceive as _scene_perceive
 from Self_World.Python.temporal_lobe.base import Thought
@@ -112,6 +114,33 @@ def _spatial_task(percept: Any) -> tuple[list, list[Grid]] | None:
     except (TypeError, ValueError, KeyError, IndexError):
         return None
     return transitions, queries
+
+
+def _spatial_outcome(percept: Any) -> tuple[bool, float] | None:
+    """Coerce a percept payload into an externally verified task outcome.
+
+    The world reports its verdict on an answered task as
+    ``{"task_outcome": {"success": bool, "score": float}}`` — the
+    counterpart of the task payload that posed it. ``score`` is
+    optional and defaults to 1.0 on success and 0.0 on failure.
+    Anything malformed returns None: a bad payload never breaks
+    perception.
+    """
+    if not isinstance(percept, dict):
+        return None
+    raw = percept.get("task_outcome")
+    if not isinstance(raw, dict):
+        return None
+    success = raw.get("success")
+    if not isinstance(success, bool):
+        return None
+    score = raw.get("score", 1.0 if success else 0.0)
+    if isinstance(score, bool) or not isinstance(score, (int, float)):
+        return None
+    score = float(score)
+    if not math.isfinite(score):
+        return None
+    return success, max(0.0, min(1.0, score))
 
 
 def _render_grid(grid: Grid) -> str:
@@ -519,6 +548,9 @@ class ConversationMixin:
         # A task payload is a problem, not a scene: the spatial
         # reasoner induces the rule the demonstrations share and
         # predicts each query, answering back through the world.
+        # A later verdict from the same source is the external
+        # verification that teaches the parietal competence.
+        self._record_world_spatial_outcome(event)
         self._solve_world_spatial_task(event)
 
         # Feed the grounded experience into the shared light-cone
@@ -593,6 +625,8 @@ class ConversationMixin:
             network = getattr(self.brain.frontal, "network", None)
             if network is None:
                 return
+            if prev is not None:
+                self._ground_world_change(network, event.source, prev, grid)
             scene = _scene_perceive(grid)
             if len(scene.objects) > _PERCEPT_RELATION_LIMIT:
                 scene = Scene(
@@ -601,7 +635,19 @@ class ConversationMixin:
                     objects=scene.objects,
                     relations=[],
                 )
-            ground_scene(network, scene, ns=f"world:{event.source}")
+            scene_ns = f"world:{event.source}"
+            ground_scene(network, scene, ns=scene_ns)
+            facts = scene_facts(scene, ns=scene_ns)
+            if facts:
+                network.add_concept(
+                    f"{scene_ns}:facts",
+                    origin="perception",
+                    properties={
+                        "kind": "spatial_facts",
+                        "facts": [f"{s} {r} {o}" for s, r, o in facts],
+                        "scene": scene_ns,
+                    },
+                )
             # The imagery faculty reads the grid's affordances — which
             # known transforms could apply here — grounded as a scene
             # concept so reasoning can ask "what could I do to this".
@@ -623,43 +669,44 @@ class ConversationMixin:
                                 "scene": f"world:{event.source}",
                             },
                         )
-            # The structure perceiver settles the same scene into its
-            # session-memory interpretation — form posteriors and
-            # constraint violations that persist across percepts.
+            # Structural perception settles the lived scene with
+            # session memory: form posteriors and constraint evidence
+            # accumulate across percepts, so a violation is surprise
+            # against what this scene's arrangement has taught.
             if parietal is not None:
+                structure = None
                 try:
                     structure = parietal.observe_structure(scene)
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"mind.conversation.observe_structure: {e!r}")
-                else:
-                    if structure.violations:
-                        # Elements whose state contradicts the learned
-                        # constraint — structural surprise, grounded as
-                        # its own concept so reasoning can find it.
-                        worst = max(structure.violations, key=lambda v: v.surprise)
-                        dominant_form = ""
-                        form_post = 0.0
-                        lattice_rms = None
-                        if structure.groups:
-                            biggest = max(structure.groups, key=lambda g: len(g.members))
-                            dominant_form = biggest.form.value
-                            form_post = biggest.form_posterior.get(biggest.form, 0.0)
-                            if biggest.lattice is not None:
-                                lattice_rms = round(biggest.lattice.rms_snap, 4)
-                        network.add_concept(
-                            "structural_anomaly",
-                            origin="perception",
-                            properties={
-                                "kind": "structural_violation",
-                                "surprise": round(worst.surprise, 3),
-                                "element": worst.element,
-                                "n_violations": len(structure.violations),
-                                "n_groups": len(structure.groups),
-                                "dominant_form": dominant_form,
-                                "form_confidence": round(form_post, 3),
-                                "lattice_rms": lattice_rms,
-                            },
-                        )
+                if structure is not None and structure.violations:
+                    # Elements whose state contradicts the learned
+                    # constraint — structural surprise, grounded as
+                    # its own concept so reasoning can find it.
+                    worst = max(structure.violations, key=lambda v: v.surprise)
+                    dominant_form = ""
+                    form_post = 0.0
+                    lattice_rms = None
+                    if structure.groups:
+                        biggest = max(structure.groups, key=lambda g: len(g.members))
+                        dominant_form = biggest.form.value
+                        form_post = biggest.form_posterior.get(biggest.form, 0.0)
+                        if biggest.lattice is not None:
+                            lattice_rms = round(biggest.lattice.rms_snap, 4)
+                    network.add_concept(
+                        "structural_anomaly",
+                        origin="perception",
+                        properties={
+                            "kind": "structural_violation",
+                            "surprise": round(worst.surprise, 3),
+                            "element": worst.element,
+                            "n_violations": len(structure.violations),
+                            "n_groups": len(structure.groups),
+                            "dominant_form": dominant_form,
+                            "form_confidence": round(form_post, 3),
+                            "lattice_rms": lattice_rms,
+                        },
+                    )
             seen[event.source] = grid
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.conversation._ground_world_percept: {e!r}")
@@ -674,7 +721,9 @@ class ConversationMixin:
         predicted grids as its percept, the induced rule as detail —
         and ``solve()``'s own ``learn()`` call folds a verified rule
         into the repertoire. A miss is reported honestly: the failure
-        analysis names the near-miss rule and where it broke.
+        analysis names the near-miss rule and where it broke. The
+        answer is remembered per source so the world's later verdict
+        can reach ``_record_world_spatial_outcome``.
         """
         task = _spatial_task(event.percept)
         if task is None:
@@ -688,6 +737,7 @@ class ConversationMixin:
                 transitions,
                 queries,
                 time_budget=_SPATIAL_TASK_BUDGET_S,
+                structure_forms=self._task_structure_forms(transitions),
             )
         except Exception as e:  # noqa: BLE001 — a task must never break perception
             logger.debug(f"mind.conversation.spatial_task: {e!r}")
@@ -709,6 +759,14 @@ class ConversationMixin:
                         "rule": rule,
                     },
                 )
+                # Hold the answer open for the world's verdict — external
+                # verification is what turns a prediction into a learned
+                # skill in the competence substrate.
+                pending = getattr(self, "_pending_spatial_solves", None)
+                if pending is None:
+                    pending = {}
+                    self._pending_spatial_solves = pending
+                pending[event.source] = (solution, transitions)
             else:
                 failure = (
                     solution.failure.describe()
@@ -721,6 +779,65 @@ class ConversationMixin:
                 )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.conversation.spatial_task_answer: {e!r}")
+
+    def _task_structure_forms(self, transitions: list) -> list[str]:
+        """Dominant structural forms of a posed task's demonstration grids.
+
+        Task boards are problems, not lived scenes. Their structure is
+        read one-shot — a fresh settle with no session memory — so the
+        arrangement of a problem never writes into the parietal
+        perceiver's constraint memory for experienced scenes.
+        """
+        parietal = getattr(self.brain, "parietal", None)
+        if parietal is None:
+            return []
+        forms: list[str] = []
+        try:
+            for inp, _out in transitions:
+                structure = parietal.discover_structure(_scene_perceive(inp))
+                if not structure.groups:
+                    continue
+                dominant = max(structure.groups, key=lambda g: len(g.members))
+                forms.append(dominant.form.value)
+        except Exception as e:  # noqa: BLE001 — a task must never break perception
+            logger.debug(f"mind.conversation.task_structure_forms: {e!r}")
+            return []
+        return list(dict.fromkeys(forms))
+
+    def _record_world_spatial_outcome(self, event: ExternalEvent) -> None:
+        """Feed the world's verdict on a spatial answer into competence.
+
+        A task answered by ``_solve_world_spatial_task`` stays pending
+        under its source. When that source later sends an outcome
+        payload, the parietal reasoner records the externally verified
+        episode — searched-family priors strengthen, transitions replay
+        against the verdict, and the competence substrate consolidates
+        or learns from the failure. Both solved answers and near-miss
+        guesses can be judged; no pending answer means nothing to do.
+        """
+        outcome = _spatial_outcome(event.percept)
+        if outcome is None:
+            return
+        pending = getattr(self, "_pending_spatial_solves", None)
+        if not pending:
+            return
+        record = pending.pop(event.source, None)
+        if record is None:
+            return
+        solution, transitions = record
+        reasoner = getattr(getattr(self.brain, "frontal", None), "spatial_reasoner", None)
+        if reasoner is None:
+            return
+        success, score = outcome
+        try:
+            reasoner.record_task_outcome(
+                solution,
+                success=success,
+                score=score,
+                transitions=transitions,
+            )
+        except Exception as e:  # noqa: BLE001 — feedback must never break perception
+            logger.debug(f"mind.conversation.spatial_outcome: {e!r}")
 
     def _recognize_world_transform(self, source: str, before: Grid, after: Grid) -> None:
         """Name the transform that carried one percept to the next.
@@ -748,6 +865,44 @@ class ConversationMixin:
                     spreading.activate(f"spatial_skill:{skill}", amount=0.4)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.conversation._recognize_world_transform: {e!r}")
+
+    def _ground_world_change(
+        self,
+        network: Any,
+        source: str,
+        before: Grid,
+        after: Grid,
+    ) -> None:
+        """Ground the dorsal surprise channel for one world percept change.
+
+        Delta perception compares the previous grid with the new one:
+        added, removed, and recolored cells, plus the Shannon surprise
+        of the change under a uniform cell prior. Writing that profile
+        into the concept network lets the semantic machinery refer to
+        the change itself, not only the scene it produced.
+        """
+        try:
+            change = perceive_change(before, after)
+            cells = after.width * after.height
+            network.add_concept(
+                f"world:{source}:change",
+                origin="perception",
+                properties={
+                    "kind": "spatial_change",
+                    "same_shape": change.same_shape,
+                    "added": len(change.added),
+                    "removed": len(change.removed),
+                    "recolored": len(change.recolored),
+                    "pure_addition": change.pure_addition,
+                    "pure_removal": change.pure_removal,
+                    "pure_recolor": change.pure_recolor,
+                    "unchanged": change.unchanged,
+                    "surprise_bits": round(change.surprise(cells), 4),
+                    "scene": f"world:{source}",
+                },
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.conversation._ground_world_change: {e!r}")
 
     def _learner_neuro_impulse(self, chem: int, amount: float) -> None:
         """Callback for the learner to trigger neurochemistry."""

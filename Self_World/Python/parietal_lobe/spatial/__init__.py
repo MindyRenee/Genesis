@@ -29,6 +29,11 @@ Consumers:
       is solved by ``mind._solve_world_spatial_task`` and answered
       back as an action carrying the predicted grids — see
       ``frontal_lobe/conversation.py``.
+    - The same source verifies the answer with a
+      ``{"task_outcome": {"success": bool, "score": float}}``
+      payload; ``_record_world_spatial_outcome`` hands it to
+      ``SpatialReasoner.record_task_outcome`` so the parietal
+      competence learns from externally verified outcomes.
 """
 
 from __future__ import annotations
