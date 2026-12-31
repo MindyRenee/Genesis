@@ -4469,9 +4469,7 @@ def main() -> int:
                 rebirth.set_retina(retina_proc, lambda: _start_retina(data_dir))
                 rebirth.set_mind(mind)
                 rebirth.start()
-                (voice, auditory_cortex) = _run_after_mind_start(
-                    mind, args, shutting_down
-                )
+                (voice, auditory_cortex) = _run_after_mind_start(mind, args, shutting_down)
     finally:
         exit_code = _teardown_session(
             shutting_down,

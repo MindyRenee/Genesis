@@ -322,5 +322,3 @@ class TestAuditoryCortex:
         finally:
             hold.set()
             zombie.join(timeout=5)
-
-
