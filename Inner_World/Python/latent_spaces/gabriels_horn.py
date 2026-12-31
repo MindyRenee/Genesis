@@ -23,17 +23,24 @@ along the horn axis:
   buckets, full payloads). ``consolidate`` drifts them toward the
   origin at a steady rate — momentum: once consolidating, an episode
   keeps traveling; salience only resists, it never stalls the drift.
-- **The throat** (``x = 0``): the crossing. The payload truncates
-  *once*, to the throat bandwidth ``r_j`` — the coarsest lattice the
-  geometry admits, ``min_buckets`` — and the episode's ``k ⊛ v``
-  superposes into the shared throat buckets: one lattice, no shells,
-  because the junction is a point every memory must pass through.
-  This is where superposition and compression are the same event.
-- **Mirror horn** (``horn=1``): the compressed trace comes to rest.
-  ``x`` freezes at the crossing overshoot — ``x < 0``, just past the
-  meeting point — payload and bucket weight stay at throat fidelity.
-  Remote memory does not geometrically fade; forgetting is a
-  separate mechanism, not depth.
+- **The throat** (``x = 0``): the crossing — and the *only*
+  compression event. The payload truncates *once*, to the throat
+  bandwidth ``r_j`` — the coarsest lattice the geometry admits,
+  ``min_buckets`` — and the episode's propagated field superposes
+  into the shared throat buckets: one lattice, no shells, because
+  the junction is a point every memory must pass through.
+  Superposition and compression are the same event, and it happens
+  exactly once.
+- **Mirror horn** (``horn=1``): decompression. The throat trace does
+  not come to rest — it keeps traveling outward along the same axis
+  at a rate proportional to the horn length remaining (a positive
+  curve: fastest just past the junction where crosstalk is worst,
+  asymptotic at the mirror bell), drifting into finer angular
+  buckets while its field **back-propagates** — phase-conjugate
+  inverse propagation that re-collimates the surviving band toward
+  its mouth-plane state. Evanescent components pass with gain
+  exactly 1: what diffracted away at the throat stays away.
+  Nothing is deleted; fidelity is recovered, not restored.
 
 Radius is ``r = |x| / mouth_x`` floored at the throat bandwidth —
 ``r → 0`` at the origin, so every fidelity budget (bucket count,
@@ -315,11 +322,7 @@ class GabrielHornMemory:
                 # surviving band has re-collimated toward its
                 # mouth-plane state.
                 d = abs(float(x) - self.junction_x)
-                field = (
-                    self._backpropagate_field(v_override, d)
-                    if d > _Z_EPS
-                    else v_override
-                )
+                field = self._backpropagate_field(v_override, d) if d > _Z_EPS else v_override
                 contrib = k * field
             else:
                 contrib = k * v_override
@@ -336,9 +339,7 @@ class GabrielHornMemory:
             # Fallback (non-factorable dim, or mirror side without a
             # throat trace): direct unitary binding, no propagation.
             contrib = k * self._content_vector_for(episode_id)
-        return self._place_contrib(
-            episode_id, x, theta, horn=horn, contrib=contrib
-        )
+        return self._place_contrib(episode_id, x, theta, horn=horn, contrib=contrib)
 
     def _place_contrib(
         self,
@@ -402,40 +403,20 @@ class GabrielHornMemory:
             # Mouth fields for the whole chunk at once: content vectors
             # stacked, tilt factorized into per-episode row/column
             # phasors — identical to _mouth_field per episode.
-            vs = np.stack(
-                [self._content_vector_for(ep_id) for ep_id, _, _ in part]
-            )
-            thetas = np.fromiter(
-                (th for _, _, th in part), dtype=np.float64, count=len(part)
-            )
+            vs = np.stack([self._content_vector_for(ep_id) for ep_id, _, _ in part])
+            thetas = np.fromiter((th for _, _, th in part), dtype=np.float64, count=len(part))
             ftx = _TILT_FREQ * np.cos(thetas)
             fty = _TILT_FREQ * np.sin(thetas)
-            row_ph = np.exp(
-                2j * np.pi * fty[:, None] * self._rows.ravel()[None, :]
-            )
-            col_ph = np.exp(
-                2j * np.pi * ftx[:, None] * self._cols.ravel()[None, :]
-            )
+            row_ph = np.exp(2j * np.pi * fty[:, None] * self._rows.ravel()[None, :])
+            col_ph = np.exp(2j * np.pi * ftx[:, None] * self._cols.ravel()[None, :])
             ny, nx = self._field_shape
-            u0 = (
-                vs.reshape(len(part), ny, nx)
-                * (row_ph[:, :, None] * col_ph[:, None, :])
-            ).astype(np.complex128)
+            u0 = (vs.reshape(len(part), ny, nx) * (row_ph[:, :, None] * col_ph[:, None, :])).astype(
+                np.complex128
+            )
             specs = np.fft.fft2(u0)
-            zs = np.array(
-                [
-                    self._propagation_depth(x)
-                    for _, x, _ in part
-                ]
-            )
-            hz = np.exp(
-                1j * _PROPAGATION_K * zs[:, None, None] * self._gamma[None, :, :]
-            )
-            props = (
-                np.fft.ifft2(specs * hz)
-                .astype(np.complex64)
-                .reshape(len(part), -1)
-            )
+            zs = np.array([self._propagation_depth(x) for _, x, _ in part])
+            hz = np.exp(1j * _PROPAGATION_K * zs[:, None, None] * self._gamma[None, :, :])
+            props = np.fft.ifft2(specs * hz).astype(np.complex64).reshape(len(part), -1)
             for j, (ep_id, x, theta) in enumerate(part):
                 contrib = self._key_vector_for(ep_id) * props[j]
                 self._place_contrib(ep_id, x, theta, horn=0, contrib=contrib)
@@ -451,29 +432,15 @@ class GabrielHornMemory:
         step — then phase-code and register. ``jobs`` are
         ``(episode_id, x, theta, trace)``; identical math to the
         per-episode ``_place`` mirror path."""
-        assert (
-            self._field_shape is not None
-            and self._gamma is not None
-        )
+        assert self._field_shape is not None and self._gamma is not None
         ny, nx = self._field_shape
         for i in range(0, len(jobs), chunk):
             part = jobs[i : i + chunk]
             traces = np.stack([t for *_, t in part]).astype(np.complex128)
             specs = np.fft.fft2(traces.reshape(len(part), ny, nx))
-            ds = np.array(
-                [abs(x - self.junction_x) for _, x, _, _ in part]
-            )
-            hz = np.exp(
-                -1j
-                * _PROPAGATION_K
-                * ds[:, None, None]
-                * self._gamma.real[None, :, :]
-            )
-            props = (
-                np.fft.ifft2(specs * hz)
-                .astype(np.complex64)
-                .reshape(len(part), -1)
-            )
+            ds = np.array([abs(x - self.junction_x) for _, x, _, _ in part])
+            hz = np.exp(-1j * _PROPAGATION_K * ds[:, None, None] * self._gamma.real[None, :, :])
+            props = np.fft.ifft2(specs * hz).astype(np.complex64).reshape(len(part), -1)
             for j, (ep_id, x, theta, _trace) in enumerate(part):
                 contrib = self._key_vector_for(ep_id) * props[j]
                 self._place_contrib(ep_id, x, theta, horn=1, contrib=contrib)
@@ -685,9 +652,7 @@ class GabrielHornMemory:
             self.mouth_x - abs(self._dir * (float(x) - self.junction_x)),
         )
 
-    def _optical_bound(
-        self, episode_id: int, theta: float, z: float
-    ) -> np.ndarray:
+    def _optical_bound(self, episode_id: int, theta: float, z: float) -> np.ndarray:
         """The episode's field as recorded at propagation distance
         ``z``: content × reference tilt propagated through free space,
         then phase-coded by the binding key *in the recording plane*.
@@ -715,9 +680,7 @@ class GabrielHornMemory:
         tilt = self._tilt_field(theta).reshape(-1)
         return (v * tilt).reshape(self._field_shape)
 
-    def _backpropagate_field(
-        self, trace: np.ndarray, d: float
-    ) -> np.ndarray:
+    def _backpropagate_field(self, trace: np.ndarray, d: float) -> np.ndarray:
         """Back-propagate a flat throat-trace vector by mirror-horn
         distance ``d`` and return the decompressed field in bucket
         layout. See ``_backpropagate`` for the physics."""
@@ -726,9 +689,7 @@ class GabrielHornMemory:
         u = self._backpropagate(u0.astype(np.complex128), d)
         return np.asarray(u, dtype=np.complex64).reshape(-1)
 
-    def _optical_reference(
-        self, episode_id: int, theta: float, z: float
-    ) -> np.ndarray:
+    def _optical_reference(self, episode_id: int, theta: float, z: float) -> np.ndarray:
         """The unbound reference field — content × tilt propagated to
         ``z`` — used as the measurement basis in decode/junction
         similarity so the Born score compares like with like."""
@@ -764,11 +725,7 @@ class GabrielHornMemory:
         # Salience pulls the entry slightly off the mouth — highly
         # salient episodes start deeper-resistant (x shrinks slower).
         eff_sal = max(0.0, min(1.0, float(salience)))
-        x0 = (
-            self._dir
-            * self.mouth_x
-            * (1.0 - 0.02 * (1.0 - self.salience_pull * eff_sal))
-        )
+        x0 = self._dir * self.mouth_x * (1.0 - 0.02 * (1.0 - self.salience_pull * eff_sal))
         self._records[ep_id] = HornRecord(
             episode_id=ep_id,
             timestamp=int(timestamp),
@@ -968,9 +925,7 @@ class GabrielHornMemory:
         # PCG64 seeded directly — the identical stream default_rng
         # produces for an int seed, minus the SeedSequence wrapper.
         # exp(iθ) is the unit phasor itself: same key, one ufunc.
-        phases = np.random.Generator(np.random.PCG64(ep_id)).uniform(
-            0.0, _TWO_PI, size=self.dim
-        )
+        phases = np.random.Generator(np.random.PCG64(ep_id)).uniform(0.0, _TWO_PI, size=self.dim)
         k = np.exp(1j * phases).astype(np.complex64)
         if len(self._key_cache) >= _KEY_CACHE_MAX:
             self._key_cache.pop(next(iter(self._key_cache)), None)
@@ -1013,9 +968,7 @@ class GabrielHornMemory:
             z = self._propagation_depth(self.junction_x)
             contrib = self._optical_bound(episode_id, theta, z)
         else:
-            contrib = self._key_vector_for(episode_id) * self._content_vector_for(
-                episode_id
-            )
+            contrib = self._key_vector_for(episode_id) * self._content_vector_for(episode_id)
         vec += np.complex64(self._radius(self.junction_x)) * contrib
         self._junction_counts[bucket] += 1
 
@@ -1087,10 +1040,14 @@ class GabrielHornMemory:
         ``x <= junction_x`` (the origin, where the horns meet) passes
         through the throat — its text truncates once to the throat
         bandwidth ``r_j`` and its trace binds into the shared junction
-        lattice — then comes to rest on the mirror horn: ``x`` freezes
-        at the crossing overshoot, payload and bucket weight stay at
-        throat fidelity. Every fidelity loss is a function of
-        ``(|x|, r, mouth_x)`` and happens at the center.
+        lattice — then keeps traveling outward on the mirror horn:
+        decompression, not rest. Mirror drift runs at a rate
+        proportional to the horn length remaining — a positive curve,
+        fastest just past the junction where crosstalk is worst —
+        while each placement back-propagates the trace toward its
+        mouth-plane state and the growing radius refines the angular
+        buckets. Every fidelity loss happens once, at the center;
+        everything past it is recovery.
 
         ``should_stop`` is polled every few hundred episodes; when it
         reports True the pass abandons the remainder *safely* — each
@@ -1140,12 +1097,8 @@ class GabrielHornMemory:
                 # asymptotic at the mirror bell. Salience resists the
                 # drift exactly as on the encode side.
                 sal = rec.salience if rec is not None else 0.5
-                remaining = max(
-                    0.0, self.mouth_x - abs(c.x - self.junction_x)
-                )
-                rate = (1.0 - self.salience_pull * sal) * (
-                    remaining / self.mouth_x
-                )
+                remaining = max(0.0, self.mouth_x - abs(c.x - self.junction_x))
+                rate = (1.0 - self.salience_pull * sal) * (remaining / self.mouth_x)
                 new_x = c.x - self._dir * step * rate
                 horn = 1
                 crossing = False
@@ -1177,9 +1130,7 @@ class GabrielHornMemory:
             elif horn == 1 and optics and v_override is not None:
                 mirror_jobs.append((c.episode_id, new_x, c.theta, v_override))
             else:
-                self._place(
-                    c.episode_id, new_x, c.theta, horn=horn, v_override=v_override
-                )
+                self._place(c.episode_id, new_x, c.theta, horn=horn, v_override=v_override)
             if should_stop is not None and (i & 0xFF) == 0xFF and should_stop():
                 # Abandon the remainder — but never lose it: every
                 # unprocessed episode goes back at its original
@@ -1187,17 +1138,11 @@ class GabrielHornMemory:
                 # read. Consolidation is opportunistic; the next
                 # transition finishes what this one started.
                 for rest in old[i + 1 :]:
-                    rv = (
-                        self._throat_trace.get(rest.episode_id)
-                        if rest.horn == 1
-                        else None
-                    )
+                    rv = self._throat_trace.get(rest.episode_id) if rest.horn == 1 else None
                     if rest.horn == 0 and optics:
                         encode_jobs.append((rest.episode_id, rest.x, rest.theta))
                     elif rest.horn == 1 and optics and rv is not None:
-                        mirror_jobs.append(
-                            (rest.episode_id, rest.x, rest.theta, rv)
-                        )
+                        mirror_jobs.append((rest.episode_id, rest.x, rest.theta, rv))
                     else:
                         self._place(
                             rest.episode_id,
@@ -1283,11 +1228,12 @@ class GabrielHornMemory:
                 junction_x=self.junction_x,
                 max_text_chars=self.max_text_chars,
                 mouth_x=self.mouth_x,
-                # Format marker: 1 = bucket/junction vectors hold
-                # optically propagated fields. npz files without this
-                # key hold pre-optics superpositions and are rebuilt
-                # from coords+records on load.
-                optics_version=np.array([1], dtype=np.int64),
+                # Format marker: 2 = bucket/junction vectors hold
+                # optically propagated fields with mirror-side
+                # back-propagation (decompression). Older files hold
+                # pre-optics or frozen-trace superpositions and are
+                # rebuilt from coords+records on load.
+                optics_version=np.array([2], dtype=np.int64),
                 direction=np.array([self._dir], dtype=np.int64),
                 # coordinates
                 coord_id=np.array([c.episode_id for c in coords], dtype=np.int64),
@@ -1404,10 +1350,11 @@ class GabrielHornMemory:
                 horn=int(hn),
             )
 
-        # Pre-optics npz files hold direct k*v superpositions — wrong
-        # domain. Discard them and rebuild the propagated-field
-        # superpositions from coords+records below.
-        legacy_optics = "optics_version" not in data.files
+        # Pre-v2 npz files hold superpositions from an older domain
+        # (direct k*v binds, or frozen mirror traces without
+        # back-propagation). Discard them and rebuild the
+        # propagated-field superpositions from coords+records below.
+        legacy_optics = "optics_version" not in data.files or int(data["optics_version"][0]) < 2
         if not legacy_optics:
             for code, vec, cnt in zip(
                 data["bk_key"], data["bk_val"], data["bk_count"], strict=True
@@ -1415,9 +1362,7 @@ class GabrielHornMemory:
                 key = self._bucket_key_decode(int(code))
                 self._buckets[key] = np.asarray(vec, dtype=np.complex64)
                 self._bucket_counts[key] = int(cnt)
-            for bk, vec, cnt in zip(
-                data["j_key"], data["j_val"], data["j_count"], strict=True
-            ):
+            for bk, vec, cnt in zip(data["j_key"], data["j_val"], data["j_count"], strict=True):
                 self._junction[int(bk)] = np.asarray(vec, dtype=np.complex64)
                 self._junction_counts[int(bk)] = int(cnt)
             # Re-measure mirror-side traces from the restored throat —
@@ -1459,36 +1404,33 @@ class GabrielHornMemory:
             if coord.horn == 1:
                 self._throat_read(coord.episode_id, coord.theta)
         if self._ensure_optics():
-            # Mirror side first — re-bound throat traces need no
-            # propagation, so they place cheaply per episode.
+            # Mirror side — throat traces back-propagated by their
+            # distance past the junction (decompression), batched.
+            mirror_jobs: list[tuple[int, float, float, np.ndarray]] = []
             for coord in coords:
                 if coord.horn == 1:
                     v = self._throat_trace.get(coord.episode_id)
-                    base = (
-                        v
-                        if v is not None
-                        else self._content_vector_for(coord.episode_id)
-                    )
-                    contrib = self._key_vector_for(coord.episode_id) * base
-                    self._place_contrib(
-                        coord.episode_id,
-                        coord.x,
-                        coord.theta,
-                        horn=1,
-                        contrib=contrib,
-                    )
+                    if v is not None:
+                        mirror_jobs.append((coord.episode_id, coord.x, coord.theta, v))
+                    else:
+                        contrib = self._key_vector_for(coord.episode_id) * self._content_vector_for(
+                            coord.episode_id
+                        )
+                        self._place_contrib(
+                            coord.episode_id,
+                            coord.x,
+                            coord.theta,
+                            horn=1,
+                            contrib=contrib,
+                        )
+            if mirror_jobs:
+                self._place_mirror_batch(mirror_jobs)
             # Encode side — batched angular-spectrum propagation:
             # one FFT pair per chunk instead of per episode.
-            self._place_encode_batch(
-                [(c.episode_id, c.x, c.theta) for c in coords if c.horn == 0]
-            )
+            self._place_encode_batch([(c.episode_id, c.x, c.theta) for c in coords if c.horn == 0])
         else:
             for coord in coords:
-                v_override = (
-                    self._throat_trace.get(coord.episode_id)
-                    if coord.horn == 1
-                    else None
-                )
+                v_override = self._throat_trace.get(coord.episode_id) if coord.horn == 1 else None
                 self._place(
                     coord.episode_id,
                     coord.x,
@@ -1578,11 +1520,7 @@ class GabrielHornMemory:
         # bound fields on the encode side, re-bound throat traces on
         # the mirror side).
         for coord in coords:
-            v_override = (
-                self._throat_trace.get(coord.episode_id)
-                if coord.horn == 1
-                else None
-            )
+            v_override = self._throat_trace.get(coord.episode_id) if coord.horn == 1 else None
             self._place(
                 coord.episode_id,
                 coord.x,

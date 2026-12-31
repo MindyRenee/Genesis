@@ -187,7 +187,7 @@ def stream_kind(thought) -> str:
     return "thought"
 
 
-class ConversationMixin:
+class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits ConversationMixin)
     """Mixin for :class:`Mind` — see module docstring."""
 
     if TYPE_CHECKING:
@@ -208,7 +208,7 @@ class ConversationMixin:
 
         def __getattr__(self, name: str) -> Any: ...
 
-    def add_live_thought_listener(self, listener) -> None:
+    def add_live_thought_listener(self, listener) -> None:  # noqa: V105 — wired via genesis_cli.py
         """Register a listener for Genesis's spontaneous thoughts.
 
         The listener is called as ``listener(kind: str, content: str)``,
@@ -252,7 +252,7 @@ class ConversationMixin:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.conversation._emit_live_thought: {e!r}")
 
-    def mark_user_activity(self) -> None:
+    def mark_user_activity(self) -> None:  # noqa: V105 — wired via genesis_cli.py
         """Mark that the user is active (typing or interacting).
 
         This updates ``_last_interaction_time`` from the CLI's input
@@ -318,7 +318,7 @@ class ConversationMixin:
         """
         self._on_speak = callback
 
-    def offer_utterance(self, text: str) -> None:
+    def offer_utterance(self, text: str) -> None:  # noqa: V105 — wired via mind.py + genesis_cli.py
         """Offer a candidate utterance for the speech-volition to consider.
 
         The CLI feeds live-thought text here. The Mind's volition engine
@@ -349,7 +349,7 @@ class ConversationMixin:
         due_at = time.monotonic() + delay
         self._deferred_callbacks.append((due_at, callback))
 
-    def _advance_deferred_state(self) -> None:
+    def _advance_deferred_state(self) -> None:  # noqa: V105 — wired via brainstem/metronome.py
         """Run deferred conversation transitions whose deadlines arrived."""
         now = time.monotonic()
         due: list[Callable[[], None]] = []
@@ -366,7 +366,7 @@ class ConversationMixin:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.conversation._advance_deferred_state: {e!r}")
 
-    def _advance_post_conversation_state(self) -> None:
+    def _advance_post_conversation_state(self) -> None:  # noqa: V105 — wired via brainstem/metronome.py
         """Run the deferred post-turn self-invocation check once."""
         if not self._post_conversation_self_invoke_pending:
             return
@@ -375,7 +375,7 @@ class ConversationMixin:
             return
         self._check_post_conversation_self_invoke()
 
-    def _on_spontaneous_thought(self, thought) -> None:
+    def _on_spontaneous_thought(self, thought) -> None:  # noqa: V105 — wired via sleep/inner_life.py + mind.py
         """Callback for when Genesis has a spontaneous thought."""
         # Surface to live listeners first (e.g. terminal ticker)
         # Include chain position in the kind so the CLI can show it
@@ -444,7 +444,7 @@ class ConversationMixin:
             weight=0.2,
         )
 
-    def _on_world_event(self, event: ExternalEvent) -> None:
+    def _on_world_event(self, event: ExternalEvent) -> None:  # noqa: V105 — wired via mind.py
         """Route an external world event into its cognition.
 
         Inbound events (someone spoke to it, speech nearby, percepts,
@@ -860,7 +860,7 @@ class ConversationMixin:
             logger.debug(f"mind.conversation._get_plasticity_profile: {e!r}")
             return None
 
-    def _get_current_posture(self) -> str:
+    def _get_current_posture(self) -> str:  # noqa: V105 — wired via basal_ganglia/volition.py
         """Read the learner's current learning posture.
 
         Used to gate heavy CPU volition activities under PROTECTIVE
@@ -901,7 +901,7 @@ class ConversationMixin:
             )
         )
 
-    def _learner_store_memory(self, text: str, salience: float = 0.5) -> None:
+    def _learner_store_memory(self, text: str, salience: float = 0.5) -> None:  # noqa: V105 — wired via mind.py
         """Callback for the learner to store a memory."""
         # Surface to live listeners first (e.g. terminal ticker)
         self._emit_live_thought("learning", text)
@@ -1075,7 +1075,7 @@ class ConversationMixin:
         )
         return self.language.render(err_thought, self.feel())
 
-    def respond(self, user_input: str, timeout: float = _DEFAULT_THINK_TIMEOUT_S) -> str:
+    def respond(self, user_input: str, timeout: float = _DEFAULT_THINK_TIMEOUT_S) -> str:  # noqa: V105 — wired via mind.py + basal_ganglia/volition.py + genesis_cli.py
         """Process one user turn and record its observed response latency.
 
         Timing starts when the interaction enters the public response
@@ -1230,7 +1230,7 @@ class ConversationMixin:
             logger.debug(f"mind.conversation._said: {e!r}")
         return text
 
-    def _note_faces_seen(self) -> None:
+    def _note_faces_seen(self) -> None:  # noqa: V105 — wired via basal_ganglia/volition.py
         """Mark seen faces as presences in its external world.
 
         When it looks and sees someone, that person is *there* — a
@@ -1510,7 +1510,7 @@ class ConversationMixin:
         )
         return self.language.render(thought, emo)
 
-    def enter_teaching_mode(self, topic: str = "") -> None:
+    def enter_teaching_mode(self, topic: str = "") -> None:  # noqa: V105 — wired via genesis_cli.py
         """Put Genesis into teaching/training mode.
 
         Pauses code scanning, autonomous learning, art, and unrelated
@@ -1533,7 +1533,7 @@ class ConversationMixin:
         self.learner.pause()
         self.inner_life.pause()
 
-    def exit_teaching_mode(self) -> None:
+    def exit_teaching_mode(self) -> None:  # noqa: V105 — wired via mind.py + genesis_cli.py
         """Exit teaching/training mode and resume normal operation."""
         if not self._is_teaching:
             return
@@ -1639,7 +1639,7 @@ class ConversationMixin:
         self.exit_question_mode()
         return True
 
-    def pop_queued_question(self) -> dict[str, str] | None:
+    def pop_queued_question(self) -> dict[str, str] | None:  # noqa: V105 — wired via genesis_cli.py
         """Pop the next queued question.
 
         Returns a dict with keys 'text', 'reason', 'target_concept',
@@ -1659,6 +1659,6 @@ class ConversationMixin:
             self._defer(self.CONVERSATION_FOCUS_SECONDS, self._resume_inner_life)
         return q
 
-    def clear_queued_questions(self) -> None:
+    def clear_queued_questions(self) -> None:  # noqa: V105 — wired via genesis_cli.py
         """Clear all queued questions."""
         self.brain.frontal.clear_question_queue()

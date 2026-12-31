@@ -303,11 +303,11 @@ class Glutamate:
     index: int = CHEM_GLUTAMATE
     name: str = "glutamate"
     baseline: float = 0.60
-    receptor_adaptation_multiplier: float = 1.0
-    receptor_subtypes: tuple[str, str] = ("NMDA", "AMPA")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
+    receptor_adaptation_multiplier: float = 1.0  # noqa: V107 — wired via chemistry.describe() (_optional_fields)
+    receptor_subtypes: tuple[str, str] = ("NMDA", "AMPA")  # noqa: V107 — wired via chemistry.describe() (_optional_fields)
+    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)  # noqa: V107 — wired via chemistry.describe() (_optional_fields)
     origin: tuple[str, ...] = ("cortical pyramidal neurons", "relay")
-    projections: tuple[str, ...] = ("throughout brain",)
-    receptors: tuple[str, ...] = ("NMDA", "AMPA", "kainate", "mGluR1-8")
-    circadian_modifier: str = "1.0 (no circadian modulation)"
+    projections: tuple[str, ...] = ("throughout brain",)  # noqa: V107 — wired via chemistry.describe() (_optional_fields)
+    receptors: tuple[str, ...] = ("NMDA", "AMPA", "kainate", "mGluR1-8")  # noqa: V107 — wired via chemistry.describe() (_optional_fields)
+    circadian_modifier: str = "1.0 (no circadian modulation)"  # noqa: V107 — wired via chemistry.describe() (_optional_fields)
     role: str = "primary excitation, E/I balance, cortical activity"

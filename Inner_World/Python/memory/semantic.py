@@ -1410,6 +1410,7 @@ class SemanticMemory:
         """Number of schemas formed."""
         return len(self._schemas)
 
+
 # ─── Helpers ──────────────────────────────────────────────────────────
 
 

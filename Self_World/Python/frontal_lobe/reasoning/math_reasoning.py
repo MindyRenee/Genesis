@@ -2509,11 +2509,10 @@ def _try_compute(lower: str, enabled_rules: set[str] | None) -> MathResult | Non
                     # It's an equation — try to solve or verify
                     result = solve_equation(parsed, enabled_rules)
                     if result.success:
-                        return MathResult(
-                            result.solution,
-                            "solution",
-                            [f"{s.description}: {s.expression}" for s in result.steps],
-                        )
+                        steps = [f"{s.description}: {s.expression}" for s in result.steps]
+                        if result.variable:
+                            steps.insert(0, f"solve for {result.variable}")
+                        return MathResult(result.solution, "solution", steps)
                 else:
                     # It's an expression — evaluate it
                     value = evaluate(parsed)
@@ -2559,11 +2558,10 @@ def _try_solve(lower: str, enabled_rules: set[str] | None) -> MathResult | None:
             if isinstance(parsed, Equation):
                 result = solve_equation(parsed, enabled_rules)
                 if result.success:
-                    return MathResult(
-                        result.solution,
-                        "solution",
-                        [f"{s.description}: {s.expression}" for s in result.steps],
-                    )
+                    steps = [f"{s.description}: {s.expression}" for s in result.steps]
+                    if result.variable:
+                        steps.insert(0, f"solve for {result.variable}")
+                    return MathResult(result.solution, "solution", steps)
         except (ParseError, EvalError) as e:
             logger.debug(f"reasoning.math_reasoning._try_solve: {e!r}")
     return None

@@ -534,7 +534,7 @@ class ExampleInductor:
         #: Set to the antecedent when a pair is replaced — the
         #: session uses it to re-open the seen-gate so displaced
         #: entries can re-earn their place.
-        self.last_replaced: Grid | None = None
+        self.last_replaced: Grid | None = None  # noqa: V101 — wired via parietal_lobe/spatial/solver.py (inductor.last_replaced)
         #: Optional ventral-stream tile→concept lookup, stamped into
         #: every ``_Substitution`` this inductor produces. Runtime
         #: only — installed by whoever owns a visual hierarchy;
@@ -552,7 +552,7 @@ class ExampleInductor:
         if isinstance(self.rule, _Substitution):
             self.rule.glyph_probe = probe
 
-    def begin_frame(self) -> None:
+    def begin_frame(self) -> None:  # noqa: V105 — wired via parietal_lobe/spatial/solver.py (inductor.begin_frame)
         """Advance the demonstration epoch — call once per observed
         frame/scene so evidence freshness is measurable."""
         self._gen += 1
@@ -593,7 +593,7 @@ class ExampleInductor:
                 self.store.counts[i] = 1
                 self._pair_gens[i] = self._gen
                 self.needs_search = True
-                self.last_replaced = antecedent
+                self.last_replaced = antecedent  # noqa: V101 — wired via parietal_lobe/spatial/solver.py (inductor.last_replaced)
                 return True
         else:
             if len(self.store.pairs) >= self.store.CAP:
@@ -741,7 +741,7 @@ class ExampleInductor:
         )
         return sub.match(query)
 
-    def apply_seq(self, query: Grid) -> list[Grid] | None:
+    def apply_seq(self, query: Grid) -> list[Grid] | None:  # noqa: V105 — wired via parietal_lobe/spatial/solver.py (_last_induction answer_tiles telemetry)
         """The answer as a tile sequence — the substitution rule's
         flat consequent list, before any reassembly layout. For a
         slot-writer this is the target; for everything else

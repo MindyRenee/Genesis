@@ -263,7 +263,7 @@ class CognitiveState:
     # carries semantic tags, the coherence carries the felt intensity.
     self_model_coherence: float | None = None
     semantic_facts_extracted: int | None = None
-    procedural_skill: str | None = None
+    procedural_skill: str | None = None  # noqa: V107 — wired via genesis_cli.py getattr(state, 'procedural_skill')
     error_monitor_caution: float | None = None
     comprehension_speech_act: str | None = None
     comprehension_metaphor: str | None = None
@@ -660,7 +660,7 @@ class FrontalLobe:
         # Edge proposer — discovers new relationships from embedding proximity
         from Self_World.Python.temporal_lobe.concepts import EdgeProposer
 
-        self.edge_proposer = EdgeProposer(self.network, self.embeddings)
+        self.edge_proposer = EdgeProposer(self.network, self.embeddings)  # noqa: V101 — wired via temporal_lobe/concepts/embeddings.py
 
         # Analogy engine — structure-mapping across cortical columns.
         # Finds concepts in different domains whose relational structure
@@ -679,7 +679,7 @@ class FrontalLobe:
         # forms middle layers of the taxonomy.
         from Self_World.Python.temporal_lobe.concepts import SchemaInducer
 
-        self.schema_inducer = SchemaInducer(self.network)
+        self.schema_inducer = SchemaInducer(self.network)  # noqa: V101 — wired via temporal_lobe/concepts/schema_induction.py + sleep/wake_cycle.py
 
         # Problem solver — means-ends analysis over the concept network.
         # When standard topic reasoning produces no confident results,
@@ -915,7 +915,7 @@ class FrontalLobe:
         # Wire episodic memory replay into semantic memory: when the
         # MemorySystem replays an episode during sleep, its text is
         # extracted into facts and stored in the concept network.
-        self.memory.semantic_replay_callback = lambda text: self.semantic_memory.extract_facts(
+        self.memory.semantic_replay_callback = lambda text: self.semantic_memory.extract_facts(  # noqa: V101 — wired via Inner_World/memory/memory.py
             text, reinforce_existing=False
         )
 
@@ -1155,9 +1155,9 @@ class FrontalLobe:
         if self._data_dir:
             weights_path = Path(self._data_dir) / "pattern_weights.json"
             self._pattern_weights.load_weights(str(weights_path))
-            self._pattern_weights_path = str(weights_path)
+            self._pattern_weights_path = str(weights_path)  # noqa: V101 — wired via brainstem/lifecycle.py
         else:
-            self._pattern_weights_path = ""
+            self._pattern_weights_path = ""  # noqa: V101 — wired via brainstem/lifecycle.py
 
         # The last active inference reading (generative self-model).
         # None if the daemon couldn't be reached or hasn't been read yet.
@@ -1179,7 +1179,7 @@ class FrontalLobe:
             except Exception:  # noqa: BLE001
                 return None
 
-        self.memory.somatic_provider = _somatic_snapshot
+        self.memory.somatic_provider = _somatic_snapshot  # noqa: V101 — wired via mind.py + Inner_World/memory/memory.py
         # Latest finite reading of the substrate's ion layer. Neutral
         # until the first successful read, so a daemon that predates the
         # ion opcode leaves cognition unchanged rather than guessing.
@@ -2842,7 +2842,7 @@ class FrontalLobe:
                 ),
             )
 
-    def set_autonomous_learner(self, learner: AutonomousLearner) -> None:
+    def set_autonomous_learner(self, learner: AutonomousLearner) -> None:  # noqa: V105 — wired via mind.py
         """Inject the autonomous learner for recent-learning queries.
 
         The autonomous learner is created by Mind after the cognition
@@ -2870,7 +2870,7 @@ class FrontalLobe:
         for concept in event.concepts_involved or []:
             temporal.add_event(concept, t, t)
 
-    def set_self_report_provider(self, provider: Any) -> None:
+    def set_self_report_provider(self, provider: Any) -> None:  # noqa: V105 — wired via mind.py (set_self_report_provider)
         """Inject the self-report provider for proposals/experiments/growth.
 
         The provider is created by Mind after the cognition engine and
@@ -3572,7 +3572,7 @@ class FrontalLobe:
             except Exception as e2:  # noqa: BLE001
                 logger.debug(f"frontal_lobe.prefrontal.tick: {e2!r}")
 
-    def _think_early_routes(
+    def _think_early_routes(  # noqa: V105 — wired via turn.py
         self,
         user_input: str,
         perception,
@@ -3676,7 +3676,7 @@ class FrontalLobe:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"frontal_lobe.prefrontal._record_early_turn: {e!r}")
 
-    def _think_setup(self) -> tuple[dict[str, float], float]:
+    def _think_setup(self) -> tuple[dict[str, float], float]:  # noqa: V105 — wired via turn.py
         """Initialize per-think bookkeeping and return (timing, t0).
 
         Ensures the introspection attributes exist even for fast meta
@@ -3750,7 +3750,7 @@ class FrontalLobe:
 
         return Turn(self, user_input).run()
 
-    def _think_run_pipeline(
+    def _think_run_pipeline(  # noqa: V105 — wired via turn.py
         self,
         user_input: str,
         perception: Perception,
@@ -3876,7 +3876,7 @@ class FrontalLobe:
         )
         return response, semantic_facts
 
-    def _think_learn_emotion_label(self, raw_input: str) -> None:
+    def _think_learn_emotion_label(self, raw_input: str) -> None:  # noqa: V105 — wired via turn.py
         """Learn emotion words from social labeling.
 
         When the user labels an emotion (e.g., "you seem stressed",
@@ -3897,7 +3897,7 @@ class FrontalLobe:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"frontal_lobe.prefrontal._think_learn_emotion_label: {e!r}")
 
-    def _think_cognitive_surprise(self, perception: Perception) -> None:
+    def _think_cognitive_surprise(self, perception: Perception) -> None:  # noqa: V105 — wired via turn.py
         """Compute cognitive surprise and feed it back.
 
         The cognitive trajectory model predicted what topics would
@@ -3939,7 +3939,7 @@ class FrontalLobe:
             except (OSError, ConnectionError, RuntimeError) as e:
                 logger.debug(f"frontal_lobe.prefrontal._think_cognitive_surprise: {e!r}")
 
-    def _think_post_response(
+    def _think_post_response(  # noqa: V105 — wired via turn.py
         self,
         state: CognitiveState,
         response: str,
@@ -4065,7 +4065,7 @@ class FrontalLobe:
                         g for g in self.self_model.active_goals if topic_lower not in g.lower()
                     ]
 
-    def _think_comprehend_and_predict(
+    def _think_comprehend_and_predict(  # noqa: V105 — wired via turn.py
         self, user_input: str
     ) -> tuple[ComprehensionResult, list, Prediction, list]:
         """Stages 0–0.5: comprehend input, learn from it, generate prediction."""
@@ -4343,7 +4343,7 @@ class FrontalLobe:
             interpretation,
         )
 
-    def _think_perceive_and_error(
+    def _think_perceive_and_error(  # noqa: V105 — wired via turn.py
         self, user_input: str, prediction: Prediction
     ) -> tuple[Perception, PCPredictionError]:
         """Stages 1–1.6: perceive input, recognize creator, compute prediction error."""
@@ -4693,9 +4693,7 @@ class FrontalLobe:
             0.0,
             min(
                 1.0,
-                neurochem_coherence * 0.6
-                + cognitive_precision * 0.2
-                + cog_traj_precision * 0.2,
+                neurochem_coherence * 0.6 + cognitive_precision * 0.2 + cog_traj_precision * 0.2,
             ),
         )
 
@@ -6630,7 +6628,7 @@ class FrontalLobe:
         """Clear all queued questions."""
         self._question_queue.clear()
 
-    def queue_outer_question(
+    def queue_outer_question(  # noqa: V105 — wired via sleep/inner_life.py
         self,
         text: str,
         target_concept: str = "",
@@ -7954,7 +7952,7 @@ class FrontalLobe:
         """
         return self._response_styler.apply_response_style(response, thought)
 
-    def _resolve_anaphora(self, user_input: str) -> str:
+    def _resolve_anaphora(self, user_input: str) -> str:  # noqa: V105 — wired via turn.py
         """Resolve bare pronouns to the current focus of conversation.
 
         Delegates to the ResponseStyler subsystem.

@@ -344,7 +344,7 @@ class DevelopmentalTracker:
             "stage_history": list(self._stage_history),
         }
 
-    def restore_from_dict(self, data: dict[str, Any]) -> None:
+    def restore_from_dict(self, data: dict[str, Any]) -> None:  # noqa: V105 — wired via brainstem/lifecycle.py restoration table ('developmental_tracker')
         """Restore the tracker state from a serialized dict.
 
         Args:
@@ -364,7 +364,7 @@ class DevelopmentalTracker:
                 self._resolutions[stage].evidence = list(entry.get("evidence", []))
         self._stage_history = list(data.get("stage_history", []))
 
-    def reconcile(self, checkpoint: dict[str, Any]) -> dict[str, Any]:
+    def reconcile(self, checkpoint: dict[str, Any]) -> dict[str, Any]:  # noqa: V105 — wired via brainstem/lifecycle.py repair path (staged_tracker.reconcile)
         """Merge a known-good checkpoint as a developmental floor.
 
         Development in this model only moves forward — evidence can

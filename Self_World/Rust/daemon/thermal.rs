@@ -291,7 +291,11 @@ impl ThermalModel {
         let fan_frac = fan_frac.filter(|f| f.is_finite()).map(|f| f as f64);
         let power_w = power_proxy_w(load_frac, self.power_limit_w);
         let fan_factor = fan_conductance_factor(fan_frac);
-        let dt = if dt.is_finite() { dt.clamp(0.0, 10.0) } else { 0.0 };
+        let dt = if dt.is_finite() {
+            dt.clamp(0.0, 10.0)
+        } else {
+            0.0
+        };
 
         let Some(prev_temp) = self.last_temp_c else {
             self.last_temp_c = Some(temp_c);
@@ -356,8 +360,7 @@ impl ThermalModel {
             return;
         }
         let r_eff = if self.c_cool > 0.0 && fan_factor > 0.0 {
-            (self.a_heat / (self.c_cool * fan_factor))
-                .clamp(R_EFF_MIN_K_PER_W, R_EFF_MAX_K_PER_W)
+            (self.a_heat / (self.c_cool * fan_factor)).clamp(R_EFF_MIN_K_PER_W, R_EFF_MAX_K_PER_W)
         } else {
             0.0
         };

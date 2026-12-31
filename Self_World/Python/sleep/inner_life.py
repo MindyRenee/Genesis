@@ -3861,9 +3861,7 @@ class InnerLife:
             candidates = self._focused_candidates(candidates)
         return candidates
 
-    def _focused_candidates(
-        self, candidates: list[dict[str, Any]]
-    ) -> list[dict[str, Any]]:
+    def _focused_candidates(self, candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Absorption filter — somatic alarms break through.
 
         While engaged, only somatic signals — body, distress, machine
@@ -3872,9 +3870,7 @@ class InnerLife:
         nothing somatic, the full candidate pool stands: focus, not
         amputation — she can still think when nothing demands her.
         """
-        anchored: list[dict[str, Any]] = [
-            c for c in candidates if c["source"] in _SOMATIC_SOURCES
-        ]
+        anchored: list[dict[str, Any]] = [c for c in candidates if c["source"] in _SOMATIC_SOURCES]
         return anchored if anchored else candidates
 
     def _feed_executive_focus(self) -> None:

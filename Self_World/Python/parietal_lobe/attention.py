@@ -653,4 +653,3 @@ class AttentionSystem:
         self._foci.clear()
         self._suppressed.clear()
         self._current_goal = ""
-

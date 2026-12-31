@@ -70,17 +70,26 @@ def test_throat_crossing_compresses_once() -> None:
     assert len(rec.text) < full_len
 
 
-def test_mirror_side_rests() -> None:
-    """Past the origin the trace freezes — no further drift."""
+def test_mirror_side_decompresses() -> None:
+    """Past the origin the trace does not freeze — it keeps
+    traveling outward on a positive curve (fast near the throat,
+    asymptotic at the mirror bell) until |x| reaches mouth_x."""
     horn = GabrielHornMemory(depth_scale=4.0)
     _store(horn, 1, "resting memory " + "detail " * 30)
     for _ in range(60):
         horn.consolidate(decay=0.3)
-    x_frozen = horn._coords[1].x
     assert horn._coords[1].horn == 1
-    for _ in range(10):
+    xs = []
+    for _ in range(200):
         horn.consolidate(decay=0.3)
-    assert horn._coords[1].x == pytest.approx(x_frozen)
+        xs.append(horn._coords[1].x)
+    # Monotonic outward travel (dir=+1 → toward −mouth_x), decelerating.
+    diffs = [xs[i + 1] - xs[i] for i in range(len(xs) - 1)]
+    assert all(d <= 1e-12 for d in diffs)
+    assert any(d < -1e-9 for d in diffs)  # it actually moved
+    # Positive curve: step sizes shrink as |x| → mouth_x.
+    assert diffs[-1] > diffs[len(diffs) // 2]  # tail smaller than mid
+    assert abs(horn._coords[1].x) <= horn.mouth_x + 1e-9
     assert horn._coords[1].horn == 1
 
 

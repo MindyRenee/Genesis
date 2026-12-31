@@ -807,7 +807,7 @@ class SelfInquiryHandler:
         """
         try:
             matches = self._memory.retrieve_relevant(lower, limit=3)
-        except Exception:
+        except Exception:  # noqa: BLE001
             return None
         for match in matches:
             if match.hamming_distance > 20 or match.salience < 0.4:

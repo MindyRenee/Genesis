@@ -52,7 +52,7 @@ def _finite_or(value: Any, default: float) -> float:
     return result if math.isfinite(result) else default
 
 
-class ProjectsMixin:
+class ProjectsMixin:  # noqa: V102 — wired via mind.py (Mind inherits ProjectsMixin)
     """Mixin for :class:`Mind` — see module docstring."""
 
     if TYPE_CHECKING:
@@ -153,7 +153,7 @@ class ProjectsMixin:
         """Restore an archived project from its ``.tar.zst`` archive."""
         return _restore_project(name, self.data_dir)
 
-    def manage_projects(self) -> list[str]:
+    def manage_projects(self) -> list[str]:  # noqa: V105 — wired via genesis_cli.py
         """Autonomously manage project storage to stay within bounds.
 
         It reviews its own projects and archives ones that are too
@@ -184,7 +184,7 @@ class ProjectsMixin:
             "total_size_bytes": total_size,
         }
 
-    def note_project(self, project_name: str, note: str) -> bool:
+    def note_project(self, project_name: str, note: str) -> bool:  # noqa: V105 — wired via genesis_cli.py
         """Leave a mentor's note on one of Genesis's projects.
 
         The note is appended to ``NOTES.md`` in the project directory.
@@ -208,7 +208,7 @@ class ProjectsMixin:
         """
         return read_project_notes(self.data_dir, project_name)
 
-    def absorb_project_notes(self, project_name: str | None = None) -> str:
+    def absorb_project_notes(self, project_name: str | None = None) -> str:  # noqa: V105 — wired via genesis_cli.py + Outer_World/workstation/project_creator.py
         """Read and absorb mentor notes from project(s).
 
         This is how Genesis learns from feedback on its creative work.

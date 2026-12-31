@@ -504,7 +504,7 @@ class BeliefRevision:
             ],
         }
 
-    def restore_from_dict(self, data: dict[str, object]) -> None:
+    def restore_from_dict(self, data: dict[str, object]) -> None:  # noqa: V105 — wired via tests/python/test_reasoning.py
         """Restore state from persistence."""
         pruned = data.get("pruned_count", 0)
         downgraded = data.get("downgraded_count", 0)

@@ -151,7 +151,7 @@ class Readiness:
         return max(0.0, self.acted - self.crossed) if self.acted else 0.0
 
 
-class Volition:
+class Volition:  # noqa: V102 — wired via basal_ganglia/volition.py (from ...volition import Volition)
     """Track multiple urges and report which ones are ready to act."""
 
     def __init__(self, rng: random.Random | None = None) -> None:

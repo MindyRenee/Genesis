@@ -1001,7 +1001,7 @@ class DecisionMaker:
             ],
         }
 
-    def restore_from_dict(self, data: dict[str, object]) -> None:
+    def restore_from_dict(self, data: dict[str, object]) -> None:  # noqa: V105 — wired via tests/python/test_reasoning.py
         """Restore state from persistence."""
         overrides = data.get("override_count", 0)
         inhibitions = data.get("inhibition_count", 0)

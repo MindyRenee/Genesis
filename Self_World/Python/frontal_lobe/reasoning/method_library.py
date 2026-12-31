@@ -156,7 +156,7 @@ class MethodLibrary:
 
     # ─── Sleep: abstraction ─────────────────────────────────────
 
-    def consolidate(self, solutions: list[Solution]) -> dict[str, int]:
+    def consolidate(self, solutions: list[Solution]) -> dict[str, int]:  # noqa: V105 — wired via sleep/wake_cycle.py (method_library.consolidate)
         """Mine new verified solutions into methods.
 
         Groups by (goal type, productive operator set, subgoal types)
@@ -355,7 +355,7 @@ class MethodLibrary:
             "solutions_mined": self._seen,
         }
 
-    def save(self) -> None:
+    def save(self) -> None:  # noqa: V105 — wired via brainstem/lifecycle.py (method_library.save)
         """Persist the library atomically (tmp + rename)."""
         if not self.path:
             return

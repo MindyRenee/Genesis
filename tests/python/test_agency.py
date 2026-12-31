@@ -603,8 +603,7 @@ def test_tool_command_runs_any_scoped_tool(tmp_path) -> None:
     repo = Path(tmp_path) / "repo"
     (repo / "note.txt").write_text("a\n", encoding="utf-8")
     patched = loop.tool_command(
-        '{"tool":"patch_file","kwargs":{"path":"note.txt",'
-        '"old_string":"a","new_string":"b"}}'
+        '{"tool":"patch_file","kwargs":{"path":"note.txt","old_string":"a","new_string":"b"}}'
     )
     assert patched and "replaced" in patched
     assert (repo / "note.txt").read_text(encoding="utf-8") == "b\n"

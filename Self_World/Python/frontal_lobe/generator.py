@@ -445,7 +445,7 @@ class GenerativeLanguage(Language):
             self._graph_walk.set_embeddings(embeddings)
         self.vocabulary.set_embeddings(embeddings)
 
-    def set_network(self, network: Any) -> None:
+    def set_network(self, network: Any) -> None:  # noqa: V105 — wired via temporal_lobe/base.py + brainstem/lifecycle.py
         """Re-sync the concept network reference after state restore."""
         self._network = network
         self.vocabulary._network = network

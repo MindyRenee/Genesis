@@ -162,7 +162,7 @@ _VALUE_CONCEPT_DEFS: dict[str, str] = {
 }
 
 
-class Introspection:
+class Introspection:  # noqa: V102 — wired via brainstem/lifecycle.py (Introspection constructed for Mind)
     """Discovers identity through self-examination, not hardcoded facts."""
 
     def __init__(self, network: ConceptNetwork) -> None:

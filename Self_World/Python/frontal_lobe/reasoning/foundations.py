@@ -61,7 +61,7 @@ class Foundations:
         """axioms ⊨ q — q is derived knowledge: episteme."""
         return entails(self.axioms, q)
 
-    def demonstrate(self, q: Formula) -> Deduction:
+    def demonstrate(self, q: Formula) -> Deduction:  # noqa: V105 — wired via tests/python/test_foundations.py
         """Attempt the deduction; on failure return the countermodel —
         the possibility where the principles hold and q does not."""
         return verify(self.axioms, q)
@@ -72,7 +72,7 @@ class Foundations:
         reach it at all."""
         return explain((), q, self.axioms)
 
-    def indispensable(self, q: Formula) -> frozenset[Formula]:
+    def indispensable(self, q: Formula) -> frozenset[Formula]:  # noqa: V105 — wired via tests/python/test_foundations.py
         """The axioms every proof of q needs: a is indispensable iff
         the whole set proves q but the set minus a does not — the
         load-bearing members of the foundation."""
@@ -82,10 +82,10 @@ class Foundations:
 
     # ── Membership ──────────────────────────────────────────────
 
-    def is_basic(self, f: Formula) -> bool:
+    def is_basic(self, f: Formula) -> bool:  # noqa: V105 — wired via tests/python/test_foundations.py
         return f in self.axioms
 
-    def is_derived(self, f: Formula) -> bool:
+    def is_derived(self, f: Formula) -> bool:  # noqa: V105 — wired via tests/python/test_foundations.py
         return f not in self.axioms and self.proves(f)
 
 

@@ -261,7 +261,7 @@ def test_cmd_dreams_shows_archived_when_active_empty(tmp_path):
     mind.data_dir = str(tmp_path)
     mind.last_dream_interpretation = None
     mind.psychoanalysis = None
-    mind.client.get_recent_episodes.return_value = []
+    mind.memory.get_recent_episodes.return_value = []
     mind.client.retrieve_episode.side_effect = lambda eid, **kw: _ep(
         eid, {42: 1000, 43: 2000}[eid], f"[dream-insight] raw {eid}"
     )
@@ -281,7 +281,7 @@ def test_cmd_dreams_merges_active_and_archived(tmp_path):
     mind.data_dir = str(tmp_path)
     mind.last_dream_interpretation = None
     mind.psychoanalysis = None
-    mind.client.get_recent_episodes.return_value = [_ep(11, 2000, "[dream-insight] live one")]
+    mind.memory.get_recent_episodes.return_value = [_ep(11, 2000, "[dream-insight] live one")]
     mind.client.retrieve_episode.side_effect = lambda eid, **kw: _ep(
         eid, 1000, "[dream-insight] old one"
     )
@@ -295,14 +295,14 @@ def test_cmd_dreams_empty_store_still_says_none(tmp_path):
     (tmp_path / "ltm_store.meta").write_bytes(b"")
     mind = Mock()
     mind.data_dir = str(tmp_path)
-    mind.client.get_recent_episodes.return_value = []
+    mind.memory.get_recent_episodes.return_value = []
     assert "No dreams stored yet" in genesis_cli._cmd_dreams(mind, "")
 
 
 def test_cmd_dreams_daemon_unreachable(tmp_path):
     mind = Mock()
     mind.data_dir = str(tmp_path)
-    mind.client.get_recent_episodes.side_effect = OSError("gone")
+    mind.memory.get_recent_episodes.side_effect = OSError("gone")
     assert "cannot reach subcognitive" in genesis_cli._cmd_dreams(mind, "")
 
 

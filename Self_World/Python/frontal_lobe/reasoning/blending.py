@@ -49,7 +49,7 @@ class Space:
     elements: Mapping[str, frozenset[str]]  # element -> properties
     relations: frozenset[tuple[str, str, str]] = frozenset()  # (rel, a, b)
 
-    def elements_relating(self, rel: str, x: str) -> frozenset[str]:
+    def elements_relating(self, rel: str, x: str) -> frozenset[str]:  # noqa: V105 — wired via tests/python/test_blending.py
         return frozenset(b for r, a, b in self.relations if r == rel and a == x)
 
 

@@ -91,7 +91,7 @@ class Milestone:
 
     name: str
     expected_age: float  # seconds since birth
-    importance: float = 0.5
+    importance: float = 0.5  # noqa: V107 — wired via infrastructure/persistence.py (milestone serialize/restore)
     reached: bool = False
     reached_at: int = 0
 
@@ -190,8 +190,8 @@ class TemporalLinkType(Enum):
     """
 
     LED_TO = "led_to"
-    FORESHADOWS = "foreshadows"
-    BACKWARD_REFERENCE = "backward_reference"
+    FORESHADOWS = "foreshadows"  # noqa: V107 — wired via TemporalLinkType(value) deserialization in persistence.py + tests
+    BACKWARD_REFERENCE = "backward_reference"  # noqa: V107 — wired via TemporalLinkType(value) deserialization in persistence.py + tests
     ENABLED = "enabled"
 
 

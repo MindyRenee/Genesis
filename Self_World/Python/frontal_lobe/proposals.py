@@ -10,7 +10,7 @@ from Self_World.Python.frontal_lobe.improvement import ExperimentRecord, Proposa
 logger = logging.getLogger(__name__)
 
 
-class ProposalsMixin:
+class ProposalsMixin:  # noqa: V102 — wired via mind.py (Mind inherits ProposalsMixin)
     """Mixin for :class:`Mind` — see module docstring."""
 
     if TYPE_CHECKING:
@@ -22,7 +22,7 @@ class ProposalsMixin:
         """Return a summary of self-improvement proposals."""
         return self.self_improvement.proposals_summary()
 
-    def get_proposal_detail(self, proposal_id: int) -> str:
+    def get_proposal_detail(self, proposal_id: int) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Get full details of a specific proposal."""
         proposal = self.self_improvement.get_proposal(proposal_id)
         if proposal is None:
@@ -99,7 +99,7 @@ class ProposalsMixin:
             },
         )
 
-    def run_pending_experiments(self, max_experiments: int = 1) -> list[dict[str, Any]]:
+    def run_pending_experiments(self, max_experiments: int = 1) -> list[dict[str, Any]]:  # noqa: V105 — wired via basal_ganglia/volition.py
         """Run pending proposals through the verification pipeline.
 
         The queue drains itself — each pending proposal whose edit is

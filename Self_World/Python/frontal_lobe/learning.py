@@ -3826,7 +3826,7 @@ class SelfDirectedLearner:
                 return True
         return False
 
-    def _has_any_edge(self, source: str, target: str) -> bool:
+    def _has_any_edge(self, source: str, target: str) -> bool:  # noqa: V105 — wired via temporal_lobe/concepts/edge_proposer.py
         """Check if any edge exists between two concepts (either direction)."""
         for edge in self.network.get_edges(source, "out"):
             if edge.target == target:

@@ -337,7 +337,7 @@ class Analogizer:
             del self._insights[: len(self._insights) - 500]
         return added
 
-    def discover_and_accept(
+    def discover_and_accept(  # noqa: V105 — wired via temporal_lobe/concepts/* + sleep/wake_cycle.py
         self,
         max_pairs: int = _DEFAULT_MAX_PAIRS,
         max_inferences_per_pair: int = _DEFAULT_MAX_INFERENCES_PER_PAIR,
@@ -894,7 +894,7 @@ class Analogizer:
             },
         }
 
-    def restore_from_dict(self, data: dict[str, object]) -> None:
+    def restore_from_dict(self, data: dict[str, object]) -> None:  # noqa: V105 — wired via tests/python/test_reasoning.py
         """Restore state from persistence."""
         self._insights = []
         insights_raw = data.get("insights", [])

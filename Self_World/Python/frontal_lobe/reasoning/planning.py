@@ -1088,7 +1088,7 @@ class Planner:
             ],
         }
 
-    def restore_from_dict(self, data: dict[str, object]) -> None:
+    def restore_from_dict(self, data: dict[str, object]) -> None:  # noqa: V105 — wired via tests/python/test_reasoning.py
         """Restore state from persistence."""
 
         def _int_val(key: str) -> int:

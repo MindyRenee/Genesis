@@ -812,7 +812,7 @@ class SelfComposer:
         # Filter by trust level
         return [(kind, text) for kind, text, sensitivity in parts if trust_level >= sensitivity]
 
-    def insight_predicates(
+    def insight_predicates(  # noqa: V105 — wired via temporal_lobe/vocabulary.py + tests/python/test_self.py
         self,
         reflection: Reflection,
         topics: list[str] | None = None,

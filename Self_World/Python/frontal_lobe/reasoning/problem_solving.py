@@ -1356,7 +1356,7 @@ class ProblemSolver:
             ],
         }
 
-    def restore_from_dict(self, data: dict[str, object]) -> None:
+    def restore_from_dict(self, data: dict[str, object]) -> None:  # noqa: V105 — wired via tests/python/test_reasoning.py
         """Restore state from persistence."""
         solved = data.get("solved_count", 0)
         blocked = data.get("blocked_count", 0)

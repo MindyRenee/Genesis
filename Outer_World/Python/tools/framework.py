@@ -1294,9 +1294,7 @@ def search_text(
     prune = {".git", ".venv", "venv", "env", ".direnv", "node_modules", "target", "__pycache__"}
     for dirpath, dirnames, filenames in os.walk(base):
         dirnames[:] = [
-            d
-            for d in dirnames
-            if d not in prune and (include_hidden or not d.startswith("."))
+            d for d in dirnames if d not in prune and (include_hidden or not d.startswith("."))
         ]
         for name in filenames:
             if scanned >= 20000 or len(matches) >= limit:
@@ -1623,11 +1621,9 @@ def process_list(limit: int = 20, sort: str = "cpu") -> ToolResult:
             continue
         except Exception:  # noqa: BLE001
             continue
-    rows.sort(key=lambda r: (r["memory_percent"] if by_mem else r["cpu_percent"]), reverse=True)
+    rows.sort(key=lambda r: r["memory_percent"] if by_mem else r["cpu_percent"], reverse=True)
     rows = rows[:limit]
-    lines = [
-        f"{'PID':>7} {'CPU%':>6} {'MEM%':>6} {'RSS':>10}  NAME"
-    ]
+    lines = [f"{'PID':>7} {'CPU%':>6} {'MEM%':>6} {'RSS':>10}  NAME"]
     for row in rows:
         lines.append(
             f"{row['pid']:>7} {row['cpu_percent']:>6.1f} {row['memory_percent']:>6.1f} "
@@ -2023,8 +2019,7 @@ def maintenance_cleanup(
         return ToolResult(
             success=False,
             error=(
-                f"unknown categories {sorted(unknown)}; "
-                f"known: {sorted(_CLEANUP_CATEGORIES)} or all"
+                f"unknown categories {sorted(unknown)}; known: {sorted(_CLEANUP_CATEGORIES)} or all"
             ),
         )
     if not selected:
@@ -2061,9 +2056,7 @@ def maintenance_cleanup(
     if action == "preview":
         lines = [f"cleanup preview: {len(items)} director(ies), {_fmt_bytes(total)}"]
         for item in items[:100]:
-            lines.append(
-                f"{_fmt_bytes(item['bytes']):>10}  {item['category']:<14} {item['path']}"
-            )
+            lines.append(f"{_fmt_bytes(item['bytes']):>10}  {item['category']:<14} {item['path']}")
         if len(items) > 100:
             lines.append(f"…and {len(items) - 100} more")
         return ToolResult(
@@ -2266,8 +2259,7 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "git_log",
-        "Show recent commits for the repo containing path "
-        "(hash, date, subject).",
+        "Show recent commits for the repo containing path (hash, date, subject).",
         git_log,
     ),
     (
@@ -2279,14 +2271,12 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "process_list",
-        "List the busiest processes by CPU (default) or memory "
-        "(sort=mem). Read-only.",
+        "List the busiest processes by CPU (default) or memory (sort=mem). Read-only.",
         process_list,
     ),
     (
         "memory_status",
-        "System memory/swap, this process RSS/VMS, and Python GC "
-        "counts/stats. Read-only.",
+        "System memory/swap, this process RSS/VMS, and Python GC counts/stats. Read-only.",
         memory_status,
     ),
     (
@@ -2311,8 +2301,7 @@ _BUILTIN_TOOLS: tuple[tuple[str, str, Callable[..., ToolResult]], ...] = (
     ),
     (
         "hardware_info",
-        "Hardware/OS facts from lscpu, lsblk, sensors, and "
-        "hostnamectl when installed. Read-only.",
+        "Hardware/OS facts from lscpu, lsblk, sensors, and hostnamectl when installed. Read-only.",
         hardware_info,
     ),
     (

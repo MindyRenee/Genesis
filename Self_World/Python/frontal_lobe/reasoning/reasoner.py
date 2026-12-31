@@ -475,7 +475,7 @@ class Reasoner:
             step_conf=self._TRANSITIVE,
             reasoning_type=ReasoningType.DEDUCTIVE,
             min_emit_depth=1,
-            emit_conf=lambda hops, conf: conf,
+            emit_conf=lambda hops, conf: conf,  # noqa: V107 — emit_conf lambda signature param — invoked by _best_first_chains
             conclusion=lambda edge, via: (
                 f"{concept_id} {edge.relation.value} {edge.target}"
                 + (f" (transitively, through {via})" if via != "—" else "")
@@ -499,7 +499,7 @@ class Reasoner:
             step_conf=0.7,
             reasoning_type=ReasoningType.CAUSAL,
             min_emit_depth=2,
-            emit_conf=lambda hops, conf: conf,
+            emit_conf=lambda hops, conf: conf,  # noqa: V107 — emit_conf lambda signature param — invoked by _best_first_chains
             conclusion=lambda edge, _via: (
                 f"{concept_id} ultimately leads to {edge.target} through a causal chain"
             ),
@@ -1301,7 +1301,7 @@ class Reasoner:
             confidence=sum(a[2] for a in agents) / len(agents),
         )
 
-    def answer_question(self, subject: str, question_type: str) -> ReasoningResult | None:
+    def answer_question(self, subject: str, question_type: str) -> ReasoningResult | None:  # noqa: V105 — wired via Inner_World/thought_composer.py + tests/python/test_reasoning.py
         """Attempt to answer a question about a concept.
 
         question_type: "what_is", "why", "how", "what_causes",
@@ -1535,7 +1535,7 @@ class Reasoner:
             )
         return None
 
-    def explain_relation(self, concept_a: str, concept_b: str) -> ReasoningResult | None:
+    def explain_relation(self, concept_a: str, concept_b: str) -> ReasoningResult | None:  # noqa: V105 — wired via Inner_World/thought_composer.py + tests/python/test_reasoning.py
         """Explain the relationship between two concepts via graph traversal and deduction.
 
         Checks direct edges in both directions, multi-hop shortest paths,
@@ -1666,7 +1666,7 @@ class Reasoner:
                 )
         return None
 
-    def explain_process(
+    def explain_process(  # noqa: V105 — wired via Inner_World/thought_composer.py + tests/python/test_reasoning.py
         self, process_name: str, subject: str | None = None
     ) -> ReasoningResult | None:
         """Explain a physical, chemical, biological, or cognitive process.
@@ -1718,7 +1718,7 @@ class Reasoner:
             )
         return None
 
-    def compare_concepts(self, concept_a: str, concept_b: str) -> ReasoningResult | None:
+    def compare_concepts(self, concept_a: str, concept_b: str) -> ReasoningResult | None:  # noqa: V105 — wired via Inner_World/thought_composer.py + tests/python/test_reasoning.py
         """Compare and contrast two concepts by examining shared categories and distinguishing"
         "features."""
         ca = self.network._resolve(concept_a) or concept_a.lower()
@@ -1770,7 +1770,7 @@ class Reasoner:
             )
         return None
 
-    def explain_affordances(self, concept_name: str) -> ReasoningResult | None:
+    def explain_affordances(self, concept_name: str) -> ReasoningResult | None:  # noqa: V105 — wired via Inner_World/thought_composer.py + tests/python/test_reasoning.py
         """Explain the affordances, functions, and ecological/practical roles of a concept."""
         cid = self.network._resolve(concept_name) or concept_name.lower()
         c = self.network.get_concept(cid)
@@ -1995,7 +1995,7 @@ class Reasoner:
             knowledge=knowledge,
         )
 
-    def explain_why(self, subject: str, object_: str) -> ReasoningResult | None:
+    def explain_why(self, subject: str, object_: str) -> ReasoningResult | None:  # noqa: V105 — wired via Inner_World/thought_composer.py + tests/python/test_reasoning.py
         """Explain why a subject needs/depends on an object.
 
         Traces the causal chain: subject depends_on object → object
@@ -2255,7 +2255,7 @@ class ProbabilisticReasoning:
         belief.update(positive, weight)
         return belief
 
-    def probabilistic_infer(
+    def probabilistic_infer(  # noqa: V105 — wired via basal_ganglia/action_feedback.py + tests/python/test_reasoning.py
         self,
         prior: tuple[str, str, str],
         evidence: list[tuple[str, str, str, bool, float]],

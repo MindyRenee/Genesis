@@ -601,7 +601,7 @@ class ExecutiveFunction:
             "active_intention": self._active_intention,
         }
 
-    def restore_from_dict(self, data: dict[str, object]) -> None:
+    def restore_from_dict(self, data: dict[str, object]) -> None:  # noqa: V105 — wired via brainstem/lifecycle.py restoration table ('executive')
         """Restore persistent intentions after validating their shape."""
         raw = data.get("intentions", [])
         if not isinstance(raw, list):
@@ -652,7 +652,7 @@ class ExecutiveFunction:
             if intention.actionable and intention.status in {"pending", "active"}
         )
 
-    def ingest_candidates(self, candidates: list[dict[str, object]]) -> list[ExecutiveIntention]:
+    def ingest_candidates(self, candidates: list[dict[str, object]]) -> list[ExecutiveIntention]:  # noqa: V105 — wired via sleep/inner_life.py + brainstem/metronome.py
         """Convert salient cognitive signals into persistent objectives.
 
         Signal producers provide meaning and salience; the executive owns

@@ -5,12 +5,12 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from Self_World.Python.temporal_lobe.comprehension import Comprehension
 from Inner_World.Python.language_latent_space import (
     LanguageLatentSpace,
     decode_ascii,
     encode_ascii,
 )
+from Self_World.Python.temporal_lobe.comprehension import Comprehension
 
 
 def test_ascii_encoding_is_lossless_for_ascii() -> None:

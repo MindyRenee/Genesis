@@ -418,7 +418,7 @@ class DriftDiffusionModel:
         """List of registered options."""
         return list(self._accumulators.keys())
 
-    @property
+    @property  # noqa: V106 — wired via sleep/inner_life.py + tests/python/test_reasoning.py
     def has_pending(self) -> bool:
         """Whether any accumulator has pending (un-integrated) drift."""
         return any(acc._pending_drift != 0.0 for acc in self._accumulators.values())

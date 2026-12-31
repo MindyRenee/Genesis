@@ -1142,7 +1142,7 @@ class AutonomousLearner:
                 self._urgent_queue.append(topic)
         self._man_page_topics_seeded = True
 
-    def stop(self) -> None:
+    def stop(self) -> None:  # noqa: V105 — wired via brainstem/lifecycle.py (self.learner.stop())
         """Close the learner state; later metronome ticks do nothing."""
         self._running = False
         self._stop_event.set()
@@ -1163,7 +1163,7 @@ class AutonomousLearner:
         self._next_learning_at = 0.0
         self._idle_consolidated = False
 
-    def throttle(self) -> None:
+    def throttle(self) -> None:  # noqa: V105 — wired via mind.py set_throttle_callbacks(throttle=...)
         """Throttle learning — slow down without fully pausing.
 
         Called by the emotional regulator when it detects sustained
@@ -1185,7 +1185,7 @@ class AutonomousLearner:
             self._emit("learning", "throttled")
         self._throttled = True
 
-    def unthrottle(self) -> None:
+    def unthrottle(self) -> None:  # noqa: V105 — wired via mind.py set_throttle_callbacks(unthrottle=...)
         """Resume normal learning speed after throttling.
 
         Called by the emotional regulator when CPU stress has receded.
@@ -1196,7 +1196,7 @@ class AutonomousLearner:
         self._next_learning_at = 0.0
         self._idle_consolidated = False
 
-    def volition_grant(self) -> None:
+    def volition_grant(self) -> None:  # noqa: V105 — wired via basal_ganglia/volition.py
         """Grant permission for one non-urgent learning cycle.
 
         Called by the volition system when the learn urge fires. This
@@ -1276,7 +1276,7 @@ class AutonomousLearner:
         """
         return self._sources.is_offline
 
-    def notify_state_change(self) -> None:
+    def notify_state_change(self) -> None:  # noqa: V105 — wired via brainstem/metronome.py
         """Notify the learner that emotional/brain-wave state changed.
 
         This wakes the learner from any state-gated wait so it can
@@ -1303,7 +1303,7 @@ class AutonomousLearner:
             self._next_learning_at = 0.0
             self._idle_consolidated = False
 
-    def add_urgent_topic(self, topic: str) -> None:
+    def add_urgent_topic(self, topic: str) -> None:  # noqa: V105 — wired via mind.py
         """Add a topic it was just asked about but didn't know.
 
         These take absolute priority over curiosity and agency topics
@@ -1414,7 +1414,7 @@ class AutonomousLearner:
     # These map a curiosity question to a topic it can look up.
     _LEARNABLE_TYPES = frozenset({"isolation", "uncertainty", "causation"})
 
-    def learn_from_curiosity(self, questions: list) -> int:
+    def learn_from_curiosity(self, questions: list) -> int:  # noqa: V105 — wired via sleep/inner_life.py
         """Queue curiosity questions for autonomous learning.
 
         This is the bridge between curiosity and learning: when Genesis
@@ -2633,7 +2633,7 @@ class AutonomousLearner:
 
         return result
 
-    def ingest_endogenous(self, sr: SourceResult, topic: str) -> LearningResult | None:
+    def ingest_endogenous(self, sr: SourceResult, topic: str) -> LearningResult | None:  # noqa: V105 — wired via infrastructure/man_review.py
         """Learn content that is part of herself — her own man pages.
 
         Same extraction pathway as fetched sources: concepts,
@@ -2676,7 +2676,7 @@ class AutonomousLearner:
         self._relationships_learned += len(new_relationships)
         return result
 
-    def ingest_json(
+    def ingest_json(  # noqa: V105 — wired via infrastructure/json_reader.py
         self, text: str, topic: str, source_name: str = "json"
     ) -> LearningResult | None:
         """Learn a JSON document — structure and bindings, not just words.
@@ -4238,7 +4238,7 @@ class AutonomousLearner:
 
     # ─── Catastrophic forgetting protection ──────────────────────
 
-    def protect_important_concepts(self) -> int:
+    def protect_important_concepts(self) -> int:  # noqa: V105 — wired via sleep/wake_cycle.py
         """Identify and protect important concepts from forgetting.
 
         Uses elastic weight consolidation: concepts that are highly
@@ -4256,7 +4256,7 @@ class AutonomousLearner:
                 self._protected_concepts.add(cid)
         return len(self._protected_concepts)
 
-    def replay_consolidation(self) -> int:
+    def replay_consolidation(self) -> int:  # noqa: V105 — wired via sleep/wake_cycle.py
         """Replay important concepts to protect against forgetting.
 
         Replay-based protection: periodically re-activates important
@@ -4284,7 +4284,7 @@ class AutonomousLearner:
         """Number of concepts protected from forgetting."""
         return len(self._protected_concepts)
 
-    @property
+    @property  # noqa: V106 — wired via temporal_lobe/dual.py + sleep/inner_life.py
     def replay_count(self) -> int:
         """Number of replay consolidation cycles performed."""
         return self._replay_count

@@ -1231,7 +1231,7 @@ class TaskCompetence:
         than undirected novelty."""
         return self._ledger(context.schema).epistemic_bonus(action, state)
 
-    def predicted_goal_gain(self, context: TaskContext, action: str, state: State) -> float:
+    def predicted_goal_gain(self, context: TaskContext, action: str, state: State) -> float:  # noqa: V105 — wired via parietal_lobe/spatial/solver.py + tests/python/test_world_hypotheses.py
         """Goal-score change predicted for ``action`` by the schema's
         effect models — means-ends evaluation through the learned
         transition model, not through the grid."""
@@ -1466,7 +1466,7 @@ class TaskCompetence:
     def skill_count(self) -> int:
         return len(self.skills)
 
-    @property
+    @property  # noqa: V106 — wired via temporal_lobe/concepts/schema_induction.py + Inner_World/memory/semantic.py
     def schema_count(self) -> int:
         return len(self.schemas)
 
@@ -1485,7 +1485,7 @@ class TaskCompetence:
             logger.debug("competence checkpoint save failed", exc_info=True)
             return False
 
-    def restore_checkpoint(self, path: Path) -> str:
+    def restore_checkpoint(self, path: Path) -> str:  # noqa: V105 — wired via brainstem/lifecycle.py (task_competence.restore_checkpoint)
         """Adopt a checkpoint only when it carries more evidence.
 
         ``transition_count`` is cumulative, so the file wins strictly

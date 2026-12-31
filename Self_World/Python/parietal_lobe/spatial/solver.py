@@ -887,6 +887,12 @@ class SpatialReasoner:
         self._last_induction = {
             "rule": inductor.describe(),
             "dictionary_replaced": replaced,
+            # Tile-level answer shape per query — the substitution
+            # rule's flat consequent list before reassembly layout.
+            "answer_tiles": [
+                None if seq is None else len(seq)
+                for seq in (inductor.apply_seq(q) for q in queries)
+            ],
         }
         if rule is None:
             return None

@@ -427,7 +427,7 @@ def concept_induction_features(concept: Any) -> frozenset[str]:
     return frozenset(feats)
 
 
-def dlpfc_category_pass(network: Any, inductor: DorsolateralPFC) -> dict[str, Any]:
+def dlpfc_category_pass(network: Any, inductor: DorsolateralPFC) -> dict[str, Any]:  # noqa: V103 — wired via sleep/wake_cycle.py
     """One induction pass over the concept network.
 
     Mid-DLPFC acquires a rule from labeled examples and disengages

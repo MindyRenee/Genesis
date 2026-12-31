@@ -50,7 +50,7 @@ RECORDABLE_PROVENANCE = frozenset({"conjectured", "read", "empirical"})
 _GLOBAL_WORKBENCH: ResearchWorkbench | None = None
 
 
-def get_workbench() -> ResearchWorkbench:
+def get_workbench() -> ResearchWorkbench:  # noqa: V103 — wired via Outer_World/tools/framework.py
     """Return the shared workbench, bound to the default data dir."""
     global _GLOBAL_WORKBENCH
     if _GLOBAL_WORKBENCH is None:
@@ -182,7 +182,7 @@ class ResearchWorkbench:
 
     # ─── Threads ─────────────────────────────────────────────────
 
-    def open_problem(self, statement: str) -> ResearchThread:
+    def open_problem(self, statement: str) -> ResearchThread:  # noqa: V105 — wired via basal_ganglia/volition.py + infrastructure/config.py
         """Open a thread for a problem statement.
 
         The same statement reopens the same thread rather than
@@ -261,13 +261,13 @@ class ResearchWorkbench:
         """Record something she suspects is true — unverified by birth."""
         return self._add_claim(thread_id, statement, "conjectured", note=note)
 
-    def record_reading(
+    def record_reading(  # noqa: V105 — wired via Outer_World/tools/framework.py
         self, thread_id: str, statement: str, source: str = "", note: str = ""
     ) -> Claim:
         """Record something taken from literature, with its source."""
         return self._add_claim(thread_id, statement, "read", note=note, source=source)
 
-    def mark_empirical(self, thread_id: str, claim_id: str, evidence: str = "") -> Claim:
+    def mark_empirical(self, thread_id: str, claim_id: str, evidence: str = "") -> Claim:  # noqa: V105 — wired via Outer_World/tools/framework.py
         """Mark a conjecture as numerically supported — still not proven."""
         thread = self._require(thread_id)
         claim = self._require_claim(thread, claim_id)
@@ -280,7 +280,7 @@ class ResearchWorkbench:
         self._save()
         return claim
 
-    def record_attempt(
+    def record_attempt(  # noqa: V105 — wired via Outer_World/tools/framework.py
         self,
         thread_id: str,
         approach: str,
@@ -373,7 +373,7 @@ class ResearchWorkbench:
 
     # ─── Working a thread ────────────────────────────────────────
 
-    def work(
+    def work(  # noqa: V105 — wired via basal_ganglia/volition.py
         self,
         thread_id: str | None = None,
         rng: random.Random | None = None,

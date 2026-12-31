@@ -369,7 +369,7 @@ class ActingLoop:
 
     # ─── Public entry ────────────────────────────────────────────────
 
-    def act_once(self) -> ActingResult | None:
+    def act_once(self) -> ActingResult | None:  # noqa: V105 — wired via basal_ganglia/volition.py + tests/python/test_agency.py
         """Let the executive select an objective, then execute it."""
         intention = self.propose()
         selected = None
@@ -422,7 +422,7 @@ class ActingLoop:
         self._finish(result)
         return result
 
-    def draw_once(self) -> ActingResult:
+    def draw_once(self) -> ActingResult:  # noqa: V105 — wired via basal_ganglia/volition.py + tests/python/test_agency.py
         """Sit her at the easel — open the studio, nothing more.
 
         Called when the draw urge sits her down. The studio controls
@@ -484,7 +484,7 @@ class ActingLoop:
         self._finish(result)
         return result
 
-    def studio_command(self, args: str) -> str | None:
+    def studio_command(self, args: str) -> str | None:  # noqa: V105 — wired via mind.py + tests/python/test_agency.py
         """Run one studio tool call written as a short command by her.
 
         Syntax: ``studio_tool key=value key=value ...``. Values parse as
@@ -564,7 +564,7 @@ class ActingLoop:
         self._finish(result)
         return result
 
-    def tool_command(self, args: str) -> str | None:
+    def tool_command(self, args: str) -> str | None:  # noqa: V105 — wired via mind.py + tests/python/test_agency.py
         """Run one tool call written as a short command by her.
 
         Two forms::

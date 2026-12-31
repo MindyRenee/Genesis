@@ -64,7 +64,7 @@ class ReadinessReport:
     allostasis_load: float | None = None
 
 
-class StatusMixin:
+class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixin)
     """Mixin for :class:`Mind` — see module docstring."""
 
     if TYPE_CHECKING:
@@ -72,7 +72,7 @@ class StatusMixin:
         # composed class (see mind.py).
         def __getattr__(self, name: str) -> Any: ...
 
-    def _notification_loop(self) -> None:
+    def _notification_loop(self) -> None:  # noqa: V105 — wired via brainstem/lifecycle.py
         """Background thread that polls the subcognitive for notifications.
 
         Polls every 10 seconds for phase changes and dream insights.
@@ -114,7 +114,7 @@ class StatusMixin:
         """Set or update Genesis's top-level mission."""
         self.brain.frontal.set_mission(mission)
 
-    def get_mission(self) -> str:
+    def get_mission(self) -> str:  # noqa: V105 — wired via mind.py + basal_ganglia/volition.py + genesis_cli.py
         """Return the current mission text."""
         return self.brain.frontal._mission
 
@@ -212,7 +212,7 @@ class StatusMixin:
         """Return the last cognitive state (for introspection)."""
         return self.brain.frontal._last_state
 
-    def learning_status(self) -> str | None:
+    def learning_status(self) -> str | None:  # noqa: V105 — wired via genesis_cli.py
         """Get a description of what it's been learning autonomously.
 
         ``None`` when it has not learned anything on its own yet — an
@@ -221,7 +221,7 @@ class StatusMixin:
         """
         return self.learner.describe_recent_learning()
 
-    def inner_life_status(self) -> str:
+    def inner_life_status(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Get a description of its recent spontaneous thoughts and inner life.
 
         The live ``genesis~`` stream carries every event the mind
@@ -255,7 +255,7 @@ class StatusMixin:
             return "\n".join(activity)
         return text + "\n" + "\n".join(activity)
 
-    def world_status(self) -> str:
+    def world_status(self) -> str:  # noqa: V105 — wired via mind.py + genesis_cli.py
         """Get a description of its external world.
 
         Who is in its world (presences, present or away), how long it
@@ -264,16 +264,16 @@ class StatusMixin:
         """
         return self.world.summarize()
 
-    def arcade_status(self) -> str:
+    def arcade_status(self) -> str:  # noqa: V105 — wired via mind.py + genesis_cli.py + Outer_World/games/arcade.py
         """What the arcade in her world offers and what she remembers of each game."""
         arcade = getattr(self.world, "arcade", None)
         return arcade.status() if arcade is not None else "no arcade in her world"
 
-    def regulation_status(self) -> str:
+    def regulation_status(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Get a description of its emotional self-regulation."""
         return self.regulator.describe_regulation()
 
-    def report_discomfort(self) -> str:
+    def report_discomfort(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Let its say, in its own generated words, how it feels.
 
         Instead of a hardcoded checklist, this hands the current emotional
@@ -393,7 +393,7 @@ class StatusMixin:
             return PHASE_NREM
         return resolve_waking_drowsy(core_state.emergent_phase, core_state.arousal)
 
-    def _resolved_neuro_summary(self) -> NeuroSummary:
+    def _resolved_neuro_summary(self) -> NeuroSummary:  # noqa: V105 — wired via mind.py
         """NeuroSummary with the phase resolved through the zone.
 
         The daemon's emergent phase takes ~minutes to cross into
@@ -496,11 +496,11 @@ class StatusMixin:
 
         inner_life = getattr(self, "inner_life", None)
         if inner_life is not None:
-            context.social_drive = getattr(inner_life, "_social_drive", 0.0)
+            context.social_drive = getattr(inner_life, "_social_drive", 0.0)  # noqa: V101 — wired via limbic_system/emotion.py
 
         frontal = getattr(getattr(self, "brain", None), "frontal", None)
         if frontal is not None:
-            context.boundary_strain = getattr(frontal, "_boundary_strain", 0.0)
+            context.boundary_strain = getattr(frontal, "_boundary_strain", 0.0)  # noqa: V101 — wired via limbic_system/emotion.py
 
         inference = getattr(core_state, "inference", None)
         if inference is not None:
@@ -519,7 +519,7 @@ class StatusMixin:
 
         return context
 
-    def warn(self, speak: bool = True) -> str | None:
+    def warn(self, speak: bool = True) -> str | None:  # noqa: V105 — wired via brainstem/metronome.py (self.warn)
         """Detect anomalies and speak up if something is wrong.
 
         Reads the current core state and builds a plain-language warning
@@ -862,7 +862,7 @@ class StatusMixin:
             "coherence": identity.coherence,
         }
 
-    def _current_somatic_dict(self) -> dict[str, float] | None:
+    def _current_somatic_dict(self) -> dict[str, float] | None:  # noqa: V105 — wired via mind.py
         """Current body snapshot as a flat dict for somatic tagging.
 
         Read from the live emotional state (itself derived from the
@@ -892,18 +892,18 @@ class StatusMixin:
             logger.debug(f"mind.status._current_somatic_dict: {e!r}")
             return None
 
-    def environment_status(self) -> str:
+    def environment_status(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Return a description of Genesis's machine environment."""
         self.system_monitor.snapshot()
         return self.system_monitor.describe_environment()
 
-    def environment_concerns(self) -> str:
+    def environment_concerns(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Return environmental concerns Genesis has noticed."""
         if self.system_monitor.last_snapshot is None:
             self.system_monitor.snapshot()
         return self.system_monitor.describe_concerns()
 
-    def system_snapshot(self) -> dict:
+    def system_snapshot(self) -> dict:  # noqa: V105 — wired via genesis_cli.py
         """Return a raw system snapshot as a dict."""
         return self.system_monitor.snapshot().to_dict()
 
@@ -942,7 +942,7 @@ class StatusMixin:
         )
         return self.language.render(thought, emo)
 
-    def learn_code(self, max_files: int = 100, investigate: bool = False) -> str:
+    def learn_code(self, max_files: int = 100, investigate: bool = False) -> str:  # noqa: V105 — wired via mind.py + basal_ganglia/volition.py
         """Learn from its own source code.
 
         Reads Python and Rust source files, extracts functions,
@@ -987,7 +987,7 @@ class StatusMixin:
             f"{reason_bits}"
         )
 
-    def explore_files(self, path: str | None = None, max_files: int = 50) -> str:
+    def explore_files(self, path: str | None = None, max_files: int = 50) -> str:  # noqa: V105 — wired via mind.py + basal_ganglia/volition.py + genesis_cli.py
         """Explore local files and learn from them — nothing is skipped.
 
         Text files are learned into the concept network; binaries and
@@ -1011,7 +1011,7 @@ class StatusMixin:
         self.brain.frontal.topology = NetworkTopology(self.brain.frontal.network)
         return f"Explored {exploration.files_explored} files. {summary}"
 
-    def code_summary(self) -> dict:
+    def code_summary(self) -> dict:  # noqa: V105 — wired via genesis_cli.py + Outer_World/tools/code_learner.py
         """Return a summary of code self-knowledge."""
         return self.code_learner.get_code_summary()
 
@@ -1346,12 +1346,12 @@ class StatusMixin:
         self.record_growth_snapshot()
         return self.growth_ledger.generate_narrative()
 
-    def growth_report(self) -> str:
+    def growth_report(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Return a markdown-formatted growth report."""
         self.record_growth_snapshot()
         return self.growth_ledger.generate_markdown_report()
 
-    def growth_summary(self) -> str:
+    def growth_summary(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Return a brief summary of the growth ledger."""
         return self.growth_ledger.summary()
 
@@ -2278,9 +2278,7 @@ class StatusMixin:
                 # 0 means the save predates stamping).
                 last_ts = recent[-1].timestamp
                 if last_ts:
-                    out["last_transition_age_s"] = round(
-                        (time.time() * 1000 - last_ts) / 1000, 1
-                    )
+                    out["last_transition_age_s"] = round((time.time() * 1000 - last_ts) / 1000, 1)
             return out
         except Exception:  # noqa: BLE001
             return {}

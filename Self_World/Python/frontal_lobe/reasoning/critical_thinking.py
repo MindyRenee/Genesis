@@ -847,7 +847,7 @@ class CriticalThinker:
             ],
         }
 
-    def restore_from_dict(self, data: dict[str, object]) -> None:
+    def restore_from_dict(self, data: dict[str, object]) -> None:  # noqa: V105 — wired via tests/python/test_reasoning.py
         """Restore state from persistence."""
         downgraded = data.get("downgraded_count", 0)
         upgraded = data.get("upgraded_count", 0)
