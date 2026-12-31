@@ -175,15 +175,16 @@ def test_save_load_sqlite_roundtrip(tmp_path) -> None:
         c, rc = restored._coords[eid], restored._records[eid]
         hc, hr = horn._coords[eid], horn._records[eid]
         assert (c.x, c.r, c.theta, c.shell, c.bucket, c.horn) == (
-            hc.x, hc.r, hc.theta, hc.shell, hc.bucket, hc.horn
+            hc.x,
+            hc.r,
+            hc.theta,
+            hc.shell,
+            hc.bucket,
+            hc.horn,
         )
-        assert (rc.text, rc.salience, rc.compressed) == (
-            hr.text, hr.salience, hr.compressed
-        )
+        assert (rc.text, rc.salience, rc.compressed) == (hr.text, hr.salience, hr.compressed)
         assert rc.emotional_tag == hr.emotional_tag
-    assert sum(restored._junction_counts.values()) == sum(
-        horn._junction_counts.values()
-    )
+    assert sum(restored._junction_counts.values()) == sum(horn._junction_counts.values())
     assert set(restored._throat_trace) == set(horn._throat_trace)
     # Recall and search resolve identically off the sqlite store.
     assert restored.recall(1) is not None

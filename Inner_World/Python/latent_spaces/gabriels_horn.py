@@ -1686,11 +1686,7 @@ class GabrielHornMemory:
             for eid, ts, text, sal, emo, et, sm, comp in con.execute(
                 "SELECT id, ts, text, sal, emo, etype, smod, comp FROM episodes"
             ):
-                tag = (
-                    [float(v) for v in np.frombuffer(emo, dtype="<f8")]
-                    if emo
-                    else []
-                )
+                tag = [float(v) for v in np.frombuffer(emo, dtype="<f8")] if emo else []
                 self._records[int(eid)] = HornRecord(
                     episode_id=int(eid),
                     timestamp=int(ts),
@@ -1716,13 +1712,10 @@ class GabrielHornMemory:
                 )
 
             legacy_optics = (
-                meta.get("optics_pending") == "1"
-                or int(meta.get("optics_version", "0")) < 2
+                meta.get("optics_pending") == "1" or int(meta.get("optics_version", "0")) < 2
             )
             if not legacy_optics:
-                for kind, fkey, cnt, vec in con.execute(
-                    "SELECT kind, fkey, cnt, vec FROM fields"
-                ):
+                for kind, fkey, cnt, vec in con.execute("SELECT kind, fkey, cnt, vec FROM fields"):
                     arr = np.frombuffer(vec, dtype=np.complex64).copy()
                     if kind == "bucket":
                         bkey = self._bucket_key_decode(int(fkey))
