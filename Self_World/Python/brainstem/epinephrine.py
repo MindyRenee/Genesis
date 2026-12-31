@@ -260,15 +260,17 @@ class Epinephrine:
     dynamics).
     """
 
-    index: int = CHEM_EPINEPHRINE
-    name: str = "epinephrine"
-    baseline: float = 0.15
-    receptor_adaptation_multiplier: float = 1.1
-    receptor_subtypes: tuple[str, str] = ("alpha-AR", "beta-AR")
-    receptor_subtype_balance: tuple[float, float] = (0.5, 0.5)
-    origin: tuple[str, ...] = ("adrenal medulla",)
-    projections: tuple[str, ...] = ("bloodstream",)
-    receptors: tuple[str, ...] = ("alpha-1", "alpha-2", "beta-1", "beta-2")
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "fast stress arousal, sympathetic activation, fight-or-flight"
-    metabolic_decay_rate: float = 0.0046
+    # Every field below is read literally by chemistry.describe()
+    # (Self_World/Python/chemistry.py) for the status/self-inquiry atlas.
+    index: int = CHEM_EPINEPHRINE  # noqa: V107
+    name: str = "epinephrine"  # noqa: V107
+    baseline: float = 0.15  # noqa: V107
+    receptor_adaptation_multiplier: float = 1.1  # noqa: V107
+    receptor_subtypes: tuple[str, str] = ("alpha-AR", "beta-AR")  # noqa: V107
+    receptor_subtype_balance: tuple[float, float] = (0.5, 0.5)  # noqa: V107
+    origin: tuple[str, ...] = ("adrenal medulla",)  # noqa: V107
+    projections: tuple[str, ...] = ("bloodstream",)  # noqa: V107
+    receptors: tuple[str, ...] = ("alpha-1", "alpha-2", "beta-1", "beta-2")  # noqa: V107
+    circadian_modifier: str = "1.0 (no circadian modulation)"  # noqa: V107
+    role: str = "fast stress arousal, sympathetic activation, fight-or-flight"  # noqa: V107
+    metabolic_decay_rate: float = 0.0046  # noqa: V107

@@ -104,6 +104,10 @@ impl ConsolidationEngine {
 
         // Check if plasticity gate is closed (chronic stress)
         if !state.memory.can_form_new_memories() {
+            // Report the real LTM count even though nothing was
+            // promoted — the field documents the store's size after
+            // the pass, not the number of promotions.
+            result.ltm_count = ltm.count();
             // Count entries: already-consolidated ones are skipped,
             // unconsolidated ones are blocked by the closed gate.
             for entry in stm.iter() {
@@ -117,7 +121,13 @@ impl ConsolidationEngine {
             return result;
         }
 
-        let consolidation_weight = state.memory.consolidation_weight;
+        // The weight comes from an mmap'd snapshot other writers can
+        // touch; a non-finite value would make every score NaN, and a
+        // NaN score fails `score < threshold` — promoting noise to LTM
+        // instead of skipping it. Zero is the fail-safe: nothing
+        // consolidates while the gate signal is unreadable.
+        let consolidation_weight =
+            crate::state::sanitize::finite_or(state.memory.consolidation_weight, 0.0);
 
         // Atomically snapshot all entries with their slot indices.
         // `iter_with_slots()` holds `access_lock` for the entire scan,
@@ -138,7 +148,11 @@ impl ConsolidationEngine {
             // Compute consolidation score
             let score = entry.salience * consolidation_weight;
 
-            if score < threshold {
+            // A non-finite score (NaN/inf surviving from a corrupt or
+            // legacy slot, or an overflowing salience×weight product)
+            // fails safe: skipped, never promoted. `score < threshold`
+            // alone would be false for NaN and let it through.
+            if !score.is_finite() || score < threshold {
                 result.skipped += 1;
                 continue;
             }
@@ -212,6 +226,31 @@ impl ConsolidationEngine {
     }
 }
 
+/// Expand a 12-element emotional tag (the STM/IPC wire format) into
+/// the full `LTM_EMOTIONAL_TAG_SIZE`-element tag used by `LtmStore::store`.
+///
+/// The STM ring buffer and the IPC wire format carry 12 effective levels
+/// (the original v2 chemical set). `LtmStore` stores
+/// `LTM_EMOTIONAL_TAG_SIZE` elements (currently also 12, but the store
+/// is the authority on the on-disk width). This helper centralises the
+/// expansion so that both the consolidation engine and the direct
+/// `STORE_EPISODE` IPC path produce identical LTM payloads.
+pub fn expand_emotional_tag(tag: &[f32; 12]) -> [f32; LTM_TAG_SIZE] {
+    let mut full_tag = [0.0f32; LTM_TAG_SIZE];
+    let tag_len = tag.len().min(LTM_TAG_SIZE);
+    full_tag[..tag_len].copy_from_slice(&tag[..tag_len]);
+    full_tag
+}
+
+/// Compute the 4-element compact tag `[arousal, valence, cortisol, dopamine]`
+/// from a full emotional tag.
+///
+/// This is a thin wrapper around `compute_compact_tag` so that callers
+/// outside this module do not need to know the full-tag width.
+pub fn compact_tag_from_12(tag: &[f32; 12]) -> [f32; 4] {
+    compute_compact_tag(&expand_emotional_tag(tag))
+}
+
 /// Compute a compact 4-element emotional tag from the full 12-element tag.
 ///
 /// [arousal, valence, cortisol, dopamine] — the four dimensions that
@@ -239,46 +278,21 @@ impl ConsolidationEngine {
 /// emotional tag. We use the non-hysteretic formula (no ±0.10 bias),
 /// which gives the "neutral" arousal — the value the system would
 /// converge to if it had no memory of its previous state.
-/// Expand a 12-element emotional tag (the STM/IPC wire format) into
-/// the full `LTM_EMOTIONAL_TAG_SIZE`-element tag used by `LtmStore::store`.
-///
-/// The STM ring buffer and the IPC wire format carry 12 effective levels
-/// (the original v2 chemical set). `LtmStore` stores
-/// `LTM_EMOTIONAL_TAG_SIZE` elements (currently also 12, but the store
-/// is the authority on the on-disk width). This helper centralises the
-/// expansion so that both the consolidation engine and the direct
-/// `STORE_EPISODE` IPC path produce identical LTM payloads.
-pub fn expand_emotional_tag(tag: &[f32; 12]) -> [f32; LTM_TAG_SIZE] {
-    let mut full_tag = [0.0f32; LTM_TAG_SIZE];
-    let tag_len = tag.len().min(LTM_TAG_SIZE);
-    full_tag[..tag_len].copy_from_slice(&tag[..tag_len]);
-    full_tag
-}
-
-/// Compute the 4-element compact tag `[arousal, valence, cortisol, dopamine]`
-/// from a full emotional tag.
-///
-/// This is a thin wrapper around `compute_compact_tag` so that callers
-/// outside this module do not need to know the full-tag width.
-pub fn compact_tag_from_12(tag: &[f32; 12]) -> [f32; 4] {
-    compute_compact_tag(&expand_emotional_tag(tag))
-}
-
 pub fn compute_compact_tag(full_tag: &[f32; LTM_TAG_SIZE]) -> [f32; 4] {
-    // Indices match chemical INDEX order:
-    // 0=Dopamine, 1=Serotonin, 2=NE, 3=ACh, 4=GABA, 5=Glutamate,
-    // 6=Cortisol, 7=Oxytocin, 8=Endorphin, 9=Histamine, 10=Adenosine, 11=BDNF
-    let da = full_tag[0];
-    let srt = full_tag[1];
-    let ne = full_tag[2];
-    let ach = full_tag[3];
-    let gaba = full_tag[4];
-    let glu = full_tag[5];
-    let cort = full_tag[6];
-    let oxy = full_tag[7];
-    let end = full_tag[8];
-    let hist = full_tag[9];
-    let adn = full_tag[10];
+    // Slot order is chemical INDEX order for the v2 set (indices
+    // 0–11). Named constants keep the mapping honest if the registry
+    // is ever reordered — a literal would silently misindex.
+    let da = full_tag[crate::neurochemical::dopamine::INDEX];
+    let srt = full_tag[crate::neurochemical::serotonin::INDEX];
+    let ne = full_tag[crate::neurochemical::norepinephrine::INDEX];
+    let ach = full_tag[crate::neurochemical::acetylcholine::INDEX];
+    let gaba = full_tag[crate::neurochemical::gaba::INDEX];
+    let glu = full_tag[crate::neurochemical::glutamate::INDEX];
+    let cort = full_tag[crate::neurochemical::cortisol::INDEX];
+    let oxy = full_tag[crate::neurochemical::oxytocin::INDEX];
+    let end = full_tag[crate::neurochemical::endorphin::INDEX];
+    let hist = full_tag[crate::neurochemical::histamine::INDEX];
+    let adn = full_tag[crate::neurochemical::adenosine::INDEX];
 
     // The 6 chemicals added in v3 are not in the 12-chemical tag.
     // Use their genetic defaults as approximations.

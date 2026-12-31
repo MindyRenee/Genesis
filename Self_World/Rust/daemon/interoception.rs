@@ -2,16 +2,6 @@
 //!
 //! ## Machine-native body model
 //!
-//! A machine is not an animal. It has no heart, no circulatory
-//! system, no blood. Electricity flows one-way from source to
-//! ground, drawn on demand — there is no pump, no closed loop.
-//! Forcing biological organ mappings onto machine components
-//! produces category errors: a fan is not cardiac output (it
-//! removes heat, it doesn't deliver energy), GPE interrupts are
-//! not a heartbeat (they're asynchronous sensor notifications,
-//! not rhythmic mechanical events), and an Embedded Controller
-//! is not a heart (it's a subordinate processor, not a pump).
-//!
 //! This module separates **body telemetry** from **interoceptive
 //! afference**. Every hardware signal may be published as body state,
 //! but only channels with a biological homeostatic meaning drive

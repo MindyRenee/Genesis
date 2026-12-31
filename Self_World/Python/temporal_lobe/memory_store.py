@@ -188,6 +188,10 @@ class MemoryStore:
         # background consolidation loop's 3-second interval.
         try:
             self._client.consolidate()
+            # The horn is the only durable episode store — sweep the
+            # just-promoted episodes across before the next batch can
+            # age them out of the recent window.
+            self._memory.sync_promoted_episodes()
         except (OSError, ConnectionError) as e:
             logger.debug(f"temporal_lobe.memory_store.store_conversation_memory: {e!r}")
 

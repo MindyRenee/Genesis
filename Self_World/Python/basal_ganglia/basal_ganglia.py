@@ -45,7 +45,7 @@ class SelectionResult:
     conflict: float
     effective_threshold: float
 
-    @property
+    @property  # noqa: V106 — wired: tests/python/test_action_selection.py winner-drive readout
     def selected_disinhibition(self) -> float:
         if self.selected is None:
             return 0.0
@@ -128,7 +128,7 @@ class BasalGanglia:
     VIGOR_GAIN: float = 0.2
     MIN_EFFECTIVE_THRESHOLD: float = 0.02
 
-    def select(
+    def select(  # noqa: V105 — wired: frontal_lobe/reasoning/decision.py action selection
         self,
         bids: list[ActionBid] | tuple[ActionBid, ...],
         *,

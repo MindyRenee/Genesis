@@ -385,19 +385,21 @@ class Adenosine:
     math on the Rust side, words here).
     """
 
-    index: int = CHEM_ADENOSINE
-    name: str = "adenosine"
-    baseline: float = 0.20
-    receptor_adaptation_multiplier: float = 0.3
-    receptor_subtypes: tuple[str, str] = ("A1", "A2A")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    origin: tuple[str, ...] = ("throughout brain (ATP byproduct)",)
-    projections: tuple[str, ...] = ("throughout brain (volume transmission)",)
-    receptors: tuple[str, ...] = ("A1", "A2A")
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "sleep pressure, Process S, glymphatic clearance"
-    accumulation_rate: float = 0.055  # per hour (biological default, tau = 18.2 h)
-    clearance_tau_hours: float = 4.2  # chi_s, Daan/Beersma/Borbély 1984
-    activity_coupling: float = 0.5
-    upper_asymptote: float = 0.95
-    lower_asymptote: float = 0.20
+    # Every field below is read literally by chemistry.describe()
+    # (Self_World/Python/chemistry.py) for the status/self-inquiry atlas.
+    index: int = CHEM_ADENOSINE  # noqa: V107
+    name: str = "adenosine"  # noqa: V107
+    baseline: float = 0.20  # noqa: V107
+    receptor_adaptation_multiplier: float = 0.3  # noqa: V107
+    receptor_subtypes: tuple[str, str] = ("A1", "A2A")  # noqa: V107
+    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)  # noqa: V107
+    origin: tuple[str, ...] = ("throughout brain (ATP byproduct)",)  # noqa: V107
+    projections: tuple[str, ...] = ("throughout brain (volume transmission)",)  # noqa: V107
+    receptors: tuple[str, ...] = ("A1", "A2A")  # noqa: V107
+    circadian_modifier: str = "1.0 (no circadian modulation)"  # noqa: V107
+    role: str = "sleep pressure, Process S, glymphatic clearance"  # noqa: V107
+    accumulation_rate: float = 0.055  # noqa: V107 — per hour (biological default, tau = 18.2 h)
+    clearance_tau_hours: float = 4.2  # noqa: V107 — chi_s, Daan/Beersma/Borbély 1984
+    activity_coupling: float = 0.5  # noqa: V107
+    upper_asymptote: float = 0.95  # noqa: V107
+    lower_asymptote: float = 0.20  # noqa: V107

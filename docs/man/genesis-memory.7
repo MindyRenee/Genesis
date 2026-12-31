@@ -100,6 +100,31 @@ as
 .IR horn_memory.npz
 in the data dir; the Rust mirror of the coordinate geometry lives in
 .BR store/gabriels_horn.rs .
+.PP
+The horn is the episodic store recall queries first. Each record's
+content is a deterministic complex phasor sum over its tokens,
+reshaped into a 32x64 complex field plane. Every field is propagated
+to its coordinate depth by the angular spectrum method — the exact
+scalar-diffraction solution of the Helmholtz equation — so spatial
+frequencies above the propagating cutoff decay as evanescent waves
+with distance: the throat's bandwidth floor is diffraction, not a
+parameter. The angular coordinate theta imprints a linear phase
+ramp, a reference-beam tilt in the sense of angularly multiplexed
+holographic storage, and the per-episode phase key is applied in the
+recording plane so unbinding stays exact after diffraction. Search
+itself ranks candidates by state fidelity \(em the squared overlap
+of query and record vectors \(em and prunes to the token inverted
+index's posting union, since an episode sharing no token with the
+query sits at the noise floor. The migrated corpus \(em daemon LTM,
+episodes.db, and journals, deduplicated on \(em(text, timestamp)\(em
+\(em makes the horn a superset of the SimHash index, so the daemon's
+\fBFIND_SIMILAR\fR only answers when the horn has nothing, and
+\fBFIND_SIMILAR_ARCHIVED\fR remains the cold-tier supplement that
+drives reconsolidation. Horn fidelity is mapped onto the 64-bit
+SimHash distance scale by a fitted linear calibration so the
+association gate and salience-minus-distance re-ranks keep their
+semantics; full episodes resolve through the daemon first and the
+horn record second.
 .SS The body's persistence
 The daemon owns the durable body stores in the data dir:
 .TP
@@ -143,6 +168,53 @@ for the body stores,
 for ring-buffer consolidation, and
 .I scripts/merge_incarnation_stores.py
 for the mind-side stores (concept archive plus edge-log replay).
+.SS Consolidation
+Short-term entries do not all become long-term memories. Each tick
+the daemon's
+.I ConsolidationEngine
+scans the STM ring buffer for entries not yet marked consolidated
+and scores each one:
+.IP
+score = entry.salience * memory.consolidation_weight
+.PP
+The weight is one of the emotional gating fields the neurochemical
+system publishes into
+.IR MemoryPointers :
+it rises with acetylcholine (encoding quality), a 0.3 baseline,
+and a cortisol\(en norepinephrine-gated consolidation boost
+\(em post-encoding glucocorticoids enhance consolidation in an
+inverted-U dose response, but only with concurrent adrenergic
+arousal. Entries scoring below the pass threshold (0.15) are left
+unconsolidated and decay as the ring overwrites them; entries
+above it are written to
+.IR ltm_store
+and flagged in place. A non-finite score fails safe and is
+skipped, never promoted.
+.PP
+The whole pass is gated on
+.BR MemoryPointers::plasticity_gate :
+when it falls to 0.1 or below \(em chronic stress, where accumulated
+allostatic load suppresses hippocampal plasticity \(em no entries
+are promoted at all; they are counted as blocked and remain in STM.
+Sleep is the primary consolidation window: the housekeeping pass
+runs consolidation during NREM and REM rather than skipping it,
+because sleep is when the brain replays and transfers experience.
+On promotion the entry's 12-chemical emotional tag \(em effective
+levels snapshotted at insertion \(em is expanded to the store's
+full tag width and reduced to the compact
+.RI [ arousal "," valence "," cortisol "," dopamine ]
+form, computed with the same formulas the live neurochemical
+vector uses so stored metadata matches what she actually felt.
+.PP
+Two details keep the ring honest under concurrency. The scan
+snapshots entries with their slot indices under one lock, then
+stores to LTM unlocked; the consolidated flag is set afterward by
+slot \(em but only if the entry still occupying that slot carries
+the same timestamp, so a concurrent push that wrapped the ring
+cannot get a brand-new memory marked as already-consolidated.
+And an entry with no text is marked consolidated without a store:
+its SimHash would degenerate to zero and "associate" with every
+other empty episode.
 .SS The cognitive subsystems
 .IR Inner_World/Python/memory
 holds the biologically-grounded layers the graph alone does not

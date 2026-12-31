@@ -62,7 +62,7 @@ class SensorimotorLayer:
         self._decay = decay
         self._error_ema: dict[str, float] = {}
 
-    def compare(
+    def compare(  # noqa: V105 — wired: Outer_World/workstation/desktop.py reafference grading
         self,
         action: str,
         expected: tuple[float, float],
@@ -120,6 +120,6 @@ class SensorimotorLayer:
             for action in self._error_ema
         }
 
-    def reset(self) -> None:
+    def reset(self) -> None:  # noqa: V105 — wired: brainstem/lifecycle.py restore commit (unpersisted calibration drops on rewind)
         """A new world, a new body of physics — drop all estimates."""
         self._error_ema.clear()

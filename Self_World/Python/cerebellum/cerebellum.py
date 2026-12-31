@@ -14,7 +14,7 @@ from .motor import SensorimotorLayer
 from .predictive import PredictiveCodingLayer
 
 
-class Cerebellum:
+class Cerebellum:  # noqa: V102 — wired: instantiated in mind.py, hooked into frontal_lobe + desktop tools
     """The cerebellar region: supervised error-driven learning.
 
     Attributes:
@@ -26,7 +26,7 @@ class Cerebellum:
     """
 
     def __init__(self, on_neuro_impulse) -> None:
-        self.predictive_coding = PredictiveCodingLayer(
+        self.predictive_coding = PredictiveCodingLayer(  # noqa: V101 — read by frontal_lobe/prefrontal.py + status.py
             on_neuro_impulse=on_neuro_impulse,
         )
         self.sensorimotor = SensorimotorLayer(

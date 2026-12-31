@@ -331,21 +331,23 @@ class Serotonin:
     dynamics).
     """
 
-    index: int = CHEM_SEROTONIN
-    name: str = "serotonin"
-    baseline: float = 0.40
-    receptor_adaptation_multiplier: float = 0.9
-    receptor_subtypes: tuple[str, str] = ("5-HT1A", "5-HT2A")
-    receptor_subtype_balance: tuple[float, float] = (0.50, 0.50)
-    origin: tuple[str, ...] = ("dorsal raphe", "median raphe")
-    projections: tuple[str, ...] = (
+    # Every field below is read literally by chemistry.describe()
+    # (Self_World/Python/chemistry.py) for the status/self-inquiry atlas.
+    index: int = CHEM_SEROTONIN  # noqa: V107
+    name: str = "serotonin"  # noqa: V107
+    baseline: float = 0.40  # noqa: V107
+    receptor_adaptation_multiplier: float = 0.9  # noqa: V107
+    receptor_subtypes: tuple[str, str] = ("5-HT1A", "5-HT2A")  # noqa: V107
+    receptor_subtype_balance: tuple[float, float] = (0.50, 0.50)  # noqa: V107
+    origin: tuple[str, ...] = ("dorsal raphe", "median raphe")  # noqa: V107
+    projections: tuple[str, ...] = (  # noqa: V107
         "cortex",
         "hippocampus",
         "amygdala",
         "basal ganglia",
         "hypothalamus",
     )
-    receptors: tuple[str, ...] = (
+    receptors: tuple[str, ...] = (  # noqa: V107
         "5-HT1A",
         "5-HT1B",
         "5-HT1D",
@@ -357,5 +359,5 @@ class Serotonin:
         "5-HT6",
         "5-HT7",
     )
-    circadian_modifier: str = "1.0 - 0.10 * melatonin_factor"
-    role: str = "mood stability, wellbeing, BDNF expression, sleep"
+    circadian_modifier: str = "1.0 - 0.10 * melatonin_factor"  # noqa: V107
+    role: str = "mood stability, wellbeing, BDNF expression, sleep"  # noqa: V107

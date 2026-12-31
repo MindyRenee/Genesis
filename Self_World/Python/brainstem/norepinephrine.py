@@ -317,20 +317,22 @@ class Norepinephrine:
     dynamics).
     """
 
-    index: int = CHEM_NOREPINEPHRINE
-    name: str = "norepinephrine"
-    baseline: float = 0.30
-    receptor_adaptation_multiplier: float = 1.1
-    receptor_subtypes: tuple[str, str] = ("alpha-AR", "beta-AR")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    origin: tuple[str, ...] = ("locus coeruleus",)
-    projections: tuple[str, ...] = (
+    # Every field below is read literally by chemistry.describe()
+    # (Self_World/Python/chemistry.py) for the status/self-inquiry atlas.
+    index: int = CHEM_NOREPINEPHRINE  # noqa: V107
+    name: str = "norepinephrine"  # noqa: V107
+    baseline: float = 0.30  # noqa: V107
+    receptor_adaptation_multiplier: float = 1.1  # noqa: V107
+    receptor_subtypes: tuple[str, str] = ("alpha-AR", "beta-AR")  # noqa: V107
+    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)  # noqa: V107
+    origin: tuple[str, ...] = ("locus coeruleus",)  # noqa: V107
+    projections: tuple[str, ...] = (  # noqa: V107
         "cortex",
         "hippocampus",
         "amygdala",
         "spinal cord",
     )
-    receptors: tuple[str, ...] = ("alpha-1", "alpha-2", "beta-1", "beta-2")
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "arousal, vigilance, active data work"
-    hard_clamp_max: float = 0.90
+    receptors: tuple[str, ...] = ("alpha-1", "alpha-2", "beta-1", "beta-2")  # noqa: V107
+    circadian_modifier: str = "1.0 (no circadian modulation)"  # noqa: V107
+    role: str = "arousal, vigilance, active data work"  # noqa: V107
+    hard_clamp_max: float = 0.90  # noqa: V107

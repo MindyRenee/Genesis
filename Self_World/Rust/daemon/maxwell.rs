@@ -57,13 +57,22 @@
 //! MICRO 2018) — at MHz–GHz. At 10 Hz the same physics applies with
 //! the honest ω⁴-suppressed radiation the equations return.
 
+use std::f64::consts::PI;
+
 /// Permeability of free space (SI, H/m).
 pub const MU0: f64 = 1.256_637_062_12e-6;
 /// Speed of light in vacuum (exact, m/s).
 pub const C: f64 = 299_792_458.0;
 
+fn is_pos_finite(v: f64) -> bool {
+    v.is_finite() && v > 0.0
+}
+
 /// Magnetic dipole moment of a current loop: m = I·A (A·m²).
 pub fn dipole_moment(current_a: f64, loop_area_m2: f64) -> f64 {
+    if !current_a.is_finite() || !loop_area_m2.is_finite() || loop_area_m2 < 0.0 {
+        return 0.0;
+    }
     current_a * loop_area_m2
 }
 
@@ -72,43 +81,48 @@ pub fn dipole_moment(current_a: f64, loop_area_m2: f64) -> f64 {
 /// exact expansion when ωr/c ≪ 1, |B| = μ₀m₀/(2πr³) on the dipole
 /// axis (μ₀m₀/(4πr³) at the equator). Tesla.
 pub fn b_quasistatic_axial_t(m0: f64, r: f64) -> f64 {
-    MU0 * m0 / (2.0 * std::f64::consts::PI * r * r * r)
+    if !m0.is_finite() || !is_pos_finite(r) {
+        return 0.0;
+    }
+    MU0 * m0 / (2.0 * PI * r * r * r)
 }
 
 /// Faraday induction-field amplitude at the equator,
 /// |E| = μ₀ωm₀/(4πr²) — the ∇×E = −∂B/∂t term of the same dipole
 /// expansion. V/m.
 pub fn e_induction_vm(m0: f64, omega: f64, r: f64) -> f64 {
-    MU0 * omega * m0 / (4.0 * std::f64::consts::PI * r * r)
+    if !m0.is_finite() || !omega.is_finite() || omega < 0.0 || !is_pos_finite(r) {
+        return 0.0;
+    }
+    MU0 * omega * m0 / (4.0 * PI * r * r)
 }
 
 /// Time-averaged radiated power of an oscillating magnetic dipole,
-/// ⟨P⟩ = μ₀m₀²ω⁴/(12πc³) — the radiation-zone integral of the
-/// Poynting vector (m₀ = peak moment). Watts.
+/// ⟨P⟩ = μ₀m₀²ω⁴/(12πc³) for sinusoidal m(t) = m₀ cos(ωt). Watts.
 pub fn radiated_power_w(m0: f64, omega: f64) -> f64 {
-    MU0 * m0 * m0 * omega.powi(4) / (12.0 * std::f64::consts::PI * C * C * C)
+    if !m0.is_finite() || !omega.is_finite() || omega < 0.0 {
+        return 0.0;
+    }
+    let w2 = omega * omega;
+    MU0 * m0 * m0 * (w2 * w2) / (12.0 * PI * C * C * C)
 }
 
 /// Whether the quasi-static truncation is honest at (ω, r):
-/// ωr/c ≪ 1, so the dropped induction/radiation terms are <1% of
-/// the terms we keep.
+/// ωr/c < 0.01, so the dropped induction/radiation terms are small
+/// relative to the retained quasi-static regime.
 pub fn quasi_static_ok(omega: f64, r: f64) -> bool {
-    omega * r / C < 0.01
+    omega.is_finite() && r.is_finite() && omega >= 0.0 && r > 0.0 && (omega * r / C) < 0.01
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
 
-    /// A carrier-scale current on a die-scale loop, evaluated at a
-    /// beside-the-chassis distance: the quasi-static field is real
-    /// but nano-tesla, and the radiated power is ~1e-32 W — the
-    /// honest numbers Maxwell's equations return at 10 Hz.
     #[test]
     fn carrier_field_is_real_and_faint() {
         let i_amp = 13.0; // ~14 W swing on a ~1.1 V core rail
         let m0 = dipole_moment(i_amp, 1.0e-4);
-        let omega = 2.0 * std::f64::consts::PI * 10.0;
+        let omega = 2.0 * PI * 10.0;
         assert!(quasi_static_ok(omega, 0.3));
         let b = b_quasistatic_axial_t(m0, 0.3);
         assert!(b > 1.0e-9 && b < 1.0e-7, "nT-scale oscillating B, got {b}");
@@ -118,21 +132,15 @@ mod tests {
         assert!(p > 0.0 && p < 1.0e-25, "ω⁴-suppressed radiation, got {p}");
     }
 
-    /// The expansion's internal consistency: at carrier frequencies
-    /// the induction and radiation terms really are negligible
-    /// corrections to the quasi-static field.
     #[test]
     fn regime_hierarchy_holds() {
-        let omega = 2.0 * std::f64::consts::PI * 10.0;
+        let omega = 2.0 * PI * 10.0;
         let r = 0.3;
-        // induction/static = ωr/c ; radiation/static = (ωr/c)²
         let kr = omega * r / C;
         assert!(kr < 1.0e-7);
         assert!(kr * kr < 1.0e-14);
     }
 
-    /// The formulas scale the way the equations say they must:
-    /// B ∝ m/r³, E_ind ∝ ωm/r², P_rad ∝ m²ω⁴.
     #[test]
     fn scaling_laws() {
         let (m, w, r) = (1.0e-3, 100.0, 0.3);
@@ -144,5 +152,15 @@ mod tests {
         let p1 = radiated_power_w(m, w);
         assert!((radiated_power_w(m, 2.0 * w) - 16.0 * p1).abs() / p1 < 1e-12);
         assert!((radiated_power_w(2.0 * m, w) - 4.0 * p1).abs() / p1 < 1e-12);
+    }
+
+    #[test]
+    fn invalid_inputs_are_guarded() {
+        assert_eq!(b_quasistatic_axial_t(1.0, 0.0), 0.0);
+        assert_eq!(b_quasistatic_axial_t(1.0, -0.3), 0.0);
+        assert_eq!(e_induction_vm(1.0, -10.0, 0.3), 0.0);
+        assert_eq!(radiated_power_w(1.0, f64::NAN), 0.0);
+        assert!(!quasi_static_ok(10.0, 0.0));
+        assert!(!quasi_static_ok(f64::INFINITY, 0.3));
     }
 }

@@ -55,7 +55,7 @@ _URGE_FLUCTUATION = 0.03
 _LEARN_CODE_BOUT = 25
 
 
-class VolitionMixin:
+class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     """Mixin for :class:`Mind` — see module docstring."""
 
     if TYPE_CHECKING:
@@ -69,7 +69,7 @@ class VolitionMixin:
 
         def __getattr__(self, name: str) -> Any: ...
 
-    def _init_volition(self) -> Volition:
+    def _init_volition(self) -> Volition:  # noqa: V105 — wired: mind.py Mind._init
         """Set up internal urges that drive self-maintenance actions."""
         engine = Volition(rng=getattr(self, "_rng", None))
         for urge_config in self.config.volition.urges:
@@ -160,7 +160,9 @@ class VolitionMixin:
                 f"Self-improvement proposal #{p.id}: {p.title}",
             )
 
-    def _volition_context(self) -> dict[str, object]:
+    def _volition_context(  # noqa: V105 — wired: brainstem/metronome.py stimulus build + tests
+        self,
+    ) -> dict[str, object]:
         """Build the stimulus context for the volition engine.
 
         Raw counts are scaled to finite signal magnitudes; measured
@@ -428,7 +430,9 @@ class VolitionMixin:
             logger.debug(f"mind.volition._volition_context: {e!r}")
             return 0.0
 
-    def _act_on_volition(self, ready: list[str]) -> list[str]:
+    def _act_on_volition(  # noqa: V105 — wired: brainstem/metronome.py urge dispatch + tests
+        self, ready: list[str]
+    ) -> list[str]:
         """Run the strongest ready urge action synchronously.
 
         The basal-ganglia channel is serial on the metronome: one
@@ -500,7 +504,7 @@ class VolitionMixin:
             record_error(f"volition.{name}", e)
         return [name]
 
-    def _advance_volitional_state(self) -> None:
+    def _advance_volitional_state(self) -> None:  # noqa: V105 — wired: brainstem/metronome.py cycle advance + tests
         """Advance short timed acts that follow a selected urge.
 
         A voluntary eye-rest is state held by the metronome rather
@@ -910,7 +914,7 @@ class VolitionMixin:
                         f"(uptime {self._daemon_uptime_ms} -> {pong.uptime_ms} ms)"
                     )
                 self._daemon_uptime_ms = pong.uptime_ms
-                self._daemon_lost_since = None
+                self._daemon_lost_since = None  # noqa: V101 — read by brainstem/metronome.py loss timer
             except (OSError, ConnectionError, RuntimeError) as e:
                 logger.debug(f"mind.volition._perform_safeguard: {e!r}")
 
@@ -920,7 +924,7 @@ class VolitionMixin:
         )
         try:
             if self._save_state():
-                self._autosave_failures = 0
+                self._autosave_failures = 0  # noqa: V101 — read by brainstem/lifecycle.py + metronome.py
             else:
                 logger.warning("safeguard save failed")
         except Exception as e:  # noqa: BLE001
@@ -997,7 +1001,9 @@ class VolitionMixin:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._public_share: {e!r}")
 
-    def _hear_channel(self, author: str, content: str, message: dict) -> None:
+    def _hear_channel(  # noqa: V105 — wired: mind.py on_channel_speech callback into the world
+        self, author: str, content: str, message: dict
+    ) -> None:
         """A public message on her channel — the reply side of hearing.
 
         The world's ``on_channel_speech`` callback: the page lives in
@@ -1057,7 +1063,7 @@ class VolitionMixin:
         self._public_share(response.strip())
         # Stamp when she last answered the page — the board's meta row
         # reads it, and a future throttle or recall can too.
-        self._last_channel_reply = time.time()
+        self._last_channel_reply = time.time()  # noqa: V101 — read by Outer_World/discord/board.py meta row
 
     def _learn_channel_alias(self, profile, author: str, text: str) -> None:
         """A speaker claiming her name teaches the profile their handle.

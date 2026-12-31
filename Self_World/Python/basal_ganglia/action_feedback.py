@@ -681,7 +681,7 @@ class ActionFeedback:
         # outside it so they cannot wedge the engine.
         self._lock = threading.RLock()
 
-    @property
+    @property  # noqa: V106 — public read API; exercised by tests/python/test_action_feedback.py
     def history(self) -> list[ActionAttempt]:
         """Recent completed attempts (copy)."""
         with self._lock:
@@ -1087,9 +1087,19 @@ class ActionFeedback:
                 "failure_causes": dict(model.failure_causes),
                 "discrepancy_ema": model.discrepancy_ema,
                 "repeated_error_count": model.repeated_error_count,
+                "numeric_fields": {
+                    field_name: {
+                        "count": stat.count,
+                        "mean": stat.mean,
+                        "variance": stat.variance,
+                    }
+                    for field_name, stat in model.numeric_stats.items()
+                },
             }
 
-    def expected_numeric(self, action: ActionSpec, field_name: str) -> float | None:
+    def expected_numeric(  # noqa: V105 — wired: limbic_system/emotional_regulator.py learned-delta read
+        self, action: ActionSpec, field_name: str
+    ) -> float | None:
         """Return the learned numeric expectation for a field, if known."""
         with self._lock:
             model = self._models.get(action.model_key)
@@ -1635,7 +1645,7 @@ class ActionFeedback:
 
     # ─── Convenience execution loop ───────────────────────────────
 
-    def run_action(
+    def run_action(  # noqa: V105 — wired: Outer_World/Python/workstation/desktop.py action loop
         self,
         action: ActionSpec,
         *,
@@ -1681,7 +1691,7 @@ class ActionFeedback:
 
     # ─── Persistence / introspection ──────────────────────────────
 
-    def statistics(self) -> dict[str, Any]:
+    def statistics(self) -> dict[str, Any]:  # noqa: V105 — wired: tests/python/test_action_feedback.py introspection API
         """Return aggregate learning statistics."""
         with self._lock:
             total_attempts = sum(model.attempts for model in self._models.values())
@@ -1709,6 +1719,11 @@ class ActionFeedback:
                 "attempts": total_attempts,
                 "successes": total_successes,
                 "success_rate": (total_successes / total_attempts if total_attempts else 0.0),
+                "exact_matches": sum(
+                    1
+                    for attempt in self._history
+                    if attempt.discrepancy is not None and attempt.discrepancy.matched
+                ),
                 "weakest_models": weakest_models,
             }
 
@@ -1722,7 +1737,9 @@ class ActionFeedback:
                 "history": [attempt.to_dict() for attempt in self._history[-100:]],
             }
 
-    def restore_from_dict(self, data: dict[str, Any]) -> None:
+    def restore_from_dict(  # noqa: V105 — wired: infrastructure/persistence.py + brainstem/lifecycle.py save/load
+        self, data: dict[str, Any]
+    ) -> None:
         """Restore learned action models from persistence."""
         if not isinstance(data, dict):
             return

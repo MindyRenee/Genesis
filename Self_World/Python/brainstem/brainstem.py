@@ -10,7 +10,7 @@ from __future__ import annotations
 from Self_World.Python.brainstem.module_sampler import ModuleSampler
 
 
-class Brainstem:
+class Brainstem:  # noqa: V102 — wired: instantiated in mind.py, sampler read at mind.py:1353
     """The brainstem arousal component of the distributed sleep-wake circuit.
 
     Attributes:
@@ -19,4 +19,4 @@ class Brainstem:
     """
 
     def __init__(self, credit) -> None:
-        self.sampler = ModuleSampler(credit)
+        self.sampler = ModuleSampler(credit)  # noqa: V101 — read by mind.py _module_sampler

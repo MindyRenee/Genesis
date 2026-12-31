@@ -80,7 +80,7 @@ class _AdaptiveInterval:
         )
 
 
-class MetronomeMixin:
+class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     """Mixin for :class:`Mind` — see module docstring."""
 
     if TYPE_CHECKING:
@@ -100,7 +100,9 @@ class MetronomeMixin:
 
         def __getattr__(self, name: str) -> Any: ...
 
-    def _credit_module(self, module_id: int, seconds: float) -> None:
+    def _credit_module(  # noqa: V105 — wired: mind.py passes it as Brainstem's credit callback
+        self, module_id: int, seconds: float
+    ) -> None:
         """Accumulate measured execution time into a manifest module.
 
         Called by the :class:`ModuleSampler` — the mind's EEG — each
@@ -116,7 +118,9 @@ class MetronomeMixin:
         self._module_seconds[module_id] = self._module_seconds.get(module_id, 0.0) + seconds
         self._known_modules.add(module_id)
 
-    def _read_interoceptive_signals(self) -> dict[str, float]:
+    def _read_interoceptive_signals(  # noqa: V105 — wired: basal_ganglia/volition.py stimulus context
+        self,
+    ) -> dict[str, float]:
         """Read interoceptive signals for the meditation urge.
 
         - overstimulation: high arousal + positive valence (sympathetic
@@ -180,7 +184,9 @@ class MetronomeMixin:
             "elevated_cortisol": elevated_cortisol,
         }
 
-    def _read_threat_signals(self) -> dict[str, float]:
+    def _read_threat_signals(  # noqa: V105 — wired: basal_ganglia/volition.py safeguard-urge stimulus
+        self,
+    ) -> dict[str, float]:
         """Read integrity-threat signals for the safeguard urge.
 
         - daemon_lost: the subcognitive socket dropped — it can't
@@ -241,7 +247,9 @@ class MetronomeMixin:
             "body_distress": body_distress,
         }
 
-    def _read_wave_and_adenosine(self) -> dict[str, object]:
+    def _read_wave_and_adenosine(  # noqa: V105 — wired: basal_ganglia/volition.py sleep-pressure stimulus
+        self,
+    ) -> dict[str, object]:
         """Read brain-wave state and adenosine level for volition urges.
 
         Brain-wave state — modulates which urges are amplified or
@@ -1233,7 +1241,7 @@ class MetronomeMixin:
         # Reset volition engine's tick clock so the first dt reflects
         # actual elapsed time since the cycle started, not since
         # Mind.__init__ (which can be many seconds earlier during init).
-        self.volition._last_tick = time.time()
+        self.volition._last_tick = time.time()  # noqa: V101 — read by frontal_lobe/volition.py tick dt
         return (
             last_stm_count,
             last_body_control_sig,

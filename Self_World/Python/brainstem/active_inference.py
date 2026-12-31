@@ -145,7 +145,7 @@ class SelfModelReading:
         """Whether the self-model is currently surprised."""
         return self.self_model_state == SelfModelState.SURPRISED
 
-    @property
+    @property  # noqa: V106 — wired: frontal_lobe/prefrontal.py allostatic-load check
     def is_strained(self) -> bool:
         """Whether the self-model is under allostatic load."""
         return self.self_model_state == SelfModelState.STRAINED
@@ -179,7 +179,7 @@ class UserAffectEstimate:
     engagement: float  # [0, 1]
     confidence: float  # [0, 1]
 
-    @classmethod
+    @classmethod  # noqa: V105 — wired: frontal_lobe/prefrontal.py user-affect estimation
     def from_message(
         cls,
         message: str,
@@ -315,7 +315,9 @@ class ActiveInferenceReader:
         self.client = client
         self._last_reading: SelfModelReading | None = None
 
-    def read(self, acetylcholine: float | None = None) -> SelfModelReading | None:
+    def read(  # noqa: V105 — wired: frontal_lobe/prefrontal.py inference tick
+        self, acetylcholine: float | None = None
+    ) -> SelfModelReading | None:
         """Read the current inference signals and interpret them.
 
         Args:
@@ -466,7 +468,7 @@ class ActiveInferenceReader:
 
         return " ".join(parts)
 
-    @property
+    @property  # noqa: V106 — wired: tests/python/test_learning_advanced.py reader introspection
     def last_reading(self) -> SelfModelReading | None:
         """The last successful reading, or None if none yet."""
         return self._last_reading

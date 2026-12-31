@@ -976,7 +976,7 @@ def _format_episode_list(
 def _render_recent_episodes(mind: Mind, source_module: int | None, title: str) -> str:
     """Render recent episodes from LTM, optionally filtered by source module."""
     try:
-        episodes = mind.client.get_recent_episodes(limit=20, source_module=source_module)
+        episodes = mind.memory.get_recent_episodes(limit=20, source_module=source_module)
     except (OSError, ConnectionError, RuntimeError) as e:
         return f"\n  [error] cannot reach subcognitive: {e}\n"
 
@@ -1300,7 +1300,7 @@ def _cmd_dreams(mind: Mind, rest: str) -> str:
     honestly — "no dreams" only prints when the store truly holds none.
     """
     try:
-        active = mind.client.get_recent_episodes(limit=20, source_module=9)
+        active = mind.memory.get_recent_episodes(limit=20, source_module=9)
     except (OSError, ConnectionError, RuntimeError) as e:
         return f"\n  [error] cannot reach subcognitive: {e}\n"
 

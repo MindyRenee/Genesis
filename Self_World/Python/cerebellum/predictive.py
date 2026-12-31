@@ -213,7 +213,7 @@ class PredictionError:
     """
 
     magnitude: float = 0.0
-    unexpected_concepts: list[str] = field(default_factory=list)
+    unexpected_concepts: list[str] = field(default_factory=list)  # noqa: V107 — read by frontal_lobe/prefrontal.py surprise surfacing
     missing_concepts: list[str] = field(default_factory=list)
     intent_mismatch: bool = False
     level_errors: dict[str, float] = field(default_factory=dict)
@@ -1105,19 +1105,19 @@ class PredictiveCodingLayer:
         """
         return round(self._accuracy_ema, 4)
 
-    def get_prediction_count(self) -> int:
+    def get_prediction_count(self) -> int:  # noqa: V105 — wired: frontal_lobe/status.py predictive readout
         """Return the total number of predictions made."""
         return self._prediction_count
 
-    def get_recent_intents(self) -> list[str]:
+    def get_recent_intents(self) -> list[str]:  # noqa: V105 — wired: frontal_lobe/status.py predictive readout
         """Return the recent intent history (most recent last)."""
         return list(self._recent_intents)
 
-    def get_recent_topics(self) -> list[str]:
+    def get_recent_topics(self) -> list[str]:  # noqa: V105 — wired: tests/python/test_learning_advanced.py
         """Return the recent topic history (most recent last)."""
         return list(self._recent_topics)
 
-    def describe(self) -> str:
+    def describe(self) -> str:  # noqa: V105 — wired: tests/python/test_learning_advanced.py
         """Return a human-readable summary of the predictive coding state."""
         last = ""
         if self._last_prediction is not None:
@@ -1144,7 +1144,7 @@ class PredictiveCodingLayer:
     # Convenience: full predict-perceive-learn cycle
     # ──────────────────────────────────────────────────────────────
 
-    def perceive_with_prediction(
+    def perceive_with_prediction(  # noqa: V105 — wired: tests/python/test_learning_advanced.py full-cycle API
         self,
         text: str,
         context: PredictionContext | None = None,

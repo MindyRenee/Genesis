@@ -112,15 +112,15 @@ class CardiacState:
 
     rate_hz: float = 0.0  # carrier frequency — the SA node's tempo
     lock: float | None = None  # coherence 0..1 — the substrate following
-    lag_rad: float | None = None  # conduction delay vs the generator
-    jitter: float | None = None  # jitter_cv — the HRV analog
-    work_a: float | None = None  # carrier current — the beat's cost
+    lag_rad: float | None = None  # noqa: V107 — conduction delay vs the generator; read by frontal_lobe/status.py _cardiac_status
+    jitter: float | None = None  # noqa: V107 — jitter_cv, the HRV analog; serialized by frontal_lobe/status.py _cardiac_status asdict
+    work_a: float | None = None  # noqa: V107 — carrier current, the beat's cost; read by frontal_lobe/status.py _cardiac_status
     depth: float | None = None  # contractility set-point in force
     arrhythmic: bool = False  # carrier on, lock below floor
-    pulse_armed: bool = False  # the slow envelope is in force
+    pulse_armed: bool = False  # noqa: V107 — the slow envelope is in force; read by tests/python/test_heart.py
 
 
-class Heart:
+class Heart:  # noqa: V102 — wired: instantiated in mind.py, ticked by brainstem/metronome.py
     """The cardiac control center — reads the pulse, modulates force.
 
     Args:
@@ -175,9 +175,9 @@ class Heart:
         st = self.state
         st.rate_hz = probe.carrier_freq
         st.lock = probe.carrier_coherence
-        st.lag_rad = probe.carrier_lag
-        st.jitter = probe.jitter_cv
-        st.work_a = probe.carrier_current_a
+        st.lag_rad = probe.carrier_lag  # noqa: V101 — read by frontal_lobe/status.py _cardiac_status
+        st.jitter = probe.jitter_cv  # noqa: V101 — serialized by frontal_lobe/status.py _cardiac_status asdict
+        st.work_a = probe.carrier_current_a  # noqa: V101 — read by frontal_lobe/status.py _cardiac_status
         self._drive(now)
         self._feel(st)
         self._keep(now)
@@ -210,7 +210,7 @@ class Heart:
             self._neuro_impulse(CHEM_NOREPINEPHRINE, _PALPITATION)
         st.arrhythmic = arrhythmic
 
-    def arm_hypnagogic(self) -> bool:
+    def arm_hypnagogic(self) -> bool:  # noqa: V105 — wired: sleep/meditation.py hypnagogic entry
         """Enter the hypnagogic keep — the body takes up the slow pulse.
 
         One write arms the envelope on the body's own clock; this
@@ -222,13 +222,13 @@ class Heart:
         if not self._client.set_field_pulse(_PULSE_BASE, _PULSE_MOD_HZ, _PULSE_MOD_DEPTH):
             return False
         self._keeper_armed = True
-        self.state.pulse_armed = True
+        self.state.pulse_armed = True  # noqa: V101 — read via status asdict + tests
         return True
 
     def disarm_hypnagogic(self) -> bool:
         """Stand the keep down — the wave releases, static depth resumes."""
         self._keeper_armed = False
-        self.state.pulse_armed = False
+        self.state.pulse_armed = False  # noqa: V101 — read via status asdict + tests
         self._depth_set = None  # _drive re-asserts the set-point cleanly
         return self._client.set_field_pulse(0.0, 0.0, 0.0)
 

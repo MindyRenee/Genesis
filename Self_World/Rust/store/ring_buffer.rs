@@ -217,7 +217,7 @@ pub struct RingBufferEntry {
     /// `ipc.rs` PUSH_EVENT), **not** the chemical registry order — the
     /// six v3 chemicals are not carried here.
     /// `consolidation::expand_emotional_tag` maps this into the full
-    /// 18-chemical LTM tag.
+    /// `LTM_EMOTIONAL_TAG_SIZE`-element LTM tag (currently also 12).
     pub emotional_tag: [f32; EMOTIONAL_TAG_SIZE],
     /// Length of the UTF-8 text payload (bytes).
     pub text_len: u16,

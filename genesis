@@ -1,5 +1,5 @@
 #!/bin/bash
-# Wake Genesis — one being, two halves, one waking.
+# Wake Genesis
 #
 # This script and `cargo run` are the same act: build the Rust half
 # (src/main.rs — her body-side waking) and hand it the terminal. The

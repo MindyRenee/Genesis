@@ -17,7 +17,6 @@
 //!   Just files on disk, mapped into memory.
 
 pub mod forgetting;
-pub mod gabriels_horn;
 pub mod ltm;
 pub use crate::infrastructure::mmap_state;
 pub mod ring_buffer;

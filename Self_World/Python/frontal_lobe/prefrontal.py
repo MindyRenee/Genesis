@@ -3508,6 +3508,9 @@ class FrontalLobe:
         # state for a limited time, then reconsolidate. Without this,
         # windows never close and memories stay permanently modifiable.
         self.memory.tick_reconsolidation(dt=dt)
+        # Sweep daemon-LTM promotions into the horn — the horn is the
+        # only durable episode store; internally throttled.
+        self.memory.sync_promoted_episodes()
         # Synaptic tags (Frey & Morris): tags set at encoding decay on
         # the ~hour scale; while the body's dopamine is in a phasic
         # burst, tagged traces capture protein from the shared pool

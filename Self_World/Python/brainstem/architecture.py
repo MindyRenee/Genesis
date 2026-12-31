@@ -164,12 +164,12 @@ class SleepCycleTracker:
         """Whether a nap cycle has finished (N1→N2 done, no N3/REM)."""
         return self.nap and self._stage_slot >= 2
 
-    @property
+    @property  # noqa: V106 — wired: sleep/wake_cycle.py nap-end check + tests
     def nap_complete(self) -> bool:
         """Public read of :attr:`_nap_complete` for the sleep watcher."""
         return self._nap_complete
 
-    def advance(self, dt: float) -> SleepStage:
+    def advance(self, dt: float) -> SleepStage:  # noqa: V105 — wired: tests/python/test_sleep.py cycle progression
         """Advance the cycle by *dt* subjective seconds.
 
         Progresses through the current stage and transitions to the
@@ -262,7 +262,7 @@ class SleepCycleTracker:
         self.time_in_stage = 0.0
         self.time_in_cycle = 0.0
 
-    def describe(self) -> str:
+    def describe(self) -> str:  # noqa: V105 — wired: tests/python/test_sleep.py cycle readout
         """Human-readable description of the cycle state."""
         return (
             f"[sleep-cycle] cycle {self.cycle_number}, "
@@ -397,11 +397,11 @@ class ChemistrySleepTracker:
         self._episode_time: float = 0.0
         # Dwell of the stage most recently left, for the transition
         # callback's dt argument.
-        self.last_stage_change_dwell: float = 0.0
+        self.last_stage_change_dwell: float = 0.0  # noqa: V101 — read by sleep/inner_life.py transition callback
 
     # ── Observation ────────────────────────────────────────────────
 
-    def observe(
+    def observe(  # noqa: V105 — wired: sleep/inner_life.py sleep-cycle tick
         self,
         *,
         phase: str,
@@ -464,7 +464,7 @@ class ChemistrySleepTracker:
 
         # ── Bookkeeping ──────────────────────────────────────────
         if stage is not self.current_stage:
-            self.last_stage_change_dwell = self.time_in_stage
+            self.last_stage_change_dwell = self.time_in_stage  # noqa: V101 — read by sleep/inner_life.py
             self.current_stage = stage
             self.time_in_stage = 0.0
         self.time_in_stage += dt
@@ -568,7 +568,7 @@ class ChemistrySleepTracker:
 
     # ── Bookkeeping surface (consumer-compatible) ──────────────────
 
-    @property
+    @property  # noqa: V106 — wired: sleep/wake_cycle.py nap-end check
     def nap_complete(self) -> bool:
         """Whether the nap's light cycle has completed (~20 min N1+N2)."""
         return self.nap and self._light_dwell >= _NAP_LIGHT_SECONDS
@@ -599,9 +599,9 @@ class ChemistrySleepTracker:
         self._post_rem_grace = 0.0
         self._light_dwell = 0.0
         self._episode_time = 0.0
-        self.last_stage_change_dwell = 0.0
+        self.last_stage_change_dwell = 0.0  # noqa: V101 — read by sleep/inner_life.py
 
-    def describe(self) -> str:
+    def describe(self) -> str:  # noqa: V105 — wired: sleep/inner_life.py status line
         """Human-readable description of the observed state."""
         return (
             f"[sleep-cycle] cycle {self.cycle_number}, "
@@ -672,7 +672,9 @@ class SynapticDownscaler:
     # Bounded history of synaptic load snapshots for introspection.
     load_history: deque[float] = field(default_factory=lambda: deque(maxlen=200))
 
-    def accumulate_synaptic_load(self, amount: float) -> None:
+    def accumulate_synaptic_load(  # noqa: V105 — wired: sleep/inner_life.py + frontal_lobe/conversation.py load feed
+        self, amount: float
+    ) -> None:
         """Accumulate synaptic load during wakefulness.
 
         Wakefulness potentates synapses through learning, concept
@@ -687,7 +689,9 @@ class SynapticDownscaler:
         if amount > 0.0:
             self.synaptic_load += amount
 
-    def downscale_during_n3(self, network: ConceptNetwork, dt: float) -> float:
+    def downscale_during_n3(  # noqa: V105 — wired: sleep/inner_life.py N3 tick + tests
+        self, network: ConceptNetwork, dt: float
+    ) -> float:
         """Downscale synaptic strengths during N3 slow-wave sleep.
 
         Implements the SHY renormalisation: every connection weight in
@@ -757,11 +761,11 @@ class SynapticDownscaler:
         self.load_history.append(self.synaptic_load)
         return total_removed
 
-    def get_synaptic_load(self) -> float:
+    def get_synaptic_load(self) -> float:  # noqa: V105 — wired: sleep/inner_life.py load readout
         """Return the current accumulated synaptic load."""
         return self.synaptic_load
 
-    def describe(self) -> str:
+    def describe(self) -> str:  # noqa: V105 — wired: sleep/inner_life.py status line
         """Human-readable description of the downscaling state."""
         return (
             f"[shy] synaptic load {self.synaptic_load:.3f}, "
@@ -853,7 +857,9 @@ class HippocampalReplay:
     _replay_history: dict[str, int] = field(default_factory=dict)
     _REPLAY_HISTORY_MAX = 200
 
-    def queue_for_replay(self, experience_sequence: list[str], salience: float) -> None:
+    def queue_for_replay(  # noqa: V105 — wired: sleep/inner_life.py + frontal_lobe/conversation.py replay queue
+        self, experience_sequence: list[str], salience: float
+    ) -> None:
         """Queue a recent experience for replay during N3 sleep.
 
         Called during wakefulness when a salient experience occurs
@@ -875,7 +881,9 @@ class HippocampalReplay:
         )
         self._queue.append(item)
 
-    def replay_during_n3(self, network: ConceptNetwork, dt: float) -> list[ReplayItem]:
+    def replay_during_n3(  # noqa: V105 — wired: sleep/inner_life.py N3 replay + tests
+        self, network: ConceptNetwork, dt: float
+    ) -> list[ReplayItem]:
         """Replay queued experience sequences during N3 sleep.
 
         Each call processes as many replay bursts as fit within *dt*
@@ -985,21 +993,21 @@ class HippocampalReplay:
                     origin="hippocampal-replay",
                 )
 
-    def get_replay_count(self) -> int:
+    def get_replay_count(self) -> int:  # noqa: V105 — wired: sleep/inner_life.py replay tally
         """Return the total number of replay bursts performed."""
         return self._replay_count
 
-    @property
+    @property  # noqa: V106 — wired: sleep/inner_life.py replay-queue depth
     def queue_size(self) -> int:
         """Number of experience sequences awaiting replay."""
         return len(self._queue)
 
-    @property
+    @property  # noqa: V106 — wired: tests/python/test_sleep.py replay-signature readout
     def replay_history(self) -> dict[str, int]:
         """Map of sequence-signature → replay count."""
         return dict(self._replay_history)
 
-    def describe(self) -> str:
+    def describe(self) -> str:  # noqa: V105 — wired: sleep/inner_life.py status line
         """Human-readable description of the replay state."""
         text = f"[replay] {self._replay_count} bursts, {len(self._queue)} queued"
         if self._queue:

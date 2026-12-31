@@ -392,6 +392,22 @@ class MemorySystem:
     # query reaches into the archived tier. Below this gate the active
     # set already has a real answer and the archive stays cold.
     _DEEP_RECALL_DISTANCE_GATE: int = 20
+    # Horn similarity → SimHash-distance calibration, fitted on the
+    # episodes.db corpus (scripts/horn_parity.py pairs horn fidelity
+    # against SimHash distance on identical queries): sim≈0.97↔dist≈2,
+    # 0.84↔7, 0.70↔12, 0.56↔17, 0.39↔22, 0.23↔27; sim≈0 lands at ~35,
+    # the random-chance distance for 64-bit hashes. Mapping horn hits
+    # onto this scale keeps the association gate and the salience-
+    # minus-distance re-ranks semantically correct.
+    _HORN_DIST_INTERCEPT: float = 35.0
+    _HORN_DIST_SLOPE: float = 34.0
+    # STM→LTM promotion mirror: the daemon's sleep consolidation stays
+    # the salience scorer for raw events, but its survivors are copied
+    # into the horn and deleted from the daemon store — the horn is
+    # the only durable episode store. Syncs are throttled; each pass
+    # is one GET_RECENT_EPISSES round-trip plus per-episode fetches.
+    _STM_SYNC_INTERVAL_S: float = 5.0
+    _STM_SYNC_RECENT_LIMIT: int = 255
     # Experience replay during NREM sleep (Kirkpatrick et al., 2017):
     # old memories are replayed during SWS to prevent catastrophic
     # forgetting. The number of old memories replayed per N3 cycle.
@@ -461,6 +477,9 @@ class MemorySystem:
         # Instance RNG — replay sampling must not be steered by (or
         # perturb) the global random state.
         self._rng = random.Random()
+        # Throttle for sync_promoted_episodes — daemon LTM promotions
+        # are mirrored into the horn on this cadence, not per-event.
+        self._last_stm_sync: float = 0.0
         # Counters for introspection.
         self.forgotten_count: int = 0
         self.reconsolidation_count: int = 0
@@ -577,14 +596,16 @@ class MemorySystem:
         memory_mode: str = "balanced",
         somatic: dict[str, float] | None = None,
     ) -> bool:
-        """Store a deliberate memory directly in LTM.
+        """Store a deliberate memory — the Gabriel's horn is the store.
 
         Deliberate memory stores (conversation turns, learning events)
-        bypass STM and go straight to LTM via ``store_episode``, which
-        returns the real LTM episode ID synchronously. This is distinct
-        from raw pre-cognitive events (visual observations, spontaneous
-        thoughts) which use ``store_event`` (the STM path) and are
-        filtered by salience during consolidation.
+        encode directly into the horn under a horn-native episode id.
+        This is distinct from raw pre-cognitive events (visual
+        observations, spontaneous thoughts) which use ``store_event``
+        (the STM path): the daemon still scores those during sleep
+        consolidation, and :meth:`sync_promoted_episodes` mirrors the
+        survivors into the horn before deleting them from the daemon
+        store — the horn ends up holding every episode either way.
 
         After storing, registers a :class:`MemoryRecord` for Python-side
         consolidation tracking and immediately applies *synaptic
@@ -649,17 +670,12 @@ class MemorySystem:
         if emotional_tag is not None:
             emotional_tag = [_finite_or(v, 0.5) for v in emotional_tag]
         store_ts = int(time.time() * 1000)
-        eid, stamped_tag = self.client.store_episode(
-            timestamp=store_ts,
-            event_type=event_type,
-            source_module=source_module,
-            salience=salience,
-            emotional_tag=emotional_tag,
-            text=text,
-        )
-        if eid is None:
-            return False
+        stamped_tag = None
         if self.horn is not None:
+            # The horn is the only episode store — deliberate memories
+            # encode here under a horn-native id (allocated above every
+            # daemon/import id so the namespaces never collide).
+            eid = self.horn.fresh_episode_id()
             try:
                 self.horn.store_episode(
                     eid,
@@ -672,6 +688,18 @@ class MemorySystem:
                 )
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"horn.store_episode: {e!r}")
+                return False
+        else:
+            eid, stamped_tag = self.client.store_episode(
+                timestamp=store_ts,
+                event_type=event_type,
+                source_module=source_module,
+                salience=salience,
+                emotional_tag=emotional_tag,
+                text=text,
+            )
+            if eid is None:
+                return False
         if stamped_tag is not None:
             # The daemon stamped the tag from its live effective
             # levels — the record carries exactly what was stored.
@@ -818,12 +846,17 @@ class MemorySystem:
         _t_activate = time.perf_counter() - _t0
 
         _t0 = time.perf_counter()
-        try:
-            results = self.client.find_similar(query, limit=limit)
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"find similar failed: {e}")
-            results = []
-        results = list(results)
+        # The horn is the episode store — recall queries it first.
+        # The daemon's SimHash index only answers when the horn has
+        # nothing (unwired, failed, or a genuine miss), so episodes
+        # the import never reached stay reachable during transition.
+        results = self._horn_recall(query, limit)
+        if not results:
+            try:
+                results = list(self.client.find_similar(query, limit=limit))
+            except Exception as e:  # noqa: BLE001
+                logger.warning(f"find similar failed: {e}")
+                results = []
 
         results, deep_ids = self._deep_recall_merge(query, results, limit)
         _t_find = time.perf_counter() - _t0
@@ -901,29 +934,6 @@ class MemorySystem:
                     revived = {d.episode_id for d in fresh}
                     results = sorted([*results, *fresh], key=lambda r: r.hamming_distance)[:limit]
                     deep_ids = revived & {r.episode_id for r in results}
-        # The horn is the second cold store — its own content-similarity
-        # ranking, independent of the daemon's SimHash index. Cosine
-        # similarity in [0,1] maps onto the same [0,64] distance scale
-        # the merge sorts by (1.0 → 0, 0.0 → 64).
-        if self.horn is not None and (len(results) < limit or not results):
-            try:
-                horn_hits = self.horn_search(query, limit=limit)
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"horn deep recall failed: {e}")
-                horn_hits = []
-            active_ids = {r.episode_id for r in results}
-            fresh = [
-                SimilarEpisode(
-                    episode_id=int(h["episode_id"]),
-                    hamming_distance=round((1.0 - float(h["similarity"])) * 64),
-                    timestamp=int(getattr(h.get("record"), "timestamp", 0) or 0),
-                    salience=float(getattr(h.get("record"), "salience", 0.5)),
-                )
-                for h in horn_hits
-                if int(h["episode_id"]) not in active_ids
-            ]
-            if fresh:
-                results = sorted([*results, *fresh], key=lambda r: r.hamming_distance)[:limit]
         return results, deep_ids
 
     def horn_recall(self, episode_id: int) -> dict[str, Any] | None:
@@ -950,6 +960,67 @@ class MemorySystem:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"horn.search: {e!r}")
             return []
+
+    @staticmethod
+    def _horn_distance(similarity: float) -> int:
+        """Map horn fidelity |<q|v>|² onto the 64-bit SimHash distance
+        scale (see ``_HORN_DIST_INTERCEPT``/``_HORN_DIST_SLOPE``)."""
+        sim = _finite_or(float(similarity), 0.0)
+        dist = MemorySystem._HORN_DIST_INTERCEPT - MemorySystem._HORN_DIST_SLOPE * sim
+        return max(0, min(64, round(dist)))
+
+    def _horn_recall(self, query: str, limit: int) -> list[SimilarEpisode]:
+        """Primary episodic recall — the Gabriel's horn store.
+
+        The horn holds the full migrated corpus (daemon LTM +
+        episodes.db + journals), so it is the episode store recall
+        queries first. Cosine fidelity is mapped onto the SimHash
+        distance scale so the association gate and downstream
+        salience-minus-distance re-ranks keep their semantics.
+        """
+        out: list[SimilarEpisode] = []
+        for h in self.horn_search(query, limit=limit):
+            rec = h.get("record")
+            out.append(
+                SimilarEpisode(
+                    episode_id=int(h["episode_id"]),
+                    hamming_distance=self._horn_distance(float(h.get("similarity") or 0.0)),
+                    timestamp=int(getattr(rec, "timestamp", 0) or 0),
+                    salience=_finite_or(float(getattr(rec, "salience", 0.5)), 0.5),
+                )
+            )
+        return out
+
+    def _fetch_episode(self, episode_id: int) -> Episode | None:
+        """Fetch a full episode — daemon LTM first, then the horn.
+
+        The horn is the store of record for episodes the daemon never
+        held (journal imports under ``ALLOC_BASE`` ids) or has since
+        pruned; a ``None`` result means neither store has it.
+        """
+        try:
+            ep = self.client.retrieve_episode(episode_id)
+            if ep is not None:
+                return ep
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"memory.memory._fetch_episode daemon: {e!r}")
+        horn = self.horn_recall(episode_id)
+        if horn is None:
+            return None
+        rec = horn.get("record")
+        if rec is None:
+            return None
+        return Episode(
+            episode_id=int(episode_id),
+            timestamp=int(getattr(rec, "timestamp", 0) or 0),
+            salience=_finite_or(float(getattr(rec, "salience", 0.5)), 0.5),
+            association_hash=0,
+            compact_emotional_tag=[],
+            full_emotional_tag=[float(v) for v in (getattr(rec, "emotional_tag", None) or [])][:12],
+            event_type=int(getattr(rec, "event_type", 0) or 0),
+            source_module=int(getattr(rec, "source_module", 0) or 0),
+            text=getattr(rec, "text", "") or "",
+        )
 
     def describe_episode(self, episode_id: int) -> dict[str, Any]:
         """One episode's full introspection read.
@@ -1100,12 +1171,7 @@ class MemorySystem:
             prediction_error: Mismatch between expected and actual
                 memory content [0..1]. Defaults to 0.0.
         """
-        try:
-            ep = self.client.retrieve_episode(episode_id)
-        except Exception as e:  # noqa: BLE001
-            # Expected when sleep compression has pruned the episode.
-            logger.debug(f"memory.memory.retrieve_episode: {e!r}")
-            return None
+        ep = self._fetch_episode(episode_id)
         if ep is not None:
             opens_window = prediction_error >= self.config.reconsolidation_pe_threshold
             self._mark_accessed(episode_id, int(time.time() * 1000), opens_window)
@@ -1147,12 +1213,7 @@ class MemorySystem:
         if self.semantic_replay_callback is None:
             return 0
 
-        try:
-            ep = self.client.retrieve_episode(episode_id)
-        except Exception as e:  # noqa: BLE001
-            # Expected when sleep compression has pruned the episode.
-            logger.debug(f"memory.memory._replay_into_semantic_graph: {e!r}")
-            return 0
+        ep = self._fetch_episode(episode_id)
         if ep is None or not ep.text:
             return 0
 
@@ -1346,13 +1407,94 @@ class MemorySystem:
     def get_recent_episodes(
         self, limit: int = 20, source_module: int | None = None
     ) -> list[RecentEpisode]:
-        """Recent LTM episodes via the daemon client.
+        """Recent episodes — the horn first, daemon LTM for stragglers.
 
-        Exposes the client's episode listing under the memory facade so
-        duck-typed consumers (metamemory checks, self-study replay) can
-        read episodic recency without reaching through ``.client``.
+        The horn is the store of record; the daemon's active list only
+        holds promotions the mirror hasn't swept yet (or episodes
+        stored while no horn was wired). Merged by id, newest first.
         """
-        return self.client.get_recent_episodes(limit=limit, source_module=source_module)
+        merged: dict[int, RecentEpisode] = {}
+        if self.horn is not None:
+            try:
+                for rec in self.horn.recent_episodes(
+                    limit=max(limit, self._STM_SYNC_RECENT_LIMIT),
+                    source_module=source_module,
+                ):
+                    merged[int(rec.episode_id)] = RecentEpisode(
+                        episode_id=int(rec.episode_id),
+                        timestamp=int(rec.timestamp),
+                        salience=float(rec.salience),
+                        event_type=int(rec.event_type),
+                        source_module=int(rec.source_module),
+                        text=rec.text,
+                    )
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"memory.memory.get_recent_episodes horn: {e!r}")
+        try:
+            for ep in self.client.get_recent_episodes(limit=limit, source_module=source_module):
+                merged.setdefault(int(ep.episode_id), ep)
+        except Exception as e:  # noqa: BLE001
+            logger.warning(f"get recent episodes failed: {e}")
+        out = sorted(merged.values(), key=lambda e: e.timestamp, reverse=True)
+        return out[:limit]
+
+    def sync_promoted_episodes(self, *, force: bool = False) -> int:
+        """Mirror daemon-LTM promotions into the horn, then delete them.
+
+        The daemon's STM→LTM consolidation remains the salience scorer
+        for raw events, but the horn is the only durable episode store:
+        each active LTM episode the horn doesn't already hold is fetched
+        with its full encode-time tag, stored into the horn under the
+        same id, and deleted from the daemon store. A failed horn write
+        skips the delete (nothing is lost); a failed delete leaves a
+        harmless duplicate the recall path ignores.
+
+        Throttled to ``_STM_SYNC_INTERVAL_S`` unless ``force`` — callers
+        may invoke it after every ``client.consolidate()``.
+
+        Returns the number of episodes mirrored this pass.
+        """
+        if self.horn is None:
+            return 0
+        now = time.monotonic()
+        if not force and now - self._last_stm_sync < self._STM_SYNC_INTERVAL_S:
+            return 0
+        self._last_stm_sync = now
+        try:
+            recent = self.client.get_recent_episodes(limit=self._STM_SYNC_RECENT_LIMIT)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"memory.memory.sync_promoted list: {e!r}")
+            return 0
+        mirrored = 0
+        for ep in recent:
+            eid = int(ep.episode_id)
+            try:
+                if self.horn.has_episode(eid):
+                    continue
+            except Exception:  # noqa: BLE001
+                continue
+            full = self._fetch_episode(eid)
+            if full is None or not full.text:
+                continue
+            try:
+                self.horn.store_episode(
+                    eid,
+                    timestamp=int(full.timestamp),
+                    text=full.text,
+                    salience=float(full.salience),
+                    emotional_tag=[float(v) for v in (full.full_emotional_tag or [])],
+                    event_type=int(full.event_type),
+                    source_module=int(full.source_module),
+                )
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"memory.memory.sync_promoted horn store {eid}: {e!r}")
+                continue
+            try:
+                self.client.delete_episode(eid)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"memory.memory.sync_promoted delete {eid}: {e!r}")
+            mirrored += 1
+        return mirrored
 
     def get_recent_topics(self, n: int = 5) -> list[str]:
         """Get topics from the last N conversation turns."""
@@ -1604,12 +1746,7 @@ class MemorySystem:
         import time as _attractor_time
 
         _t0 = _attractor_time.perf_counter()
-        try:
-            ep = self.client.retrieve_episode(eid)
-        except Exception as e:  # noqa: BLE001
-            # Expected when sleep compression has pruned the episode.
-            logger.debug(f"memory.memory._fetch_attractor_episode: {e!r}")
-            ep = None
+        ep = self._fetch_episode(eid)
         return ep, _attractor_time.perf_counter() - _t0
 
     def _surface_attractor_associations(
@@ -1647,7 +1784,7 @@ class MemorySystem:
             if any(r.episode_id == sid_eid for r in results):
                 continue
             try:
-                sep = self.client.retrieve_episode(sid_eid)
+                sep = self._fetch_episode(sid_eid)
             except Exception:  # noqa: BLE001
                 continue
             if sep is not None:

@@ -390,20 +390,22 @@ class Acetylcholine:
     inhibition, and uncertainty drive — math on the Rust side, words here).
     """
 
-    index: int = CHEM_ACETYLCHOLINE
-    name: str = "acetylcholine"
-    baseline: float = 0.35
-    receptor_adaptation_multiplier: float = 1.2
-    receptor_subtypes: tuple[str, str] = ("nicotinic", "muscarinic")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    origin: tuple[str, ...] = ("basal forebrain", "PPT/LDT")
-    projections: tuple[str, ...] = (
+    # Every field below is read literally by chemistry.describe()
+    # (Self_World/Python/chemistry.py) for the status/self-inquiry atlas.
+    index: int = CHEM_ACETYLCHOLINE  # noqa: V107
+    name: str = "acetylcholine"  # noqa: V107
+    baseline: float = 0.35  # noqa: V107
+    receptor_adaptation_multiplier: float = 1.2  # noqa: V107
+    receptor_subtypes: tuple[str, str] = ("nicotinic", "muscarinic")  # noqa: V107
+    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)  # noqa: V107
+    origin: tuple[str, ...] = ("basal forebrain", "PPT/LDT")  # noqa: V107
+    projections: tuple[str, ...] = (  # noqa: V107
         "cortex",
         "hippocampus",
         "relay",
         "autonomics REM-on",
     )
-    receptors: tuple[str, ...] = ("nicotinic", "M1", "M2", "M3", "M4", "M5")
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "attention, focus, cortical arousal, memory encoding, REM"
-    degradation_rate: float = 0.03
+    receptors: tuple[str, ...] = ("nicotinic", "M1", "M2", "M3", "M4", "M5")  # noqa: V107
+    circadian_modifier: str = "1.0 (no circadian modulation)"  # noqa: V107
+    role: str = "attention, focus, cortical arousal, memory encoding, REM"  # noqa: V107
+    degradation_rate: float = 0.03  # noqa: V107

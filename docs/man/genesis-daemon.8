@@ -130,6 +130,131 @@ path remains for the levers that still shell out (governor, RTC
 wake alarm); without the NOPASSWD grant those stay read-only while
 the capability-backed senses keep working.
 
+.SS Body state
+Each interoception read publishes a
+.I BodyState
+to shared memory; the mind retrieves it with
+.B GET_BODY_STATE
+(17) or
+.BR READ_SENSORS ,
+which return the same wire layout (protocol v5: a 153-byte fixed
+header plus a length-prefixed description the daemon leaves empty
+for the mind to compose). Most channels are normalized to
+[0, 1] with 0.5 as the neutral baseline; raw channels are noted.
+The layer's discipline is that an absent sensor never reads as a
+healthy zero: a 17-bit sensor-presence mask reports which
+sensors this machine actually has (temperature, frequency, max
+frequency, battery, AC adapter, fan, power, core/supply voltage,
+RAPL, perf counters, GPE, local timer, memory, PSI, battery
+cycles, cpuidle), and consumers must not interpret a zero in an
+absent channel as a measurement.
+
+.IP \(bu 2
+\fBThermal\fR \(em
+.BR cpu_temp_c " (raw °C) and"
+.BR temperature
+(normalized: 0.0 freezing, 0.5 ≈ 50 °C normal, 1.0 ≈ 100 °C
+critical),
+.BR temp_trend " (signed deviation from a ~60 s EMA, ±5 °C"
+saturating to [\-1, 1] \(em level says where the body is, trend
+says which way it is going),
+.BR thermoregulatory_effort " (fan speed [0, 1]; high fan + high"
+temp is strain, fan off + high temp is cooling failure, and both
+impulses are gated on the fan sensor actually existing),
+.BR throttle_state " (ACPI cooling-device cur/max state), and"
+the forecast block from the lumped-capacitance model in
+.IR daemon/thermal.rs :
+.BR thermal_valid " (presence bit),"
+.BR thermal_forecast_c " (die temp 60 s ahead),"
+.BR thermal_temp_rate " (modelled dT/dt),"
+.BR thermal_ambient_c ","
+.BR thermal_power_w ","
+.BR thermal_tau_s ", and the"
+.BR thermal_t85_s " /"
+.BR thermal_t95_s
+seconds-to-crossing projections (0.0 = already there, \-1.0 =
+beyond the 600 s horizon).
+.IP \(bu 2
+\fBActivity and load\fR \(em
+.BR arousal_freq " (current P-state as a fraction of max),"
+.BR top_freq_share " (share of the read window spent at the top"
+P-state),
+.BR stress_load " (own process tree's CPU as a fraction of"
+capacity),
+.BR cognitive_load " (own tree's RSS as a fraction of system"
+memory),
+.BR io_activity " (own tree's read+write throughput),"
+.BR pulse_hz " /"
+.BR pulse " (local-APIC timer interrupt rate and its"
+cores \(en tick-frequency normalization),"
+.BR num_cores ", and"
+.BR distressed " (any thermal/load/memory channel in a"
+concerning range)."
+.IP \(bu 2
+\fBSilicon and microarchitecture\fR \(em
+.BR core_activity "/"
+.BR uncore_activity "/"
+.BR dram_activity " (RAPL energy rates per domain: execution"
+units, integration fabric, memory subsystem),
+.BR cache_miss_rate " and"
+.BR branch_miss_rate " (perf hardware counters over the own"
+process tree), and
+.BR autonomic_rate " (GPE/embedded-controller interrupts per"
+second \(em informational only; unlike biological HRV it carries
+no vagal/sympathetic meaning and drives no impulses)."
+.IP \(bu 2
+\fBPressure, rest, and senescence\fR \(em
+.BR psi_cpu "/"
+.BR psi_io "/"
+.BR psi_mem " (kernel pressure-stall \(oq some\(cq avg10: the"
+share of the last 10 s runnable work stalled on CPU, storage, or
+memory reclaim),
+.BR rest " (depth-weighted cpuidle residency \(em positive"
+evidence of rest, not merely silence on the load channels),"
+.BR entropy_level " (kernel CRNG pool level, normalized by"
+its 256-bit capacity),
+.BR clocksource " (which oscillator paces the clock: 0 unknown,"
+1 tsc, 2 hpet, 3 acpi_pm, 4 other), and"
+.BR suspend_caps " (capability bitmask: bit0 = mem/S3"
+sleep possible, bit1 = an RTC wakealarm exists so the machine"
+can schedule its own return)."
+.IP \(bu 2
+\fBPower\fR \(em
+.BR energy_reserve " (battery level; 1.0 when no battery),"
+.BR on_ac_power ","
+.BR supply_voltage " (battery rail, raw volts),"
+.BR battery_cycles " (lifetime charge cycles \(em the machine's"
+senescence odometer),"
+.BR metabolic_rate " (power-draw telemetry where a rail reports"
+it; telemetry only), and
+.BR core_voltage " (Vcore rail where the board exposes one; a"
+placeholder elsewhere, per Embodiment)."
+.IP \(bu 2
+\fBDerived\fR \(em
+.BR description " (sent empty \(em the cognitive mind composes"
+the felt description from the structured fields)."
+.PP
+Only a subset of the channels are interoceptive afferents in the
+Craig sense; the rest is body telemetry the mind can read but
+that carries no visceral meaning. The impulse path
+.RB " ( " neuro_impulses " in " daemon/interoception.rs " ) "
+is deliberately narrow: die temperature above 65 °C and fan
+states drive CRH through the HPA cascade (respecting the SHRP),
+load above half a core drives norepinephrine and above one core
+drives CRH, battery below 30% on DC power drives CRH, and
+measured deep rest withdraws norepinephrine, orexin, and
+histamine tone. Power draw, rail voltages, RAPL domains, miss
+ratios, GPE rate, PSI stalls, timer pulse, entropy, and the
+thermal forecast produce no impulses \(em they are what the
+body reports, not what it feels.
+.PP
+The daemon also publishes per-subsystem telemetry tagged by
+process role (daemon, cognitive mind, retina \(em the eye is its
+own process): each entry carries that process's share of CPU,
+I/O, cache-miss, and branch-miss rates on the same [0, 1]
+scales, so a subsystem's contribution to the aggregate signals
+is directly comparable.
+
 .SS Field probe
 A dedicated thread measures real substrate dynamics (instruction
 throughput, scheduler jitter, P-state transitions, interrupt flux,

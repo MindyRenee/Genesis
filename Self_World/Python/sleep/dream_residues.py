@@ -50,7 +50,7 @@ class DreamResiduesMixin:
     def _restore_dream_residues_after_wake(self) -> None:
         """Restore affective dream residue on the post-wake metronome step."""
         try:
-            dreams = self.client.get_recent_episodes(limit=10, source_module=9)
+            dreams = self.memory.get_recent_episodes(limit=10, source_module=9)
         except (OSError, ConnectionError, RuntimeError):
             return
         if not dreams:
@@ -92,7 +92,7 @@ class DreamResiduesMixin:
         if ep_id in ep_cache:
             return ep_cache[ep_id]
         try:
-            ep = self.client.retrieve_episode(ep_id)
+            ep = self.memory._fetch_episode(ep_id)
             text = ep.text.replace("\n", " ").strip()
             ep_cache[ep_id] = text
             return text

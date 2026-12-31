@@ -541,7 +541,7 @@ class Mind(
 
         self.notifications = NotificationQueue(
             get_neuro_summary=self._resolved_neuro_summary,
-            get_recent_episodes=self.client.get_recent_episodes,
+            get_recent_episodes=self.memory.get_recent_episodes,
         )
 
         # External world — the counterpart to its inner life. The

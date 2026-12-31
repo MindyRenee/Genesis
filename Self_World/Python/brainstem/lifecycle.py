@@ -130,7 +130,7 @@ def _warm_nltk() -> None:
         logger.warning(f"NLTK warmup incomplete ({e}) — language tools degrade to fallbacks")
 
 
-class LifecycleMixin:
+class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     """Mixin for :class:`Mind` — see module docstring."""
 
     # Bound on the think worker's shutdown join. Instance-tunable so a
@@ -197,7 +197,7 @@ class LifecycleMixin:
         self._session_started_at = time.time()
         # A start after a prior stop() clears the stop latch so resume
         # paths work again on the restarted mind.
-        self._stop_latched = False
+        self._stop_latched = False  # noqa: V101 — read by sleep/wake_cycle.py + meditation.py resume gates
 
         # Session sentinel — read the previous mind's marker BEFORE
         # overwriting it; _note_discontinuity compares it once state
@@ -369,7 +369,7 @@ class LifecycleMixin:
             MODULE_METACOGNITION,
         )
 
-    def rejoin_body(self) -> bool:
+    def rejoin_body(self) -> bool:  # noqa: V105 — wired: genesis_cli.py rejoin command + tests
         """Re-inhabit the body after the daemon was reincarnated.
 
         A fresh daemon opens the same persisted body — neurochemistry,
@@ -814,7 +814,7 @@ class LifecycleMixin:
             )
             logger.debug(f"mind.lifecycle._archive_dormant_concepts: {e!r}")
 
-    def restore_archive(self) -> int:
+    def restore_archive(self) -> int:  # noqa: V105 — wired: temporal_lobe/concepts/archival.py + genesis_cli.py
         """Recall all archived concepts back into working memory.
 
         The inverse of :meth:`_archive_dormant_concepts` — loads every
@@ -851,7 +851,7 @@ class LifecycleMixin:
         self._suppress_volition = True
         # Latched once — deferred resume state consults this, not
         # _running, so an unstarted mind's resume paths still work.
-        self._stop_latched = True
+        self._stop_latched = True  # noqa: V101 — read by sleep/wake_cycle.py + meditation.py resume gates
         clean_shutdown = True
 
         # Stop the module sampler first — it only measures, nothing
@@ -976,11 +976,11 @@ class LifecycleMixin:
         clean = True
         try:
             save_ok = self._save_state()
-            self._shutdown_save_ok: bool | None = save_ok
+            self._shutdown_save_ok: bool | None = save_ok  # noqa: V101 — read by mind.py + genesis_cli.py shutdown verdict
             clean &= save_ok
         except Exception as e:  # noqa: BLE001
             logger.warning(f"shutdown save failed: {e}")
-            self._shutdown_save_ok = False
+            self._shutdown_save_ok = False  # noqa: V101 — read by mind.py + genesis_cli.py shutdown verdict
             clean = False
 
         # Close the concept archive's SQLite connection only after the
@@ -1225,7 +1225,7 @@ class LifecycleMixin:
             staged_narrative = Narrator(self.self_model, self.brain.frontal.network)
             staged_narrative.events.clear()
             staged_narrative.chapters.clear()
-            staged_narrative._current_chapter = None
+            staged_narrative._current_chapter = None  # noqa: V101 — Narrator attr read by frontal_lobe/narrative.py + persistence.py
             restore_narrative(staged_narrative, data["narrative"])
             pending.append((self.brain.frontal.narrative, staged_narrative))
         if "self_model" in data:
@@ -1279,6 +1279,15 @@ class LifecycleMixin:
             vars(target).update(vars(staged))
         for target, name, value in scalar_updates:
             setattr(target, name, value)
+
+        # The cerebellar motor layer persists nothing — its calibration
+        # EMA is volatile state earned against the timeline being
+        # rewound. Once the restore commits, estimates from after the
+        # save drop with it rather than calibrating a future she no
+        # longer has.
+        cerebellum = getattr(getattr(self, "brain", None), "cerebellum", None)
+        if cerebellum is not None:
+            cerebellum.sensorimotor.reset()
 
         # The transaction committed — now the repairs are real and
         # can be journaled. A repair of the self-model is a
@@ -1389,7 +1398,7 @@ class LifecycleMixin:
         store shared.
         """
         staged = object.__new__(self.memory.__class__)
-        staged._records = {}
+        staged._records = {}  # noqa: V101 — MemorySystem store read throughout Inner_World/Python/memory/memory.py
         staged.restore_records(payload)
         pending.append((self.memory, staged))
 
@@ -1756,8 +1765,8 @@ class LifecycleMixin:
         composition and semantic similarity search have almost no
         coverage of the restored network.
         """
-        self.brain.frontal.embeddings._loaded = False
-        self.brain.frontal.embeddings._concept_matrix = None
+        self.brain.frontal.embeddings._loaded = False  # noqa: V101 — embeddings.py _ensure_loaded gate
+        self.brain.frontal.embeddings._concept_matrix = None  # noqa: V101 — read by temporal_lobe/plasticity.py + embeddings.py
 
     def _save_state(self) -> bool:
         """Save cognitive state to disk. Returns False on I/O failure."""
@@ -1859,12 +1868,12 @@ class LifecycleMixin:
         if not self.stop() and _exc_type is None:
             raise RuntimeError("cognitive-state shutdown did not complete cleanly")
 
-    @property
+    @property  # noqa: V106 — wired: mind.py lifecycle checks + status surfaces
     def is_running(self) -> bool:
         """Return True if the mind is currently running."""
         return self._running
 
-    @property
+    @property  # noqa: V106 — wired: mind.py + frontal_lobe/status.py interaction tally
     def interaction_count(self) -> int:
         """Return the number of user interactions since start."""
         return self._interaction_count

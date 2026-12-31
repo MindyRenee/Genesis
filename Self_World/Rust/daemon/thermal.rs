@@ -424,7 +424,7 @@ impl ThermalModel {
                 return -1.0;
             }
             let t_hit = -tau * ratio.ln();
-            if t_hit.is_finite() && t_hit >= 0.0 && t_hit <= CROSSING_HORIZON_S {
+            if t_hit.is_finite() && (0.0..=CROSSING_HORIZON_S).contains(&t_hit) {
                 t_hit
             } else {
                 -1.0

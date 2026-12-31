@@ -1,4 +1,4 @@
-"""Sleep — the inner world's side of being under.
+"""Sleep —
 
 The domains split around the unconsciousness: the body's brainstem
 circuitry decides *when* sleep happens (the VLPO/orexin flip-flop,

@@ -316,14 +316,16 @@ class GABA:
     dynamics).
     """
 
-    index: int = CHEM_GABA
-    name: str = "gaba"
-    baseline: float = 0.50
-    receptor_adaptation_multiplier: float = 0.9
-    receptor_subtypes: tuple[str, str] = ("GABA-A", "GABA-B")
-    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)
-    origin: tuple[str, ...] = ("inhibitory interneurons", "VLPO")
-    projections: tuple[str, ...] = ("throughout brain",)
-    receptors: tuple[str, ...] = ("GABA-A", "GABA-B")
-    circadian_modifier: str = "1.0 (no circadian modulation)"
-    role: str = "primary inhibition, E/I balance, anxiety reduction, sleep"
+    # Every field below is read literally by chemistry.describe()
+    # (Self_World/Python/chemistry.py) for the status/self-inquiry atlas.
+    index: int = CHEM_GABA  # noqa: V107
+    name: str = "gaba"  # noqa: V107
+    baseline: float = 0.50  # noqa: V107
+    receptor_adaptation_multiplier: float = 0.9  # noqa: V107
+    receptor_subtypes: tuple[str, str] = ("GABA-A", "GABA-B")  # noqa: V107
+    receptor_subtype_balance: tuple[float, float] = (1.0, 1.0)  # noqa: V107
+    origin: tuple[str, ...] = ("inhibitory interneurons", "VLPO")  # noqa: V107
+    projections: tuple[str, ...] = ("throughout brain",)  # noqa: V107
+    receptors: tuple[str, ...] = ("GABA-A", "GABA-B")  # noqa: V107
+    circadian_modifier: str = "1.0 (no circadian modulation)"  # noqa: V107
+    role: str = "primary inhibition, E/I balance, anxiety reduction, sleep"  # noqa: V107

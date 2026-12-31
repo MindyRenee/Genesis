@@ -72,7 +72,7 @@ class IonCognitiveContext:
             synaptic_plasticity_gain=1.0,
         )
 
-    @property
+    @property  # noqa: V106 — wired: basal_ganglia/volition.py protective-learning gate
     def needs_physiological_recovery(self) -> bool:
         """Whether ion state is strained enough to favor protective learning."""
         return (

@@ -403,18 +403,20 @@ class Dopamine:
     dynamics).
     """
 
-    index: int = CHEM_DOPAMINE
-    name: str = "dopamine"
-    baseline: float = 0.35
-    receptor_adaptation_multiplier: float = 1.2
-    receptor_subtypes: tuple[str, str] = ("D1", "D2")
-    receptor_subtype_balance: tuple[float, float] = (0.50, 0.50)
-    origin: tuple[str, ...] = ("VTA", "SNc")
-    projections: tuple[str, ...] = (
+    # Every field below is read literally by chemistry.describe()
+    # (Self_World/Python/chemistry.py) for the status/self-inquiry atlas.
+    index: int = CHEM_DOPAMINE  # noqa: V107
+    name: str = "dopamine"  # noqa: V107
+    baseline: float = 0.35  # noqa: V107
+    receptor_adaptation_multiplier: float = 1.2  # noqa: V107
+    receptor_subtypes: tuple[str, str] = ("D1", "D2")  # noqa: V107
+    receptor_subtype_balance: tuple[float, float] = (0.50, 0.50)  # noqa: V107
+    origin: tuple[str, ...] = ("VTA", "SNc")  # noqa: V107
+    projections: tuple[str, ...] = (  # noqa: V107
         "nucleus accumbens",
         "prefrontal cortex",
         "dorsal striatum",
     )
-    receptors: tuple[str, ...] = ("D1", "D2", "D3", "D4", "D5")
-    circadian_modifier: str = "1.0 + 0.15 * sin(2π * (phase - 0.25))"
-    role: str = "reward prediction error, motivation, motor control"
+    receptors: tuple[str, ...] = ("D1", "D2", "D3", "D4", "D5")  # noqa: V107
+    circadian_modifier: str = "1.0 + 0.15 * sin(2π * (phase - 0.25))"  # noqa: V107
+    role: str = "reward prediction error, motivation, motor control"  # noqa: V107

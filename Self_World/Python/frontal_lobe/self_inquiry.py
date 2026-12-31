@@ -772,6 +772,19 @@ class SelfInquiryHandler:
                 if len(thoughts) == 1:
                     return thoughts[0]
                 return self._composer._synthesize_thoughts(thoughts, personal_concepts, emotion)
+        recalled = self._recall_relevant(lower)
+        if recalled is not None:
+            return Thought(
+                content=recalled,
+                intent="self_report",
+                emotion=emotion.label,
+                confidence=0.8,
+                metadata={
+                    "field": "memory",
+                    "total_memories": memory.total_memories,
+                    "retrieved_count": len(memory.retrieved),
+                },
+            )
         return Thought(
             content="My memory state",
             intent="self_report",
@@ -783,6 +796,27 @@ class SelfInquiryHandler:
                 "retrieved_count": len(memory.retrieved),
             },
         )
+
+    def _recall_relevant(self, lower: str) -> str | None:
+        """Search the memory system for an episode matching the question.
+
+        Returns the closest associated episode's text, or None when
+        nothing is close enough to quote. Mirrors the association
+        cutoffs used by the question handler (hamming ≤ 20, salience
+        ≥ 0.4).
+        """
+        try:
+            matches = self._memory.retrieve_relevant(lower, limit=3)
+        except Exception:
+            return None
+        for match in matches:
+            if match.hamming_distance > 20 or match.salience < 0.4:
+                continue
+            episode = self._memory.retrieve_episode(match.episode_id)
+            text = getattr(episode, "text", "") if episode is not None else ""
+            if text:
+                return text[:280]
+        return None
 
     def self_inquiry_dream(self, emotion: EmotionalState) -> Thought:
         """Handle 'do you dream?' questions."""

@@ -1313,7 +1313,7 @@ class SleepMixin:
         # swept every dream below the retention cap) stay retrievable by
         # ID and are counted from the index, matching /dreams.
         try:
-            dreams = self.client.get_recent_episodes(limit=5, source_module=9)
+            dreams = self.memory.get_recent_episodes(limit=5, source_module=9)
         except (OSError, ConnectionError, RuntimeError):
             dreams = []
         if dreams:

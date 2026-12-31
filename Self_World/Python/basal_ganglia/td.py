@@ -182,7 +182,7 @@ class TDTransition:
     reward: float
     next_state: list[str]
     rpe: float
-    timestamp: int
+    timestamp: int  # noqa: V107 — wired: frontal_lobe/status.py _td_status transition-age readout
 
 
 class TDLearner:
@@ -296,7 +296,7 @@ class TDLearner:
 
     # ─── Public API ─────────────────────────────────────────────
 
-    def set_modulators(
+    def set_modulators(  # noqa: V105 — wired: frontal_lobe/prefrontal.py neuromodulator coupling
         self,
         *,
         serotonin: float | None = None,
@@ -343,7 +343,7 @@ class TDLearner:
         ach = max(0.0, min(1.0, self._acetylcholine))
         return self.learning_rate * (self.ACH_LR_OFFSET + self.ACH_LR_GAIN * ach)
 
-    def average_reward_rate(self) -> float:
+    def average_reward_rate(self) -> float:  # noqa: V105 — wired: frontal_lobe/prefrontal.py vigor/tonic-DA read
         """The running average reward rate ρ̄ — the tonic dopamine
         proxy of Niv et al. (2007), driving response vigor."""
         return self._avg_reward
@@ -533,7 +533,7 @@ class TDLearner:
         """
         return self._last_rpe
 
-    def get_weight(self, concept: str) -> float:
+    def get_weight(self, concept: str) -> float:  # noqa: V105 — wired: tests/python/test_learning.py weight assertions
         """Get the learned value weight for a concept.
 
         Args:
@@ -545,7 +545,9 @@ class TDLearner:
         cid = self.network._resolve(concept) or concept
         return self._weights.get(cid, 1.0)
 
-    def get_trace(self, concept: str, action: str | None = None) -> float:
+    def get_trace(  # noqa: V105 — wired: frontal_lobe/status.py trace readout + tests
+        self, concept: str, action: str | None = None
+    ) -> float:
         """Get the eligibility trace value for a concept.
 
         The trace reflects how recently the concept was part of an
@@ -564,7 +566,7 @@ class TDLearner:
             return self._traces.get((cid, action), 0.0)
         return self._traces.get(cid, 0.0)
 
-    def reset_traces(self) -> None:
+    def reset_traces(self) -> None:  # noqa: V105 — wired: sleep/wake_cycle.py episode boundary
         """Clear all eligibility traces.
 
         Called at episode/task boundaries to prevent credit from one
@@ -574,7 +576,7 @@ class TDLearner:
         """
         self._traces.clear()
 
-    def get_history(self, limit: int = 10) -> list[TDTransition]:
+    def get_history(self, limit: int = 10) -> list[TDTransition]:  # noqa: V105 — wired: frontal_lobe/status.py recent-transition readout
         """Get recent TD transitions.
 
         Args:
@@ -585,7 +587,7 @@ class TDLearner:
         """
         return self._history[-limit:]
 
-    def get_statistics(self) -> dict[str, int | float]:
+    def get_statistics(self) -> dict[str, int | float]:  # noqa: V105 — wired: frontal_lobe/status.py + prefrontal.py stats surfaces
         """Return statistics about the TD learner."""
         return {
             "total_updates": self.total_updates,

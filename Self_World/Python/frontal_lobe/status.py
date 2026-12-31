@@ -2273,6 +2273,14 @@ class StatusMixin:
                     out["last_state_traces"] = {
                         c: round(td.get_trace(c), 3) for c in last_state[:5]
                     }
+                # Freshness of the newest TD update — how long ago the
+                # learner last saw a transition (timestamp is ms epoch;
+                # 0 means the save predates stamping).
+                last_ts = recent[-1].timestamp
+                if last_ts:
+                    out["last_transition_age_s"] = round(
+                        (time.time() * 1000 - last_ts) / 1000, 1
+                    )
             return out
         except Exception:  # noqa: BLE001
             return {}

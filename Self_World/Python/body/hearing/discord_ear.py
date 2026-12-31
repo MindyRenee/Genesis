@@ -78,7 +78,7 @@ class DiscordListener:
         # @-mention of this id is the one inbound message whose
         # content survives intent redaction, so _hear_channel needs
         # it to count a mention as addressing her.
-        self.bot_id: str | None = None
+        self.bot_id: str | None = None  # noqa: V101 — read via Outer_World/discord/channel.py bot_id property
         self._on_message = on_message
         self._poll_interval = poll_interval
         self._stop = Pulse()
@@ -112,7 +112,7 @@ class DiscordListener:
         self._pending: dict[str, dict] = {}
         self._thread = named_thread("discord-listen", self._run, comm="g-disc-listen")
 
-    @classmethod
+    @classmethod  # noqa: V105 — wired: Outer_World/discord/channel.py listener construction
     def from_feed(cls, feed, on_message) -> DiscordListener | None:
         """Build an ear on the channel ``feed`` posts to.
 
@@ -210,7 +210,7 @@ class DiscordListener:
         # Content intent can still read.
         me, _retry, _perm = self._get("/users/@me")
         if isinstance(me, dict):
-            self.bot_id = me.get("id")
+            self.bot_id = me.get("id")  # noqa: V101 — read via Outer_World/discord/channel.py bot_id property
         # She joins the channel now, not at the start of its history —
         # the cursor begins at the newest message so boot doesn't
         # replay the backlog into her ear.
