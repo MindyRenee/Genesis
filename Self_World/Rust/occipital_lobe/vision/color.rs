@@ -350,13 +350,10 @@ pub fn srgb_to_xyz(rgb: [f64; 3]) -> [f64; 3] {
 }
 
 pub fn srgb_decode(rgb: [f64; 3]) -> [f64; 3] {
-    rgb.map(|c| {
-        if c <= 0.04045 {
-            c / 12.92
-        } else {
-            ((c + 0.055) / 1.055).powf(2.4)
-        }
-    })
+    // The canonical pigment/light math — the outer world's art module
+    // owns the sRGB electro-optical transfer functions; the eye's
+    // photometry consumes them.
+    pigment::srgb_to_linear_rgb(rgb)
 }
 
 pub fn xyz_to_lms(xyz: [f64; 3]) -> [f64; 3] {
@@ -380,14 +377,7 @@ pub fn xyz_to_srgb_linear(xyz: [f64; 3]) -> [f64; 3] {
 
 /// Linear sRGB → gamma-encoded sRGB, clamped into gamut.
 pub fn srgb_encode(lin: [f64; 3]) -> [f64; 3] {
-    lin.map(|c| {
-        let c = c.clamp(0.0, 1.0);
-        if c <= 0.0031308 {
-            12.92 * c
-        } else {
-            1.055 * c.powf(1.0 / 2.4) - 0.055
-        }
-    })
+    pigment::linear_to_srgb_rgb(lin.map(|c| c.clamp(0.0, 1.0)))
 }
 
 /// sRGB -> channel weights {L,M,S,rod,lum} consistent with spectral path.
