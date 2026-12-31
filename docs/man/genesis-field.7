@@ -3,11 +3,11 @@
 genesis\-field \- the latent field: the geometry she inhabits
 .SH SYNOPSIS
 .nf
-\fBSelf_World/Rust/field/mod.rs\fR        the sphere, the charts, the axis
-\fBSelf_World/Rust/field/tesseract.rs\fR the 4\-cube lattice and the vesica
-\fBSelf_World/Rust/field/runtime.rs\fR   the fibers, observe, and placement
-\fBSelf_World/Rust/field/spectrum.rs\fR  the spectral read of the trajectory
-\fBSelf_World/Rust/field/engine.rs\fR    the per\-fiber dynamics
+\fBOuter_World/Rust/field/mod.rs\fR      the sphere, the charts, the axis
+\fBOuter_World/Rust/field/tesseract.rs\fR the 4\-cube lattice and the vesica
+\fBOuter_World/Rust/field/runtime.rs\fR  the fibers, observe, and placement
+\fBOuter_World/Rust/field/spectrum.rs\fR the spectral read of the trajectory
+\fBOuter_World/Rust/field/engine.rs\fR   the per\-fiber dynamics
 .fi
 .SH DESCRIPTION
 The field is where Genesis's continuity lives between thoughts: four
@@ -101,7 +101,7 @@ simply does not apply there \(em chartmyopia, an honest blind spot
 rather than a singularity the field must survive.
 .SH FILES
 .TP
-.I Self_World/Rust/field/
+.I Outer_World/Rust/field/
 The whole subsystem: the sphere and charts
 .RI ( mod.rs ),
 the lattice and vesica
@@ -112,11 +112,17 @@ the spectrum
 .RI ( spectrum.rs ),
 and the engines
 .RI ( engine.rs ).
+The field is the outer environment's mathematical body, so it lives
+in the outer world beside its Python senses
+.RI ( Inner_World/Python/field_probe.py ,
+field_audio.py , field_radio.py , field_sound.py , field_color.py ).
 .TP
 .I daemon/tick.rs
 Emits the field's status channel: consensus, disagreement,
-temperature, momentum, vesica depth, fiber count, and the axis
-mundis height and side.
+temperature, momentum, vesica depth, fiber count, the axis
+mundis height and side, and the consensus vector's own kinematics
+.RI ( field.consensus_speed ,
+.RI field.winding_rate ).
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),

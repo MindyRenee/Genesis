@@ -402,6 +402,16 @@ Linux V4L2 capture device, honoured by
 .BR genesis-retina (1)
 \(em the sole carrier of the eye. Default
 .IR /dev/video0 .
+.TP
+.B GENESIS_BACKEND " / " GENESIS_BACKEND_BIND " / " GENESIS_BACKEND_PORT
+The TCP mirror of the IPC surface: unset port derives from the
+machine identity (20000\(en29999), bind defaults to
+.IR 127.0.0.1 ,
+and
+.B GENESIS_BACKEND=off
+leaves only the Unix socket. Clients must present the token in
+.IR $DATA_DIR /backend.token
+first.
 .SH FILES
 .TP
 .I $DATA_DIR/core_state.bin
@@ -430,6 +440,11 @@ unclean stop for the next boot to acknowledge.
 .I $DATA_DIR/inference_model.bin
 Persisted generative self-model (transition matrix, bias, precision,
 allostatic load).
+.TP
+.I $DATA_DIR/backend.token
+Random capability token for the TCP mirror of the IPC surface;
+clients present it as the first line before the protocol
+handshake.
 .TP
 .I $DATA_DIR/face_clusters.json
 Stable \fIface:N\fR cluster identities for unnamed presences —
@@ -648,6 +663,23 @@ GET_PLACE \(em where you are: the body's ambient answer \(em the
 current location (always six coordinates), plus the placing
 spec, frame/drift flags, and matrices when a pose holds. Under
 drift the ambient location is not the spec: it moves.
+.PP
+The same protocol is also served on TCP for consumers a filesystem
+path cannot reach. At startup the daemon writes a random token to
+.IR $DATA_DIR /backend.token
+— inside the same owner-private directory the socket lives in —
+and every TCP client must present that token as the first line on
+the wire, before the protocol handshake; possession of the token
+is the permission. The listener binds
+.IR 127.0.0.1
+on a port derived from the machine's identity (FNV-1a over
+.IR /etc/machine-id ,
+folded into 20000\(en29999), or
+.IR GENESIS_BACKEND_PORT ;
+.IR GENESIS_BACKEND_BIND
+sets the address, and
+.IR GENESIS_BACKEND=off
+disables the listener entirely — the Unix socket is unaffected.
 .PP
 Notification pushes (daemon \(-> client, mirrored as
 .IR NOTIFY_* )

@@ -353,6 +353,24 @@ Override for the piper voice models directory.
 .TP
 .B GENESIS_THINK_TIMEOUT_S
 Bound on a single conversational think.
+.TP
+.B GENESIS_EXPLORE_ROOTS
+Narrows the
+.B /explore
+filesystem scope: an
+.IR os.pathsep "-separated"
+list of allowed roots. Unset, exploration reaches the whole
+machine (owner-granted read scope).
+.TP
+.B GENESIS_FIELD_SOUND " / " GENESIS_FIELD_RADIO " / " GENESIS_FIELD_AUDIO
+Channel kill-switches for the field probe's sensory and efferent
+paths, all default on. Set to
+.B 0
+to disable: \fIGENESIS_FIELD_SOUND\fR gates the acoustic emitter,
+\fIGENESIS_FIELD_RADIO\fR the GNFD radio emitter, and
+\fIGENESIS_FIELD_AUDIO\fR the microphone listener that hears her
+own emission return (see
+.BR genesis-inner-life (7)).
 .SH FILES
 .TP
 .IR $DATA_DIR/genesis_cli.pid

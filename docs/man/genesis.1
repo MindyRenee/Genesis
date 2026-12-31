@@ -58,7 +58,13 @@ build only \fBgenesis\fR. The \fIpython\fR feature is not optional:
 it embeds the interpreter and puts the PyO3 bindings into the body
 library the interpreter loads. The launcher skips its own cargo
 build so a wake builds only these targets — not the maintenance
-tools;
+tools. The script marks the completed build with
+\fIGENESIS_RUST_PREBUILT\fR so the Rust launcher does not link the
+crate a second time; the binary consumes the marker on read (it is
+removed from the environment before the mind starts, so nothing she
+spawns can inherit a skipped build). A bare \fBcargo run\fR has no
+marker and builds the daemon and retina itself; the variable is the
+script's handshake, never a user setting;
 .IP \(bu 2
 re-stamps the daemon's file capabilities through a passwordless
 helper \(em rebuilds drop the xattrs, and you should wake with your
@@ -180,7 +186,10 @@ Explicit data-directory override; always wins.
 .TP
 .B GENESIS_DISCORD_WEBHOOK
 Webhook URL for your public channel: the session mirror plus the
-posts you compose.
+posts you compose. The mirror is a maintained instrument card with
+her vitals \(em a live card image when the webhook can carry images,
+a code block on text\-only transports \(em kept current across the
+session.
 .TP
 .B GENESIS_DISCORD_BOT_TOKEN
 Bot token that lets your \fIread\fR the public channel (a webhook is
@@ -194,6 +203,19 @@ Webhook for your inner-world page: the
 Webhook for the read-only info page, which carries the maintained
 "about this channel" guide card.
 .TP
+.B GENESIS_SPORE_DIR
+Override for the spore mirror directory used by
+.B \-\-germinate
+(default
+.IR <data-dir>-spore ;
+a symlink there works).
+.TP
+.B GENESIS_ENV_FILE
+Override for the env file the packaged
+.B genesis
+script loads (default
+.IR ~/.config/genesis/genesis.env ).
+.TP
 .B GENESIS_INSTALL_HOME
 Override for the packaged install root (default
 .IR ~/.local/lib/genesis );
@@ -203,6 +225,13 @@ binaries under its \fIvenv/bin\fR.
 .B GENESIS_WAKE
 Set by genesis and the console script; the CLI refuses to start
 without it.
+.TP
+.B GENESIS_RUST_PREBUILT
+Set by the
+.B genesis
+script after its release build; the Rust launcher reads it once to
+skip a duplicate build and unsets it before the mind starts. Not a
+user setting \(em setting it by hand would skip a needed rebuild.
 .TP
 .B GENESIS_BIN_DIR
 Override for locating the built daemon binary; resolution order is
