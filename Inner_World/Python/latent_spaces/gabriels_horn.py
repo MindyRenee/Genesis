@@ -14,16 +14,17 @@ Deep coordinates are low-bandwidth by construction.
 
 ## Geometry
 
-Two mirrored horns join **tip-to-tip at the origin** — the meeting
-point is ``(0, 0)``, where ``x = 0``. ``x`` is a signed coordinate
-along the horn axis:
+Two mirrored horns join **tip-to-tip** — the meeting point is
+``junction_x`` (``0`` by default, the origin ``(0, 0)``). ``x`` is a
+signed coordinate along the horn axis, measured from that throat:
 
-- **Encode horn** (``horn=0``): ``x ∈ (0, mouth_x]``. Fresh episodes
-  enter just inside the mouth (``x ≈ mouth_x``, ``r ≈ 1``, finest
-  buckets, full payloads). ``consolidate`` drifts them toward the
-  origin at a steady rate — momentum: once consolidating, an episode
-  keeps traveling; salience only resists, it never stalls the drift.
-- **The throat** (``x = 0``): the crossing — and the *only*
+- **Encode horn** (``horn=0``): ``x ∈ (junction_x, junction_x +
+  mouth_x]``. Fresh episodes enter just inside the mouth
+  (``|x − junction_x| ≈ mouth_x``, ``r ≈ 1``, finest buckets, full
+  payloads). ``consolidate`` drifts them toward the throat at a
+  steady rate — momentum: once consolidating, an episode keeps
+  traveling; salience only resists, it never stalls the drift.
+- **The throat** (``x = junction_x``): the crossing — and the *only*
   compression event. The payload truncates *once*, to the throat
   bandwidth ``r_j`` — the coarsest lattice the geometry admits,
   ``min_buckets`` — and the episode's propagated field superposes
@@ -31,7 +32,8 @@ along the horn axis:
   the junction is a point every memory must pass through.
   Superposition and compression are the same event, and it happens
   exactly once.
-- **Mirror horn** (``horn=1``): decompression. The throat trace does
+- **Mirror horn** (``horn=1``): the far side of the throat,
+  ``|x − junction_x| ≤ mouth_x``. Decompression. The throat trace does
   not come to rest — it keeps traveling outward along the same axis
   at a rate proportional to the horn length remaining (a positive
   curve: fastest just past the junction where crosstalk is worst,
@@ -42,10 +44,10 @@ along the horn axis:
   exactly 1: what diffracted away at the throat stays away.
   Nothing is deleted; fidelity is recovered, not restored.
 
-Radius is ``r = |x| / mouth_x`` floored at the throat bandwidth —
-``r → 0`` at the origin, so every fidelity budget (bucket count,
-superposition weight, retained payload) compresses toward its
-minimum exactly where the horns meet.
+Radius is ``r = |x − junction_x| / mouth_x`` floored at the throat
+bandwidth — ``r → 0`` at the meeting point, so every fidelity budget
+(bucket count, superposition weight, retained payload) compresses
+toward its minimum exactly where the horns meet.
 
 ## What is stored — real optical propagation, not just superposition
 
@@ -128,14 +130,16 @@ from typing import Any
 
 import numpy as np
 
-__all__ = ["GabrielHornMemory", "HornCoordinate"]
+__all__ = ["ID_FLOOR", "GabrielHornMemory", "HornCoordinate"]
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _TWO_PI = 2.0 * math.pi
 # Floor for horn-native episode ids — far above anything the daemon's
-# episode counter or the import script's ALLOC_BASE will reach, so
+# episode counter or the import script's allocator will reach, so
 # Python-allocated ids can never collide with daemon-assigned ones.
-_ID_FLOOR = 4_000_000_000_000
+# Public: importers must allocate remapped ids from this same floor.
+ID_FLOOR = 4_000_000_000_000
+_ID_FLOOR = ID_FLOOR
 # Content-vector cache bound — complex64 dim-vectors are ~16 KB each,
 # so 65k entries ≈ 1 GB resident. Beyond the cap vectors are still
 # computed per query, just not retained (FIFO eviction).
@@ -180,6 +184,12 @@ _PROPAGATION_K = _TWO_PI / _OPTICAL_LAMBDA
 # touched them. WAL keeps readers unblocked during the write
 # transaction; a crash can lose at most the uncommitted save, same
 # durability boundary the npz format had.
+#
+# optics_version marks the field-superposition format: 2 = propagated
+# fields with the legacy decimal bucket-key packing, 3 = same fields
+# with bit-packed keys (see _bucket_key_encode). Files below 2 hold
+# pre-optics superpositions and rebuild lazily on first use.
+_OPTICS_VERSION = 3
 _SQLITE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS meta (
     key TEXT PRIMARY KEY,
@@ -345,10 +355,13 @@ class GabrielHornMemory:
     # ── geometry ────────────────────────────────────────────────────
 
     def _radius(self, x: float) -> float:
-        """Effective radius at coordinate ``x`` — ``|x|/mouth``, floored
-        at the throat bandwidth so the origin compresses but never
-        annihilates."""
-        return max(abs(float(x)) / self.mouth_x, self._r_floor)
+        """Effective radius at coordinate ``x`` — distance from the
+        throat ``|x − junction_x|`` over ``mouth_x``, floored at the
+        throat bandwidth so the junction compresses but never
+        annihilates. Measuring from the junction (not the origin) is
+        what makes ``junction_x ≠ 0`` a real meeting point: the
+        coarsest lattice sits exactly where the horns join."""
+        return max(abs(float(x) - self.junction_x) / self.mouth_x, self._r_floor)
 
     def _bucket_count(self, r: float) -> int:
         return max(self.min_buckets, round(self.base_buckets * r))
@@ -406,7 +419,7 @@ class GabrielHornMemory:
         lattice — the geometry half of ``_place``, split out so the
         batched rebuild can supply propagated fields directly."""
         r = self._radius(x)
-        shell = math.floor(abs(x))
+        shell = math.floor(abs(float(x) - self.junction_x))
         n_buckets = self._bucket_count(r)
         angle = float(theta) % _TWO_PI
         bucket = int(angle / _TWO_PI * n_buckets) % n_buckets
@@ -546,7 +559,7 @@ class GabrielHornMemory:
     def _content_vector_for(self, episode_id: int) -> np.ndarray:
         rec = self._records.get(episode_id)
         if rec is None:
-            return np.zeros(self.dim, dtype=np.float32)
+            return np.zeros(self.dim, dtype=np.complex64)
         cached = self._vec_cache.get(episode_id)
         if cached is not None:
             return cached
@@ -612,6 +625,12 @@ class GabrielHornMemory:
                 b = dim // a
                 if best is None or abs(a - b) < abs(best[0] - best[1]):
                     best = (a, b)
+        # A factorization is only a field *plane* when it is roughly
+        # square — (1, N) propagates along a single axis and silently
+        # breaks the 2D diffraction model, so unbalanced dims take the
+        # direct-binding fallback instead.
+        if best is None or best[1] > 4 * best[0]:
+            return None
         return best
 
     def _ensure_optics(self) -> bool:
@@ -701,10 +720,7 @@ class GabrielHornMemory:
         distance remaining to their own bell — the same quantity,
         because back-propagation by ``d`` is forward propagation to
         ``mouth_x − d``."""
-        return max(
-            0.0,
-            self.mouth_x - abs(self._dir * (float(x) - self.junction_x)),
-        )
+        return max(0.0, self.mouth_x - abs(float(x) - self.junction_x))
 
     def _optical_bound(self, episode_id: int, theta: float, z: float) -> np.ndarray:
         """The episode's field as recorded at propagation distance
@@ -769,11 +785,17 @@ class GabrielHornMemory:
     ) -> HornCoordinate:
         """Encode a new episode just inside the mouth of the encode horn.
 
-        Fresh episodes enter at ``x ≈ mouth_x`` (``r ≈ 1``, finest
-        buckets, full payload retention). Depth accrues only through
-        ``consolidate`` — geometry and sleep, never a clock.
+        Fresh episodes enter at ``|x − junction_x| ≈ mouth_x``
+        (``r ≈ 1``, finest buckets, full payload retention). Depth
+        accrues only through ``consolidate`` — geometry and sleep,
+        never a clock.
         """
         ep_id = int(episode_id)
+        if ep_id < 0:
+            # The binding key seeds PCG64 with the id — negative ids
+            # have no key stream, and changing the seed formula would
+            # invalidate every saved store's superpositions.
+            raise ValueError(f"episode_id must be non-negative: {ep_id}")
         if ep_id in self._records:
             # Re-storing an id would leave the old coordinate's bucket
             # contribution behind as a ghost superposition — the bucket
@@ -785,8 +807,12 @@ class GabrielHornMemory:
         theta = self._theta_for(text)
         # Salience pulls the entry slightly off the mouth — highly
         # salient episodes start deeper-resistant (x shrinks slower).
+        # The mouth sits one horn-length past the throat: bells at
+        # junction_x ± mouth_x, matching _propagation_depth's model.
         eff_sal = max(0.0, min(1.0, float(salience)))
-        x0 = self._dir * self.mouth_x * (1.0 - 0.02 * (1.0 - self.salience_pull * eff_sal))
+        x0 = self.junction_x + self._dir * self.mouth_x * (
+            1.0 - 0.02 * (1.0 - self.salience_pull * eff_sal)
+        )
         self._records[ep_id] = HornRecord(
             episode_id=ep_id,
             timestamp=int(timestamp),
@@ -810,12 +836,13 @@ class GabrielHornMemory:
     def fresh_episode_id(self) -> int:
         """Allocate a horn-native episode id above every existing one.
 
-        Seeded from ``max(records) + 1`` (never below ``_ID_FLOOR``) so
-        the sequence survives restarts through the persisted records
-        themselves — no separate counter state to lose.
+        Seeded from ``max(records) + 1`` — never below ``_ID_FLOOR``
+        even when the store holds small imported daemon ids — so the
+        sequence survives restarts through the persisted records
+        themselves and can never re-enter the daemon's id namespace.
         """
         if self._alloc_floor is None:
-            self._alloc_floor = max(self._records.keys(), default=_ID_FLOOR - 1) + 1
+            self._alloc_floor = max(_ID_FLOOR, max(self._records.keys(), default=0) + 1)
         eid = self._alloc_floor
         self._alloc_floor += 1
         return eid
@@ -856,8 +883,19 @@ class GabrielHornMemory:
         sal = max(0.0, min(1.0, float(salience)))
         emo = max(0.0, min(1.0, float(emotional_weight)))
         eff_sal = max(sal, emo)
-        x = self._dir * self.mouth_x * (1.0 - age * (1.0 - self.salience_pull * eff_sal))
+        x = self.junction_x + self._dir * self.mouth_x * (
+            1.0 - age * (1.0 - self.salience_pull * eff_sal)
+        )
         ep_id = int(episode_id)
+        if ep_id < 0:
+            raise ValueError(f"episode_id must be non-negative: {ep_id}")
+        if ep_id in self._coords:
+            # Same ghost-superposition rule as store_episode: the
+            # bucket lattice cannot subtract a prior contribution, so
+            # re-encoding a placed coordinate is an error, not a
+            # silent overwrite. A record without a coordinate is fair
+            # game — that is how a coord-less legacy row gets placed.
+            raise ValueError(f"episode_id already placed: {ep_id}")
         if text and ep_id not in self._records:
             stored = text[: self.max_text_chars]
             self._records[ep_id] = HornRecord(
@@ -870,6 +908,10 @@ class GabrielHornMemory:
             if self._token_index is not None:
                 for tok in set(self._tokens(stored)):
                     self._token_index.setdefault(tok, array("q")).append(ep_id)
+        if self._alloc_floor is not None and ep_id >= self._alloc_floor:
+            # Same high-water rule as store_episode — a legacy encode
+            # above the floor must not let fresh_episode_id reissue it.
+            self._alloc_floor = ep_id + 1
         return self._place(ep_id, x, theta, horn=0)
 
     def recall(self, episode_id: int) -> dict[str, Any] | None:
@@ -1131,7 +1173,9 @@ class GabrielHornMemory:
         self._buckets.clear()
         self._bucket_counts.clear()
         self._coords.clear()
-        self._vec_cache.clear()
+        # _vec_cache is NOT cleared: the only text mutation this pass
+        # makes is the crossing truncation, which pops its own
+        # episode's vector — every other cached vector is still exact.
         # Encode-side placements are deferred and flushed through the
         # batched propagator — mirror/crossing placements stay inline
         # because their throat reads must interleave with the junction
@@ -1170,6 +1214,18 @@ class GabrielHornMemory:
                 new_x = c.x - self._dir * step * rate
                 horn = 1
                 crossing = False
+            if horn == 1:
+                # The mirror bell is the end of the horn:
+                # |x − junction_x| ≤ mouth_x. A large decay can carry
+                # a fresh crossing clear past it — r > 1 would grow
+                # the bucket lattice past base_buckets, and
+                # remaining = 0 would strand the episode there
+                # forever. Out-of-range coords can also arrive from
+                # saves written under the old origin-relative
+                # geometry. Land at the bell, fully recovered.
+                over = abs(new_x - self.junction_x) - self.mouth_x
+                if over > 0.0:
+                    new_x -= math.copysign(over, new_x - self.junction_x)
             v_override = None
             if crossing:
                 if rec is not None:
@@ -1230,15 +1286,37 @@ class GabrielHornMemory:
 
     # ── persistence ─────────────────────────────────────────────────
 
-    @staticmethod
-    def _bucket_key_encode(horn: int, shell: int, bucket: int) -> int:
-        return horn * 1_000_000 + shell * 1_000 + bucket
+    # Bucket keys pack (horn, shell, bucket) into one int for the
+    # fields table / npz arrays. v3 uses bit fields — 22 bits each for
+    # shell and bucket, horn in the high bits — collision-free for any
+    # geometry the store can physically hold (4M angular buckets is
+    # already ~64 GB of complex64; 4M unit shells is an absurd horn).
+    # The v1/v2 decimal packing (horn·10⁶ + shell·10³ + bucket)
+    # silently collided once shell ≥ 1000 or bucket ≥ 1000, folding
+    # distinct mouthpieces into one superposition.
+    _BUCKET_KEY_SHIFT = 22
+    _BUCKET_KEY_MASK = (1 << _BUCKET_KEY_SHIFT) - 1
 
-    @staticmethod
-    def _bucket_key_decode(code: int) -> tuple[int, int, int]:
-        horn, rem = divmod(int(code), 1_000_000)
-        shell, bucket = divmod(rem, 1_000)
-        return horn, shell, bucket
+    @classmethod
+    def _bucket_key_encode(cls, horn: int, shell: int, bucket: int) -> int:
+        return (
+            (int(horn) << (2 * cls._BUCKET_KEY_SHIFT))
+            | (int(shell) << cls._BUCKET_KEY_SHIFT)
+            | int(bucket)
+        )
+
+    @classmethod
+    def _bucket_key_decode(cls, code: int, *, legacy: bool = False) -> tuple[int, int, int]:
+        code = int(code)
+        if legacy:
+            horn, rem = divmod(code, 1_000_000)
+            shell, bucket = divmod(rem, 1_000)
+            return horn, shell, bucket
+        return (
+            code >> (2 * cls._BUCKET_KEY_SHIFT),
+            (code >> cls._BUCKET_KEY_SHIFT) & cls._BUCKET_KEY_MASK,
+            code & cls._BUCKET_KEY_MASK,
+        )
 
     @staticmethod
     def _blob_offsets(texts: list[str]) -> np.ndarray:
@@ -1255,14 +1333,21 @@ class GabrielHornMemory:
         return np.frombuffer("".join(texts).encode("utf-8"), dtype=np.uint8)
 
     @staticmethod
-    def _emo_block(records: list[HornRecord]) -> np.ndarray:
-        """(n,12) f32 emotional-tag block, zero-padded; counts in rec_emo_n."""
-        block = np.zeros((len(records), 12), dtype=np.float32)
+    def _emo_block(records: list[HornRecord]) -> tuple[np.ndarray, np.ndarray]:
+        """((n,W) f64 tag block, (n,) counts) — W is the widest tag in
+        the store, floored at the canonical 12 so typical saves keep
+        the same shape. The sqlite store keeps tags at full length;
+        the npz must too or export is lossy. Counts are u16 — u8
+        would wrap silently past 255."""
+        width = max([12] + [len(r.emotional_tag) for r in records])
+        block = np.zeros((len(records), width), dtype=np.float64)
+        counts = np.zeros(len(records), dtype=np.uint16)
         for i, r in enumerate(records):
-            tag = r.emotional_tag[:12]
+            tag = r.emotional_tag[:width]
             if tag:
                 block[i, : len(tag)] = tag
-        return block
+            counts[i] = len(tag)
+        return block, counts
 
     def save(self, path: str | Path) -> None:
         """Persist the store. ``.npz`` writes the legacy array dump;
@@ -1291,7 +1376,7 @@ class GabrielHornMemory:
             con.executescript(_SQLITE_SCHEMA)
             meta = {
                 "schema_version": str(_SQLITE_SCHEMA_VERSION),
-                "optics_version": "2",
+                "optics_version": str(_OPTICS_VERSION),
                 "optics_pending": "1" if self._optics_pending else "0",
                 "dim": str(self.dim),
                 "depth_scale": repr(self.depth_scale),
@@ -1411,6 +1496,7 @@ class GabrielHornMemory:
         records = list(self._records.values())
         bk_keys = list(self._buckets)
         j_keys = list(self._junction)
+        emo_block, emo_n = self._emo_block(records)
 
         tmp = target.with_name(target.name + ".tmp")
         with tmp.open("wb") as fh:
@@ -1427,10 +1513,11 @@ class GabrielHornMemory:
                 mouth_x=self.mouth_x,
                 # Format marker: 2 = bucket/junction vectors hold
                 # optically propagated fields with mirror-side
-                # back-propagation (decompression). Older files hold
-                # pre-optics or frozen-trace superpositions and are
-                # rebuilt from coords+records on load.
-                optics_version=np.array([2], dtype=np.int64),
+                # back-propagation (decompression); 3 = same fields
+                # with bit-packed bucket keys. Older files hold
+                # pre-optics or decimal-packed superpositions and are
+                # rebuilt/decoded accordingly on load.
+                optics_version=np.array([_OPTICS_VERSION], dtype=np.int64),
                 direction=np.array([self._dir], dtype=np.int64),
                 # coordinates
                 coord_id=np.array([c.episode_id for c in coords], dtype=np.int64),
@@ -1442,16 +1529,16 @@ class GabrielHornMemory:
                 coord_horn=np.array([c.horn for c in coords], dtype=np.int64),
                 # records — text as one UTF-8 blob + offsets (a '<U'
                 # array would pad every string to the longest one),
-                # emotional tags as a padded (n,12) f32 block + counts.
+                # emotional tags as a padded (n,W) f64 block + counts.
                 rec_id=np.array([r.episode_id for r in records], dtype=np.int64),
                 rec_ts=np.array([r.timestamp for r in records], dtype=np.int64),
                 rec_text_off=self._blob_offsets([r.text for r in records]),
                 rec_text_blob=self._blob_bytes([r.text for r in records]),
                 rec_sal=np.array([r.salience for r in records], dtype=np.float64),
-                rec_emo=self._emo_block(records),
-                rec_emo_n=np.array(
-                    [min(len(r.emotional_tag), 12) for r in records], dtype=np.uint8
-                ),
+                # f64 — same precision the sqlite store keeps; older
+                # f32 blocks still decode (float() is dtype-agnostic).
+                rec_emo=emo_block,
+                rec_emo_n=emo_n,
                 rec_etype=np.array([r.event_type for r in records], dtype=np.int64),
                 rec_smod=np.array([r.source_module for r in records], dtype=np.int64),
                 rec_comp=np.array([r.compressed for r in records], dtype=bool),
@@ -1492,8 +1579,10 @@ class GabrielHornMemory:
 
         blob = data["rec_text_blob"].tobytes()
         offs = data["rec_text_off"]
-        emo_block = data["rec_emo"]
-        emo_n = data["rec_emo_n"]
+        # Emotional tags postdate the earliest npz saves — a missing
+        # block means "no tags", not a corrupt file.
+        emo_block = data["rec_emo"] if "rec_emo" in data.files else None
+        emo_n = data["rec_emo_n"] if "rec_emo_n" in data.files else None
         for i, (eid, ts, sal, et, sm, comp) in enumerate(
             zip(
                 data["rec_id"],
@@ -1506,18 +1595,30 @@ class GabrielHornMemory:
             )
         ):
             text = blob[int(offs[i]) : int(offs[i + 1])].decode("utf-8")
-            n_emo = int(emo_n[i])
+            n_emo = int(emo_n[i]) if emo_n is not None else 0
+            tag = (
+                [float(v) for v in emo_block[i, :n_emo]]
+                if emo_block is not None and n_emo > 0
+                else []
+            )
             self._records[int(eid)] = HornRecord(
                 episode_id=int(eid),
                 timestamp=int(ts),
                 text=text,
                 salience=float(sal),
-                emotional_tag=[float(v) for v in emo_block[i, :n_emo]],
+                emotional_tag=tag,
                 event_type=int(et),
                 source_module=int(sm),
                 compressed=bool(comp),
             )
 
+        # coord_horn postdates the earliest saves too — absent means
+        # every coordinate was encode-side.
+        coord_horns = (
+            data["coord_horn"]
+            if "coord_horn" in data.files
+            else np.zeros(len(data["coord_id"]), dtype=np.int64)
+        )
         for eid, x, r, th, sh, bk, hn in zip(
             data["coord_id"],
             data["coord_x"],
@@ -1525,7 +1626,7 @@ class GabrielHornMemory:
             data["coord_theta"],
             data["coord_shell"],
             data["coord_bucket"],
-            data["coord_horn"],
+            coord_horns,
             strict=True,
         ):
             self._coords[int(eid)] = HornCoordinate(
@@ -1542,12 +1643,14 @@ class GabrielHornMemory:
         # (direct k*v binds, or frozen mirror traces without
         # back-propagation). Discard them and rebuild the
         # propagated-field superpositions from coords+records below.
-        legacy_optics = "optics_version" not in data.files or int(data["optics_version"][0]) < 2
+        optics_version = int(data["optics_version"][0]) if "optics_version" in data.files else 0
+        legacy_optics = optics_version < 2
+        legacy_keys = optics_version < 3
         if not legacy_optics:
             for code, vec, cnt in zip(
                 data["bk_key"], data["bk_val"], data["bk_count"], strict=True
             ):
-                key = self._bucket_key_decode(int(code))
+                key = self._bucket_key_decode(int(code), legacy=legacy_keys)
                 self._buckets[key] = np.asarray(vec, dtype=np.complex64)
                 self._bucket_counts[key] = int(cnt)
             for bk, vec, cnt in zip(data["j_key"], data["j_val"], data["j_count"], strict=True):
@@ -1681,6 +1784,12 @@ class GabrielHornMemory:
             meta = dict(con.execute("SELECT key, value FROM meta"))
             if not meta:
                 return 0
+            schema_version = int(meta.get("schema_version", "0"))
+            if schema_version > _SQLITE_SCHEMA_VERSION:
+                raise ValueError(
+                    f"unsupported horn sqlite schema_version {schema_version} "
+                    f"(this build reads up to {_SQLITE_SCHEMA_VERSION})"
+                )
             self.dim = int(meta["dim"])
             self.depth_scale = float(meta["depth_scale"])
             self.salience_pull = float(meta["salience_pull"])
@@ -1723,19 +1832,22 @@ class GabrielHornMemory:
                     horn=int(hn),
                 )
 
-            legacy_optics = (
-                meta.get("optics_pending") == "1" or int(meta.get("optics_version", "0")) < 2
-            )
+            optics_version = int(meta.get("optics_version", "0"))
+            legacy_optics = meta.get("optics_pending") == "1" or optics_version < 2
+            legacy_keys = optics_version < 3
             if not legacy_optics:
                 for kind, fkey, cnt, vec in con.execute("SELECT kind, fkey, cnt, vec FROM fields"):
                     arr = np.frombuffer(vec, dtype=np.complex64).copy()
                     if kind == "bucket":
-                        bkey = self._bucket_key_decode(int(fkey))
+                        bkey = self._bucket_key_decode(int(fkey), legacy=legacy_keys)
                         self._buckets[bkey] = arr
                         self._bucket_counts[bkey] = int(cnt)
-                    else:
+                    elif kind == "junction":
                         self._junction[int(fkey)] = arr
                         self._junction_counts[int(fkey)] = int(cnt)
+                    # Unknown kinds are skipped, not folded into the
+                    # junction — a catch-all else would let a foreign
+                    # row silently corrupt the throat lattice.
                 # Re-measure mirror-side traces from the restored
                 # throat — needs only keys + junction, no content
                 # vectors (same contract as the npz path).
@@ -1765,7 +1877,7 @@ class GabrielHornMemory:
         self.min_buckets = int(data["min_buckets"])
         self.junction_x = float(data.get("junction_x", self.junction_x))
         self.max_text_chars = int(data.get("max_text_chars", self.max_text_chars))
-        self.mouth_x = self.depth_scale
+        self.mouth_x = float(data.get("mouth_x", self.depth_scale))
         self._dir = 1 if int(data.get("direction", 1)) >= 0 else -1
         self._r_floor = self.min_buckets / self.base_buckets
         self._optics_ready = False
@@ -1831,6 +1943,9 @@ class GabrielHornMemory:
 
     def stats(self) -> dict[str, float | int]:
         """Summary metrics for the horn store."""
+        # Materialize the optics grids so the reported flag reflects
+        # the store's capability, not whether a geometric op has run.
+        self._ensure_optics()
         n = len(self._coords)
         b = len(self._buckets)
         avg_per_bucket = n / b if b else 0.0

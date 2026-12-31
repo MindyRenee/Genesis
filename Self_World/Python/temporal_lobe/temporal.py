@@ -75,13 +75,15 @@ class TemporalLobe:
         """Update language geometry from a real parsed utterance."""
         snapshot = self.language_latent_space.observe(text, result, direction=direction)
         # Comprehended language crosses into self geometry through the
-        # explicit L→S boundary — never by implicit coordinate sharing.
+        # registered modality boundary — inbound from OUTER, outbound from
+        # INNER — never by implicit coordinate sharing.
         space = getattr(self, "self_latent_space", None)
         if space is not None:
             try:
                 space.cross_language_state(
                     snapshot.get("latent_state", ()),
                     confidence=float(snapshot.get("parse_confidence", 1.0)),
+                    direction=direction,
                 )
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"temporal.observe_language.self_latent: {e!r}")

@@ -1,34 +1,51 @@
-"""Typed boundaries and explicit flows between Genesis latent-space domains.
+"""Typed boundaries and explicit flows between Genesis's latent domains.
+
+The vesica piscis has exactly three regions — self, inner world, and outer
+world — and ``LatentDomain`` is the single canonical taxonomy for them,
+re-exported here from ``personal_latent_spacetime``. Language, perception,
+dream, and drive are not regions; they are modalities carried as the
+``category`` on a state, so a boundary can gate on what kind of signal may
+cross without inventing a fourth domain.
+
+Every boundary is a registered, dimension-checked linear transduction with
+a transmission ``fidelity``: synapses are noisy channels, so confidence
+decays across each crossing rather than passing through losslessly. A
+category names exactly one coordinate code — the graph learns each
+(domain, category) dimension at first crossing and refuses a later state
+that reuses the label with a different geometry, because the same kind of
+signal cannot silently change its coordinate system.
+
+The graph is directed — real cortex is re-entrant — so ``unreciprocated``
+and the topology diagnostics audit which edges lack a return path instead
+of assuming feedback exists. ``history_limit`` bounds the audit trail the
+way consolidation bounds episodic trace.
 
 E = mc² is treated here as a reminder that transfer has a cost/budget, not
 as a physical law for semantic vectors. Latent activations are not mass and
 must not be assigned physical joules without a calibrated physical model.
-
-Each domain retains its own category and coordinate dimension. A flow can
-cross a boundary only through a registered, dimension-checked linear map.
-The graph enables exchange without collapsing E, I, S, and L into one space.
 """
 
 from __future__ import annotations
 
 import math
+from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass
-from enum import StrEnum
 
-
-class LatentDomain(StrEnum):
-    """Distinct latent-space categories."""
-
-    E = "experiential_outer"
-    I = "interoceptive_inner"  # noqa: E741 — intentional domain symbol
-    S = "self_identity"
-    L = "language"
+from Inner_World.Python.latent_spaces.personal_latent_spacetime import LatentDomain
 
 
 @dataclass(frozen=True, slots=True)
 class LatentState:
-    """A vector owned by one domain; coordinates are never implicitly shared."""
+    """A vector owned by one vesica region; coordinates are never shared implicitly.
+
+    ``category`` names the modality or code carried by the state
+    (``"utterance"``, ``"percept"``, ``"dream"``, ...) — it describes what
+    kind of signal this is, never which region it lives in. That distinction
+    is what keeps language out of the domain taxonomy: an utterance heard
+    is an outer-world signal, inner speech is an inner-world signal, and
+    both are ``"utterance"``-category codes until a boundary moves them.
+    """
 
     domain: LatentDomain
     values: tuple[float, ...]
@@ -54,7 +71,12 @@ class Boundary:
     """An explicit typed edge between two domain-specific coordinate systems.
 
     matrix rows equal target dimensions; each row's columns equal source
-    dimensions. This map may change dimensions and need not preserve distance.
+    dimensions. This map may change dimensions and need not preserve
+    distance — transduction across modalities legitimately reshapes the
+    code. ``gain`` scales the transmitted coordinates; ``fidelity`` is the
+    channel's transmission reliability in (0, 1], attenuating confidence
+    the way a noisy synapse does. A fidelity of 1.0 claims a noiseless
+    channel and should be set deliberately, not by default habit.
     """
 
     name: str
@@ -63,6 +85,7 @@ class Boundary:
     matrix: tuple[tuple[float, ...], ...]
     allowed_categories: frozenset[str] = frozenset()
     gain: float = 1.0
+    fidelity: float = 1.0
 
     def __post_init__(self) -> None:
         if not self.name.strip():
@@ -78,6 +101,8 @@ class Boundary:
             raise ValueError("boundary matrix values must be finite")
         if not math.isfinite(self.gain) or self.gain < 0.0:
             raise ValueError("gain must be finite and non-negative")
+        if not math.isfinite(self.fidelity) or not 0.0 < self.fidelity <= 1.0:
+            raise ValueError("fidelity must be finite and in (0, 1]")
         if any(not category.strip() for category in self.allowed_categories):
             raise ValueError("allowed categories must be non-empty strings")
 
@@ -92,7 +117,12 @@ class Boundary:
 
 @dataclass(frozen=True, slots=True)
 class FlowRecord:
-    """Auditable record of one boundary crossing."""
+    """Auditable record of one boundary crossing.
+
+    ``confidence`` is the transmitted confidence after the boundary's
+    fidelity attenuation, not the sender's original certainty; ``fidelity``
+    records which channel produced it.
+    """
 
     boundary: str
     source: LatentDomain
@@ -103,6 +133,7 @@ class FlowRecord:
     input_norm: float
     output_norm: float
     confidence: float
+    fidelity: float
     timestamp: float
 
 
@@ -111,12 +142,26 @@ class LatentSpaceGraph:
 
     There is no implicit all-to-all mixing: every permitted crossing needs a
     named boundary and a matrix. Multiple boundaries can connect the same
-    pair for different categories or functions.
+    pair for different categories or functions. Edges are directed — the
+    opposite direction is a separate boundary with its own matrix, because
+    feedback is a distinct tract, not a negated forward pass.
     """
 
-    def __init__(self, boundaries: Iterable[Boundary] = ()) -> None:
+    def __init__(
+        self,
+        boundaries: Iterable[Boundary] = (),
+        *,
+        history_limit: int | None = None,
+    ) -> None:
+        if history_limit is not None and (
+            isinstance(history_limit, bool)
+            or not isinstance(history_limit, int)
+            or history_limit < 1
+        ):
+            raise ValueError("history_limit must be a positive integer or None")
         self._boundaries: dict[str, Boundary] = {}
-        self._history: list[FlowRecord] = []
+        self._history: deque[FlowRecord] = deque(maxlen=history_limit)
+        self._code_dimensions: dict[tuple[LatentDomain, str], int] = {}
         for boundary in boundaries:
             self.add_boundary(boundary)
 
@@ -132,7 +177,36 @@ class LatentSpaceGraph:
         """Register a unique edge; reject duplicate names rather than overwrite."""
         if boundary.name in self._boundaries:
             raise ValueError(f"boundary already exists: {boundary.name}")
+        # A restricted boundary declares its categories up front, so a
+        # conflicting code dimension is caught at registration rather than
+        # at the first crossing. Wildcard boundaries teach the graph their
+        # code dimensions on first flow instead.
+        for category in boundary.allowed_categories:
+            self._register_code_dimension(
+                boundary.source, category, boundary.input_dimensions, boundary.name
+            )
+            self._register_code_dimension(
+                boundary.target, category, boundary.output_dimensions, boundary.name
+            )
         self._boundaries[boundary.name] = boundary
+
+    def _register_code_dimension(
+        self, domain: LatentDomain, category: str, dimension: int, context: str
+    ) -> None:
+        """Bind one (domain, category) code to a single coordinate count.
+
+        The same kind of signal cannot silently change its geometry: a
+        second boundary that would give ``domain``/``category`` a different
+        dimension is a category error, not a new code.
+        """
+        key = (domain, category)
+        existing = self._code_dimensions.get(key)
+        if existing is not None and existing != dimension:
+            raise ValueError(
+                f"{context}: {domain.value}/{category!r} already uses "
+                f"{existing} coordinates, not {dimension}"
+            )
+        self._code_dimensions[key] = dimension
 
     def flow(self, boundary_name: str, state: LatentState) -> LatentState:
         """Transform a state across one named boundary while retaining its label."""
@@ -153,6 +227,9 @@ class LatentSpaceGraph:
         if boundary.allowed_categories and state.category not in boundary.allowed_categories:
             raise ValueError(f"category {state.category!r} is not permitted across {boundary.name}")
 
+        self._register_code_dimension(
+            state.domain, state.category, len(state.values), boundary.name
+        )
         output = tuple(
             boundary.gain
             * sum(weight * value for weight, value in zip(row, state.values, strict=True))
@@ -160,12 +237,16 @@ class LatentSpaceGraph:
         )
         if not all(math.isfinite(v) for v in output):
             raise ValueError("boundary produced non-finite coordinates")
+        self._register_code_dimension(boundary.target, state.category, len(output), boundary.name)
 
+        # Confidence crosses as transmitted certainty: the boundary's
+        # fidelity is the channel noise every synapse adds.
+        transmitted = state.confidence * boundary.fidelity
         result = LatentState(
             domain=boundary.target,
             values=output,
             category=state.category,
-            confidence=state.confidence,
+            confidence=transmitted,
             timestamp=state.timestamp,
         )
         self._history.append(
@@ -178,7 +259,8 @@ class LatentSpaceGraph:
                 output_dimensions=len(output),
                 input_norm=math.sqrt(sum(v * v for v in state.values)),
                 output_norm=math.sqrt(sum(v * v for v in output)),
-                confidence=state.confidence,
+                confidence=transmitted,
+                fidelity=boundary.fidelity,
                 timestamp=state.timestamp,
             )
         )
@@ -200,6 +282,20 @@ class LatentSpaceGraph:
                     frontier.append(edge.target)
         return False
 
+    def unreciprocated(self) -> tuple[str, ...]:
+        """Boundaries with no directed return path — every tract needs its opposite.
+
+        The return may be polysynaptic (cortex loops through relays), so any
+        directed path from the target back to the source counts. An edge
+        listed here is feedforward without feedback: it can drive its target
+        but never be answered, corrected, or re-entered by it.
+        """
+        return tuple(
+            boundary.name
+            for boundary in self._boundaries.values()
+            if not self.reachable(boundary.target, boundary.source)
+        )
+
     def topology(self) -> dict[str, object]:
         """Return domain/edge diagnostics without exposing latent values."""
         return {
@@ -213,9 +309,21 @@ class LatentSpaceGraph:
                     "input_dimensions": edge.input_dimensions,
                     "output_dimensions": edge.output_dimensions,
                     "categories": tuple(sorted(edge.allowed_categories)),
+                    "gain": edge.gain,
+                    "fidelity": edge.fidelity,
+                    "return_path": self.reachable(edge.target, edge.source),
                 }
                 for edge in self._boundaries.values()
             ),
+            # Every region must be able to signal self — self is the apex
+            # everything loops back to. A domain that cannot reach SELF
+            # can be driven but can never answer.
+            "domains_without_self_path": tuple(
+                domain.value
+                for domain in LatentDomain
+                if domain is not LatentDomain.SELF and not self.reachable(domain, LatentDomain.SELF)
+            ),
+            "unreciprocated": self.unreciprocated(),
             "flow_count": len(self._history),
             # Flow magnitudes — the audit norms recorded at each
             # crossing, aggregated so boundary traffic intensity is

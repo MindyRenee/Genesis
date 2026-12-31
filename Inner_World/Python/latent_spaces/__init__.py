@@ -1,9 +1,10 @@
 """Latent-space structure — typed boundaries between Genesis's domains.
 
-The domains (experiential, interoceptive, self, language) keep their own
-categories and coordinate dimensions; exchange across a boundary happens
-only through registered, dimension-checked linear maps. See
-``boundaries.py`` for the graph that enforces this.
+The vesica piscis domains (self, inner, outer) keep their own categories
+and coordinate dimensions; exchange across a boundary happens only through
+registered, dimension-checked linear maps, and modalities such as language
+cross as categories rather than as regions. See ``boundaries.py`` for the
+graph that enforces this.
 
 The light cone lives here too — the causal geometry of the shared Self
 apex (``light_cones.py``), its plain numpy math (``light_cone_numpy``),

@@ -309,25 +309,22 @@ class SelfLatentSpaceArchitecture:
         self.autopoietic_flow = AutopoieticSymplecticFlow(total_dim, flow_stiffness)
         from Inner_World.Python.latent_spaces.boundaries import (
             Boundary,
-            LatentDomain,
             LatentSpaceGraph,
         )
         from Inner_World.Python.latent_spaces.personal_latent_spacetime import (
-            LatentDomain as PersonalLatentDomain,
-        )
-        from Inner_World.Python.latent_spaces.personal_latent_spacetime import (
+            LatentDomain,
             PersonalLatentSpacetime,
         )
 
         # Personal latent spacetime — independent self/inner/outer metrics.
         self.personal_spacetime = PersonalLatentSpacetime(
             dimensions={
-                PersonalLatentDomain.SELF: self.agency_bundle.output_dim,
-                PersonalLatentDomain.INNER: 64,
-                PersonalLatentDomain.OUTER: 64,
+                LatentDomain.SELF: self.agency_bundle.output_dim,
+                LatentDomain.INNER: 64,
+                LatentDomain.OUTER: 64,
             }
         )
-        self._personal_self_domain = PersonalLatentDomain.SELF
+        self._personal_self_domain = LatentDomain.SELF
         self._latent_time = 0.0
         # Online sufficient statistics over observed self-states (Welford
         # mean/M2), matching the language latent space: the self model
@@ -339,41 +336,71 @@ class SelfLatentSpaceArchitecture:
         # world-event paths on different threads — one lock, same
         # discipline as the language latent space.
         self._lock = threading.RLock()
-        # Typed latent-domain boundaries (E/I/S/L) — explicit flows only.
+        # Typed latent-domain boundaries (self/inner/outer) — explicit flows only.
         self.domain_graph = LatentSpaceGraph()
-        # The one registered cross-domain map: language latent states may
-        # enter self geometry only through this boundary. The matrix is a
-        # deterministic isometric lift — an unlearned placeholder a learned
-        # encoder can replace — not semantic grounding.
+        # Language is a modality, not a vesica region: comprehended inbound
+        # utterances enter from the outer world, self-generated outbound
+        # language rises from the inner world, and both may cross into self
+        # geometry only through these registered boundaries. The matrix is
+        # a deterministic isometric lift — an unlearned placeholder a
+        # learned encoder can replace — not semantic grounding.
         from Inner_World.Python.latent_spaces.language_latent_space import (
             _LATENT_DIM as _LANG_DIM,
         )
 
         self._language_dim = _LANG_DIM
         language_lift = _orthonormal_lift(_LANG_DIM, self_dim, shift=0.75)
+        lift_matrix = tuple(tuple(float(v) for v in row) for row in language_lift.T)
         self.domain_graph.add_boundary(
             Boundary(
-                name="language_to_self",
-                source=LatentDomain.L,
-                target=LatentDomain.S,
-                matrix=tuple(tuple(float(v) for v in row) for row in language_lift.T),
+                name="inbound_language_to_self",
+                source=LatentDomain.OUTER,
+                target=LatentDomain.SELF,
+                matrix=lift_matrix,
+            )
+        )
+        self.domain_graph.add_boundary(
+            Boundary(
+                name="outbound_language_to_self",
+                source=LatentDomain.INNER,
+                target=LatentDomain.SELF,
+                matrix=lift_matrix,
             )
         )
         # Isometric lifts into the 64-d inner and outer personal spaces.
         # Distinct shifts keep the two geometries from coinciding; the lift
         # is the only sanctioned path signal takes into those domains.
         self._domain_lifts = {
-            PersonalLatentDomain.INNER: _orthonormal_lift(self_dim, 64, shift=0.0),
-            PersonalLatentDomain.OUTER: _orthonormal_lift(self_dim, 64, shift=1.31),
+            LatentDomain.INNER: _orthonormal_lift(self_dim, 64, shift=0.0),
+            LatentDomain.OUTER: _orthonormal_lift(self_dim, 64, shift=1.31),
         }
         # Kind prefixes that declare an inner- or outer-world origin.
         self._kind_domains = {
-            "thought": PersonalLatentDomain.INNER,
-            "dream": PersonalLatentDomain.INNER,
-            "drive": PersonalLatentDomain.INNER,
-            "world": PersonalLatentDomain.OUTER,
-            "percept": PersonalLatentDomain.OUTER,
+            "thought": LatentDomain.INNER,
+            "dream": LatentDomain.INNER,
+            "drive": LatentDomain.INNER,
+            "world": LatentDomain.OUTER,
+            "percept": LatentDomain.OUTER,
         }
+        # Every tract needs its opposite: the language boundaries above are
+        # feedforward, so self also holds the return edges — efference and
+        # re-entry back into the outer and inner worlds. They reuse the same
+        # isometric lifts the signal records take into those domains, which
+        # makes each pair a consistent geometry rather than two unrelated
+        # maps. Return flows carry their own categories (predictions,
+        # imagery, efference copy) — never the inbound "utterance" code,
+        # which belongs to the 32-d language geometry, not the 64-d world
+        # spaces the return edges write into.
+        for return_domain in (LatentDomain.OUTER, LatentDomain.INNER):
+            lift = self._domain_lifts[return_domain]
+            self.domain_graph.add_boundary(
+                Boundary(
+                    name=f"self_to_{return_domain.value}",
+                    source=LatentDomain.SELF,
+                    target=return_domain,
+                    matrix=tuple(tuple(float(v) for v in row) for row in lift.T),
+                )
+            )
         self._language_crossings = 0
         self._last_state: FloatArray | None = None
         self._observations = 0
@@ -556,23 +583,37 @@ class SelfLatentSpaceArchitecture:
         *,
         category: str = "utterance",
         confidence: float = 1.0,
+        direction: str = "inbound",
     ) -> dict[str, Any]:
-        """Flow a language latent vector across the registered L→S boundary.
+        """Flow a language latent vector across the registered language boundary.
 
-        This is the only sanctioned path from the language domain (L) into
-        self geometry (S): the state crosses the explicit boundary matrix,
-        the crossing lands in the domain graph's audit history, and the
-        crossed self-domain state is recorded in personal spacetime so
-        cone relations see language influence on the self apex.
+        Language is a modality, not a vesica region: an inbound utterance
+        (heard or read) crosses OUTER→SELF, while outbound language she
+        produced crosses INNER→SELF. Either way the state passes through an
+        explicit boundary matrix, the crossing lands in the domain graph's
+        audit history, and the crossed self-domain state is recorded in
+        personal spacetime so cone relations see language influence on the
+        self apex.
         """
         with self._lock:
-            return self._cross_language_state(values, category=category, confidence=confidence)
+            return self._cross_language_state(
+                values, category=category, confidence=confidence, direction=direction
+            )
 
     def _cross_language_state(
-        self, values: Any, *, category: str, confidence: float
+        self, values: Any, *, category: str, confidence: float, direction: str
     ) -> dict[str, Any]:
-        from Inner_World.Python.latent_spaces.boundaries import LatentDomain, LatentState
+        from Inner_World.Python.latent_spaces.boundaries import LatentState
+        from Inner_World.Python.latent_spaces.personal_latent_spacetime import LatentDomain
 
+        if direction == "inbound":
+            boundary_name = "inbound_language_to_self"
+            source_domain = LatentDomain.OUTER
+        elif direction == "outbound":
+            boundary_name = "outbound_language_to_self"
+            source_domain = LatentDomain.INNER
+        else:
+            raise ValueError("direction must be 'inbound' or 'outbound'")
         if not isinstance(category, str) or not category.strip():
             raise ValueError("category must be a non-empty string")
         if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
@@ -581,13 +622,13 @@ class SelfLatentSpaceArchitecture:
         if vector.size != self._language_dim or not np.isfinite(vector).all():
             raise ValueError(f"language state must have {self._language_dim} finite coordinates")
         state = LatentState(
-            domain=LatentDomain.L,
+            domain=source_domain,
             values=tuple(float(v) for v in vector),
             category=category,
             confidence=float(confidence),
             timestamp=self._latent_time,
         )
-        crossed = self.domain_graph.flow("language_to_self", state)
+        crossed = self.domain_graph.flow(boundary_name, state)
         self._language_crossings += 1
         self.personal_spacetime.record(
             self._personal_self_domain,
@@ -598,9 +639,9 @@ class SelfLatentSpaceArchitecture:
             causes=("language", category),
         )
         return {
-            "boundary": "language_to_self",
-            "source": str(LatentDomain.L),
-            "target": str(LatentDomain.S),
+            "boundary": boundary_name,
+            "source": source_domain.value,
+            "target": LatentDomain.SELF.value,
             "values": list(crossed.values),
             "category": crossed.category,
             "confidence": crossed.confidence,

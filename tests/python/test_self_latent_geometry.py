@@ -136,3 +136,31 @@ def test_self_latent_snapshot_cannot_mutate_internal_state() -> None:
     snapshot = model.snapshot()
     snapshot["agency_fiber_states"][0] = 999.0
     assert model.snapshot()["agency_fiber_states"][0] != 999.0
+
+
+def test_domain_graph_gives_every_tract_its_opposite() -> None:
+    """Language enters self through modality boundaries; self returns through
+    its own efference/re-entry edges — no feedforward tract is left unanswered."""
+    model = SelfLatentSpaceArchitecture()
+    assert model.domain_graph.unreciprocated() == ()
+    assert model.domain_topology()["domains_without_self_path"] == ()
+    names = {boundary.name for boundary in model.domain_graph.boundaries}
+    assert {
+        "inbound_language_to_self",
+        "outbound_language_to_self",
+        "self_to_outer",
+        "self_to_inner",
+    } <= names
+
+
+def test_cross_language_state_routes_by_direction() -> None:
+    model = SelfLatentSpaceArchitecture()
+    latent = tuple(np.linspace(-0.4, 0.4, 32).tolist())
+    heard = model.cross_language_state(latent, direction="inbound")
+    spoken = model.cross_language_state(latent, direction="outbound")
+    assert heard["boundary"] == "inbound_language_to_self"
+    assert heard["source"] == "outer"
+    assert spoken["boundary"] == "outbound_language_to_self"
+    assert spoken["source"] == "inner"
+    with pytest.raises(ValueError, match="direction"):
+        model.cross_language_state(latent, direction="sideways")

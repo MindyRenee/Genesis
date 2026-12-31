@@ -49,8 +49,9 @@
 //!   self world's circle and the outer world's — each resting on
 //!   the other's rim. Their intersection, the lens at the center,
 //!   √3·R tall at the waist, IS the inner world: the overlap is
-//!   not a third circle, it is where she resides. `vesica_depth`
-//!   measures signed depth into it.
+//!   not a third circle — it is a new shape, the vesica piscis
+//!   proper, where she resides. `vesica_depth` measures signed
+//!   depth into it.
 //!
 //! The nesting is the ontology: the sphere is the outer
 //! environment — the bulk she moves *through*, not her substance;
@@ -314,9 +315,11 @@ impl Tesseract {
     }
 
     /// The horizon — the segment joining the two circle centers,
-    /// self to outer across the superposition: the lens's own
+    /// outer to self across the superposition: the lens's own
     /// width and the frame's midline, its midpoint the inner world
-    /// itself — the overlap the two worlds share.
+    /// itself — the overlap the two worlds share. Returns the
+    /// endpoints in (outer, self) order — `circles()` itself is
+    /// (self, outer, radius).
     pub fn horizon(&self) -> (Vector, Vector) {
         let (pos, neg, _) = self.circles();
         (neg, pos)

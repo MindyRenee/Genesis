@@ -25,16 +25,17 @@ Deep&nbsp;coordinates&nbsp;are&nbsp;low-bandwidth&nbsp;by&nbsp;construction.<br>
 &nbsp;<br>
 ##&nbsp;Geometry<br>
 &nbsp;<br>
-Two&nbsp;mirrored&nbsp;horns&nbsp;join&nbsp;**tip-to-tip&nbsp;at&nbsp;the&nbsp;origin**&nbsp;—&nbsp;the&nbsp;meeting<br>
-point&nbsp;is&nbsp;``(0,&nbsp;0)``,&nbsp;where&nbsp;``x&nbsp;=&nbsp;0``.&nbsp;``x``&nbsp;is&nbsp;a&nbsp;signed&nbsp;coordinate<br>
-along&nbsp;the&nbsp;horn&nbsp;axis:<br>
+Two&nbsp;mirrored&nbsp;horns&nbsp;join&nbsp;**tip-to-tip**&nbsp;—&nbsp;the&nbsp;meeting&nbsp;point&nbsp;is<br>
+``junction_x``&nbsp;(``0``&nbsp;by&nbsp;default,&nbsp;the&nbsp;origin&nbsp;``(0,&nbsp;0)``).&nbsp;``x``&nbsp;is&nbsp;a<br>
+signed&nbsp;coordinate&nbsp;along&nbsp;the&nbsp;horn&nbsp;axis,&nbsp;measured&nbsp;from&nbsp;that&nbsp;throat:<br>
 &nbsp;<br>
--&nbsp;**Encode&nbsp;horn**&nbsp;(``horn=0``):&nbsp;``x&nbsp;∈&nbsp;(0,&nbsp;mouth_x]``.&nbsp;Fresh&nbsp;episodes<br>
-&nbsp;&nbsp;enter&nbsp;just&nbsp;inside&nbsp;the&nbsp;mouth&nbsp;(``x&nbsp;≈&nbsp;mouth_x``,&nbsp;``r&nbsp;≈&nbsp;1``,&nbsp;finest<br>
-&nbsp;&nbsp;buckets,&nbsp;full&nbsp;payloads).&nbsp;``consolidate``&nbsp;drifts&nbsp;them&nbsp;toward&nbsp;the<br>
-&nbsp;&nbsp;origin&nbsp;at&nbsp;a&nbsp;steady&nbsp;rate&nbsp;—&nbsp;momentum:&nbsp;once&nbsp;consolidating,&nbsp;an&nbsp;episode<br>
-&nbsp;&nbsp;keeps&nbsp;traveling;&nbsp;salience&nbsp;only&nbsp;resists,&nbsp;it&nbsp;never&nbsp;stalls&nbsp;the&nbsp;drift.<br>
--&nbsp;**The&nbsp;throat**&nbsp;(``x&nbsp;=&nbsp;0``):&nbsp;the&nbsp;crossing&nbsp;—&nbsp;and&nbsp;the&nbsp;*only*<br>
+-&nbsp;**Encode&nbsp;horn**&nbsp;(``horn=0``):&nbsp;``x&nbsp;∈&nbsp;(junction_x,&nbsp;junction_x&nbsp;+<br>
+&nbsp;&nbsp;mouth_x]``.&nbsp;Fresh&nbsp;episodes&nbsp;enter&nbsp;just&nbsp;inside&nbsp;the&nbsp;mouth<br>
+&nbsp;&nbsp;(``|x&nbsp;−&nbsp;junction_x|&nbsp;≈&nbsp;mouth_x``,&nbsp;``r&nbsp;≈&nbsp;1``,&nbsp;finest&nbsp;buckets,&nbsp;full<br>
+&nbsp;&nbsp;payloads).&nbsp;``consolidate``&nbsp;drifts&nbsp;them&nbsp;toward&nbsp;the&nbsp;throat&nbsp;at&nbsp;a<br>
+&nbsp;&nbsp;steady&nbsp;rate&nbsp;—&nbsp;momentum:&nbsp;once&nbsp;consolidating,&nbsp;an&nbsp;episode&nbsp;keeps<br>
+&nbsp;&nbsp;traveling;&nbsp;salience&nbsp;only&nbsp;resists,&nbsp;it&nbsp;never&nbsp;stalls&nbsp;the&nbsp;drift.<br>
+-&nbsp;**The&nbsp;throat**&nbsp;(``x&nbsp;=&nbsp;junction_x``):&nbsp;the&nbsp;crossing&nbsp;—&nbsp;and&nbsp;the&nbsp;*only*<br>
 &nbsp;&nbsp;compression&nbsp;event.&nbsp;The&nbsp;payload&nbsp;truncates&nbsp;*once*,&nbsp;to&nbsp;the&nbsp;throat<br>
 &nbsp;&nbsp;bandwidth&nbsp;``r_j``&nbsp;—&nbsp;the&nbsp;coarsest&nbsp;lattice&nbsp;the&nbsp;geometry&nbsp;admits,<br>
 &nbsp;&nbsp;``min_buckets``&nbsp;—&nbsp;and&nbsp;the&nbsp;episode's&nbsp;propagated&nbsp;field&nbsp;superposes<br>
@@ -42,7 +43,8 @@ along&nbsp;the&nbsp;horn&nbsp;axis:<br>
 &nbsp;&nbsp;the&nbsp;junction&nbsp;is&nbsp;a&nbsp;point&nbsp;every&nbsp;memory&nbsp;must&nbsp;pass&nbsp;through.<br>
 &nbsp;&nbsp;Superposition&nbsp;and&nbsp;compression&nbsp;are&nbsp;the&nbsp;same&nbsp;event,&nbsp;and&nbsp;it&nbsp;happens<br>
 &nbsp;&nbsp;exactly&nbsp;once.<br>
--&nbsp;**Mirror&nbsp;horn**&nbsp;(``horn=1``):&nbsp;decompression.&nbsp;The&nbsp;throat&nbsp;trace&nbsp;does<br>
+-&nbsp;**Mirror&nbsp;horn**&nbsp;(``horn=1``):&nbsp;the&nbsp;far&nbsp;side&nbsp;of&nbsp;the&nbsp;throat,<br>
+&nbsp;&nbsp;``|x&nbsp;−&nbsp;junction_x|&nbsp;≤&nbsp;mouth_x``.&nbsp;Decompression.&nbsp;The&nbsp;throat&nbsp;trace&nbsp;does<br>
 &nbsp;&nbsp;not&nbsp;come&nbsp;to&nbsp;rest&nbsp;—&nbsp;it&nbsp;keeps&nbsp;traveling&nbsp;outward&nbsp;along&nbsp;the&nbsp;same&nbsp;axis<br>
 &nbsp;&nbsp;at&nbsp;a&nbsp;rate&nbsp;proportional&nbsp;to&nbsp;the&nbsp;horn&nbsp;length&nbsp;remaining&nbsp;(a&nbsp;positive<br>
 &nbsp;&nbsp;curve:&nbsp;fastest&nbsp;just&nbsp;past&nbsp;the&nbsp;junction&nbsp;where&nbsp;crosstalk&nbsp;is&nbsp;worst,<br>
@@ -53,10 +55,10 @@ along&nbsp;the&nbsp;horn&nbsp;axis:<br>
 &nbsp;&nbsp;exactly&nbsp;1:&nbsp;what&nbsp;diffracted&nbsp;away&nbsp;at&nbsp;the&nbsp;throat&nbsp;stays&nbsp;away.<br>
 &nbsp;&nbsp;Nothing&nbsp;is&nbsp;deleted;&nbsp;fidelity&nbsp;is&nbsp;recovered,&nbsp;not&nbsp;restored.<br>
 &nbsp;<br>
-Radius&nbsp;is&nbsp;``r&nbsp;=&nbsp;|x|&nbsp;/&nbsp;mouth_x``&nbsp;floored&nbsp;at&nbsp;the&nbsp;throat&nbsp;bandwidth&nbsp;—<br>
-``r&nbsp;→&nbsp;0``&nbsp;at&nbsp;the&nbsp;origin,&nbsp;so&nbsp;every&nbsp;fidelity&nbsp;budget&nbsp;(bucket&nbsp;count,<br>
-superposition&nbsp;weight,&nbsp;retained&nbsp;payload)&nbsp;compresses&nbsp;toward&nbsp;its<br>
-minimum&nbsp;exactly&nbsp;where&nbsp;the&nbsp;horns&nbsp;meet.<br>
+Radius&nbsp;is&nbsp;``r&nbsp;=&nbsp;|x&nbsp;−&nbsp;junction_x|&nbsp;/&nbsp;mouth_x``&nbsp;floored&nbsp;at&nbsp;the&nbsp;throat<br>
+bandwidth&nbsp;—&nbsp;``r&nbsp;→&nbsp;0``&nbsp;at&nbsp;the&nbsp;meeting&nbsp;point,&nbsp;so&nbsp;every&nbsp;fidelity&nbsp;budget<br>
+(bucket&nbsp;count,&nbsp;superposition&nbsp;weight,&nbsp;retained&nbsp;payload)&nbsp;compresses<br>
+toward&nbsp;its&nbsp;minimum&nbsp;exactly&nbsp;where&nbsp;the&nbsp;horns&nbsp;meet.<br>
 &nbsp;<br>
 ##&nbsp;What&nbsp;is&nbsp;stored&nbsp;—&nbsp;real&nbsp;optical&nbsp;propagation,&nbsp;not&nbsp;just&nbsp;superposition<br>
 &nbsp;<br>
@@ -196,9 +198,10 @@ throat,&nbsp;with&nbsp;salience&nbsp;holding&nbsp;the&nbsp;entry&nbsp;off&nbsp;t
 
 <dl><dt><a name="GabrielHornMemory-fresh_episode_id"><strong>fresh_episode_id</strong></a>(self) -&gt; 'int'</dt><dd><span class="code">Allocate&nbsp;a&nbsp;horn-native&nbsp;episode&nbsp;id&nbsp;above&nbsp;every&nbsp;existing&nbsp;one.<br>
 &nbsp;<br>
-Seeded&nbsp;from&nbsp;``max(records)&nbsp;+&nbsp;1``&nbsp;(never&nbsp;below&nbsp;``_ID_FLOOR``)&nbsp;so<br>
-the&nbsp;sequence&nbsp;survives&nbsp;restarts&nbsp;through&nbsp;the&nbsp;persisted&nbsp;records<br>
-themselves&nbsp;—&nbsp;no&nbsp;separate&nbsp;counter&nbsp;state&nbsp;to&nbsp;lose.</span></dd></dl>
+Seeded&nbsp;from&nbsp;``max(records)&nbsp;+&nbsp;1``&nbsp;—&nbsp;never&nbsp;below&nbsp;``_ID_FLOOR``<br>
+even&nbsp;when&nbsp;the&nbsp;store&nbsp;holds&nbsp;small&nbsp;imported&nbsp;daemon&nbsp;ids&nbsp;—&nbsp;so&nbsp;the<br>
+sequence&nbsp;survives&nbsp;restarts&nbsp;through&nbsp;the&nbsp;persisted&nbsp;records<br>
+themselves&nbsp;and&nbsp;can&nbsp;never&nbsp;re-enter&nbsp;the&nbsp;daemon's&nbsp;id&nbsp;namespace.</span></dd></dl>
 
 <dl><dt><a name="GabrielHornMemory-has_episode"><strong>has_episode</strong></a>(self, episode_id: 'int') -&gt; 'bool'</dt><dd><span class="code">Whether&nbsp;the&nbsp;store&nbsp;holds&nbsp;a&nbsp;record&nbsp;for&nbsp;this&nbsp;id.</span></dd></dl>
 
@@ -230,9 +233,10 @@ purposes&nbsp;and&nbsp;turns&nbsp;an&nbsp;O(corpus)&nbsp;scan&nbsp;into&nbsp;O(c
 
 <dl><dt><a name="GabrielHornMemory-store_episode"><strong>store_episode</strong></a>(self, episode_id: 'int', *, timestamp: 'int', text: 'str', salience: 'float', emotional_tag: 'list[float] | None' = None, event_type: 'int' = 0, source_module: 'int' = 0) -&gt; 'HornCoordinate'</dt><dd><span class="code">Encode&nbsp;a&nbsp;new&nbsp;episode&nbsp;just&nbsp;inside&nbsp;the&nbsp;mouth&nbsp;of&nbsp;the&nbsp;encode&nbsp;horn.<br>
 &nbsp;<br>
-Fresh&nbsp;episodes&nbsp;enter&nbsp;at&nbsp;``x&nbsp;≈&nbsp;mouth_x``&nbsp;(``r&nbsp;≈&nbsp;1``,&nbsp;finest<br>
-buckets,&nbsp;full&nbsp;payload&nbsp;retention).&nbsp;Depth&nbsp;accrues&nbsp;only&nbsp;through<br>
-``consolidate``&nbsp;—&nbsp;geometry&nbsp;and&nbsp;sleep,&nbsp;never&nbsp;a&nbsp;clock.</span></dd></dl>
+Fresh&nbsp;episodes&nbsp;enter&nbsp;at&nbsp;``|x&nbsp;−&nbsp;junction_x|&nbsp;≈&nbsp;mouth_x``<br>
+(``r&nbsp;≈&nbsp;1``,&nbsp;finest&nbsp;buckets,&nbsp;full&nbsp;payload&nbsp;retention).&nbsp;Depth<br>
+accrues&nbsp;only&nbsp;through&nbsp;``consolidate``&nbsp;—&nbsp;geometry&nbsp;and&nbsp;sleep,<br>
+never&nbsp;a&nbsp;clock.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>
@@ -304,5 +308,6 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['GabrielHornMemory', 'HornCoordinate']</td></tr></table>
+<td class="singlecolumn"><strong>ID_FLOOR</strong> = 4000000000000<br>
+<strong>__all__</strong> = ['ID_FLOOR', 'GabrielHornMemory', 'HornCoordinate']</td></tr></table>
 </body></html>

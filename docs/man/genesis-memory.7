@@ -81,27 +81,30 @@ excluded from real-episode recall.
 .PP
 \IR latent_spaces/gabriels_horn.py
 is the geometric episodic store: two horns joined tip-to-tip at the
-origin. Episodes enter the encode horn just inside its mouth
-\(emx near mouth\(em, r near 1\(em, full payload and finest buckets
-\(em and consolidation drifts them toward the meeting point at a
-steady, salience-resistant rate \(em momentum, never a stall.
-Reaching x = 0 is the compression event: the payload truncates once
-to the throat bandwidth and the episode's bound vector passes
-through the shared throat superposition \(em one lattice, no
-shells, every crossing superposed together \(em emerging on the
-mirror side as the degraded trace the bottleneck could still
-express. Past the origin the trace does not rest — it keeps
-traveling outward on the mirror horn at a rate proportional to the
-remaining horn length, a positive curve that is fastest just past
-the junction and asymptotic at the mirror bell. Each placement
+junction \(em x = junction_x, the origin by default \(em and every
+fidelity measure is taken from that throat. Episodes enter the
+encode horn just inside its mouth \(em |x − junction_x| near
+mouth_x, r near 1, full payload and finest buckets \(em and
+consolidation drifts them toward the meeting point at a steady,
+salience-resistant rate \(em momentum, never a stall. Reaching the
+junction is the compression event: the payload truncates once to
+the throat bandwidth and the episode's bound vector passes through
+the shared throat superposition \(em one lattice, no shells, every
+crossing superposed together \(em emerging on the mirror side as
+the degraded trace the bottleneck could still express. Past the
+throat the trace does not rest — it keeps traveling outward on the
+mirror horn at a rate proportional to the remaining horn length, a
+positive curve that is fastest just past the junction and
+asymptotic at the mirror bell, never past it. Each placement
 back-propagates the field \(em phase-conjugate inverse propagation
 that re-collimates the surviving band toward its mouth-plane state
 while evanescent components pass with unit gain \(em and the
 growing radius refines the angular buckets. Compression happens
-once, at the throat; everything past it is decompression. Radius is |x|/mouth
-floored at the throat bandwidth, so every fidelity budget \(em
-bucket count, superposition weight, retained text \(em compresses
-toward its minimum exactly where the horns meet. Its state persists
+once, at the throat; everything past it is decompression. Radius
+is |x − junction_x|/mouth_x floored at the throat bandwidth, so
+every fidelity budget \(em bucket count, superposition weight,
+retained text \(em compresses toward its minimum exactly where the
+horns meet. Its state persists
 as
 .IR horn_memory.sqlite
 in the data dir — an incremental store: episodes and coordinates are
@@ -112,7 +115,15 @@ corpus rewrite. A legacy
 .IR horn_memory.npz
 is migrated automatically on first boot and left in place.
 .PP
-The horn is the episodic store recall queries first. Each record's
+The horn is the episodic store recall queries first. Episode
+identity has two namespaces that never meet: daemon and imported
+episodes keep their original ids, while horn-native allocations
+\(em fresh_episode_id, and the importer's remapped/journal ids \(em
+start at
+.B ID_FLOOR
+(4\(ga12), far above anything the daemon's counter reaches, so a
+horn record and a daemon episode can never be confused for one
+another. Each record's
 content is a deterministic complex phasor sum over its tokens,
 reshaped into a 32x64 complex field plane. Every field is propagated
 to its coordinate depth by the angular spectrum method — the exact

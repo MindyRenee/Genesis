@@ -42,11 +42,16 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO)]
 
-from Inner_World.Python.latent_spaces.gabriels_horn import GabrielHornMemory  # noqa: E402
+from Inner_World.Python.latent_spaces.gabriels_horn import (  # noqa: E402
+    ID_FLOOR,
+    GabrielHornMemory,
+)
 
 HOME = Path.home()
 DATA_DIR = Path.home() / ".local" / "share" / "genesis"
-ALLOC_BASE = 4_000_000_000_000
+# Remapped/journal ids allocate from the store's own floor — one
+# source of truth, so the namespaces can never drift apart.
+ALLOC_BASE = ID_FLOOR
 
 # ── LTM binary formats (mirrors Self_World/Rust/store/ltm.rs + ltm_index.py) ────
 _LTM_ENTRY = struct.Struct("<QQQQII f 4f BB2x".replace(" ", ""))
@@ -232,7 +237,11 @@ def main() -> None:
         horn.load(legacy_path)
         print(f"loaded legacy npz horn: {len(horn._coords)} episodes")
 
-    used_ids: set[int] = set(horn._coords)
+    # Every id the store already knows — records AND coords. The two
+    # sets differ (coord-less records exist, and coord-only rows would
+    # ghost if re-placed), and store_episode guards on _records while
+    # _place guards on _coords — a kept orig id must miss both.
+    used_ids: set[int] = set(horn._records) | set(horn._coords)
     seen: set[bytes] = set()
     seen_long_text: set[bytes] = set()
     alloc = ALLOC_BASE
@@ -273,6 +282,11 @@ def main() -> None:
                 hid = orig
                 stats["kept_id"] += 1
             else:
+                # ALLOC_BASE ids can already be taken (fresh_episode_id
+                # allocates from the same floor) — skip forward rather
+                # than collide mid-import.
+                while alloc in used_ids:
+                    alloc += 1
                 hid = alloc
                 alloc += 1
                 stats["remapped"] += 1
