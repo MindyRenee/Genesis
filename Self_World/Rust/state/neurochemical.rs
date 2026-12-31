@@ -211,6 +211,36 @@ pub const WC_SELF_EXCITATION: f32 = 0.15;
 /// response stays monotone and graded.
 pub const WC_SELF_EXCITATION_SLOPE: f32 = 2.0;
 
+// ─── Midafternoon dip of the circadian wake drive ──────────────
+//
+// Process C is not a single noon-peaking sine. Both the two-process
+// model (Borbély 1982; Daan, Beersma & Borbély 1984) and the
+// three-process model (Åkerstedt & Folkard, 1997) predict a secondary
+// trough of alertness in the midafternoon — the "post-lunch dip" —
+// and sleep-propensity curves show a secondary peak around 15:00,
+// mirrored in the ~15:00 peak of sleep-related accidents (Monk 2005;
+// the siesta window of cultures that observe it). A pure sine makes
+// a wakeful 15:00 look exactly as alert as 11:00, so the model could
+// never express afternoon sleepiness: the circadian wake drive sags
+// only under the homeostatic term that is *supposed* to be partially
+// rescued by Process C.
+//
+// The dip is a multiplicative factor — a Gaussian centred at
+// phase 0.625 (15:00) with σ = 0.045 (~1.1 h). At the centre the
+// wake drive falls to 65% of its sine value; at 13:30 and 16:30
+// (1σ) it is ~88%; by late evening it has recovered completely. It
+// multiplies, never adds: the drive cannot go negative, and the
+// nocturnal floor stays at zero.
+
+/// Depth of the midafternoon wake-drive dip (0 = none, 0.35 = sags
+/// to 65% at the trough).
+pub const CIRCADIAN_DIP_DEPTH: f32 = 0.35;
+/// Phase of the dip centre — 0.625 = 15:00 with the 0.0 = midnight
+/// convention.
+pub const CIRCADIAN_DIP_PHASE: f32 = 0.625;
+/// Width (σ, in phase units ≈ 2.4 h for a day) of the dip.
+pub const CIRCADIAN_DIP_SIGMA: f32 = 0.045;
+
 /// Acetylcholinesterase degradation rate for acetylcholine (ACh).
 ///
 /// ACh is rapidly broken down in the synaptic cleft by
@@ -511,6 +541,25 @@ pub const CORTISOL_RESTING_LEVEL: f32 = 0.02;
 /// `cort * 0.35` can move valence by at most ~0.03 and `cort * 0.5`
 /// can suppress plasticity by at most ~4%.
 pub const CORTISOL_PEAK_LEVEL: f32 = 0.08;
+
+/// Serotonin attenuation of cortisol's valence drag.
+///
+/// In the defensive-system account of 5-HT (Deakin, 1991; Graeff et
+/// al., 1996), elevated serotonergic tone — especially the
+/// 5-HT1A arm — buffers the aversive response to stress: 5-HT1A
+/// agonism attenuates HPA reactivity and the negative affect that
+/// follows an aversive event, and tryptophan depletion *increases*
+/// the cortisol response to psychosocial stress (Markus et al.,
+/// Psychoneuroendocrinology 2000). The valence equation therefore
+/// lets elevated serotonin soften the cortisol drag: the drag is
+/// multiplied by `1 − BUFFER·srt_excess`, where `srt_excess` is
+/// serotonin's excursion above its resting operating point. At or
+/// below resting serotonin the drag is unchanged (baseline behavior
+/// is untouched); only genuinely elevated 5-HT tone engages the
+/// buffer, and the term is bounded so the drag is damped, never
+/// abolished — matching the "stress-dampening, not stress-proofing"
+/// profile of the real system.
+pub const SEROTONIN_STRESS_BUFFER: f32 = 0.5;
 
 /// Cortisol's effect strength as a fraction of its physiological
 /// range: 0 at the resting floor (basal glucocorticoid tone is not
@@ -1213,6 +1262,30 @@ impl Neurochemical {
             // Finite but not range-limited — burst firing legitimately
             // exceeds the tonic ceiling (tests/nan_defense.rs pins this
             // for both dopamine and serotonin); the tick owns the bound.
+            self.phasic_level = crate::state::sanitize::finite_or(next_phasic, 0.0);
+        } else if effective_magnitude < 0.0
+            && self.id as usize == crate::neurochemical::dopamine::INDEX
+        {
+            // Negative RPE → phasic pause. A negative reward prediction
+            // error is encoded by dopaminergic neurons as a brief pause
+            // in burst firing — a transient dip of phasic dopamine below
+            // baseline, not a tonic depletion (Schultz et al., Science
+            // 1997; Bayer & Glimcher, Neuron 2005). The Python mind
+            // sends exactly this signal — prefrontal.py preserves the
+            // sign of the RPE ("a negative RPE is a dopamine dip") —
+            // but a negative impulse used to be a pure tonic drain: the
+            // fast phasic channel that brain_waves' gamma gain and the
+            // D1/D2 readout watch never saw the event. A negative
+            // impulse now registers a *signed* phasic dip: phasic_level
+            // goes negative, decays with the same ~1.5 s time constant
+            // as the burst, and transiently lowers the effective level
+            // below baseline (base + phasic·D1·0.3) before recovering.
+            // Only dopamine carries the signed dip — the pause code is
+            // dopaminergic, and every other chemical's phasic level is
+            // clamped to [0, 1] each tick anyway. The tonic drain is
+            // kept: the affective consequence of a bad outcome is real
+            // and should persist on the seconds-to-minutes scale.
+            let next_phasic = self.phasic_level + effective_magnitude * 0.5;
             self.phasic_level = crate::state::sanitize::finite_or(next_phasic, 0.0);
         }
 
@@ -2421,10 +2494,17 @@ impl NeurochemicalVector {
     /// - 0.00–0.125 (00:00–03:00): nadir — low but nonzero. Basal
     ///   glucocorticoid tone is required for normal function and for
     ///   receptor resensitization; a zero floor is pathology, not rest.
-    /// - 0.125–0.375 (03:00–09:00): steep anticipatory rise, peaking
-    ///   near habitual wake — the morning surge region.
-    /// - 0.375–0.60 (09:00–14:24): decline toward the quiescent tail.
-    /// - 0.60–1.00 (14:24–24:00): slow tail back to the nadir.
+    /// - 0.125–0.28 (03:00–06:43): steep anticipatory rise, peaking
+    ///   within ~45 min of the 06:00 wake anchor — the cortisol
+    ///   awakening response (CAR), which peaks 30–45 min after
+    ///   habitual wake (Pruessner et al., 1997; Wilhelm et al.,
+    ///   J Neuroendocrinol 2007). The old acrophase at 09:00 (phase
+    ///   0.375) put the peak ~3 h after the wake anchor; measured
+    ///   circadian cortisol peaks within ~1 h of waking, not at
+    ///   mid-morning.
+    /// - 0.28–0.55 (06:43–13:12): decline from the morning peak
+    ///   toward the quiescent tail.
+    /// - 0.55–1.00 (13:12–24:00): slow tail back to the nadir.
     ///
     /// This factor scales [`HPA_BASAL_DRIVE`] into the ACTH target, so
     /// the basal level is an emergent production/clearance equilibrium
@@ -2441,17 +2521,20 @@ impl NeurochemicalVector {
         };
         const NADIR: f32 = 0.2;
         const TAIL: f32 = 0.35;
+        // Acrophase: 0.28 = 06:43 — the CAR peak, ~45 min after the
+        // 06:00 wake anchor (Pruessner et al., 1997).
+        const PEAK_PHASE: f32 = 0.28;
         if phase < 0.125 {
             NADIR
-        } else if phase < 0.375 {
-            // Pre-waking surge: 03:00–09:00
-            NADIR + (1.0 - NADIR) * smoothstep((phase - 0.125) / 0.25)
-        } else if phase < 0.60 {
-            // Morning decline: 09:00–14:24
-            1.0 - (1.0 - TAIL) * smoothstep((phase - 0.375) / 0.225)
+        } else if phase < PEAK_PHASE {
+            // Pre-waking surge: 03:00–06:43
+            NADIR + (1.0 - NADIR) * smoothstep((phase - 0.125) / (PEAK_PHASE - 0.125))
+        } else if phase < 0.55 {
+            // Morning decline: 06:43–13:12
+            1.0 - (1.0 - TAIL) * smoothstep((phase - PEAK_PHASE) / (0.55 - PEAK_PHASE))
         } else {
-            // Quiescent tail: 14:24–24:00
-            TAIL - (TAIL - NADIR) * smoothstep((phase - 0.60) / 0.40)
+            // Quiescent tail: 13:12–24:00
+            TAIL - (TAIL - NADIR) * smoothstep((phase - 0.55) / 0.45)
         }
     }
 
@@ -2617,14 +2700,21 @@ impl NeurochemicalVector {
         // wakefulness during the day even with healthy neurochemicals.
         //
         // The drive follows a sinusoidal rhythm that peaks at midday
-        // (phase 0.5) and is near zero during the biological night.
-        // It is scaled by 0.30 so that at peak it contributes +0.30 to
-        // net_drive — enough to counteract moderate adenosine levels
-        // during the day while still allowing high sleep pressure or
-        // nighttime melatonin to overcome it.
+        // (phase 0.5) and is near zero during the biological night,
+        // with the documented midafternoon dip (the post-lunch dip,
+        // phase ~0.625 — see CIRCADIAN_DIP_DEPTH) carved out of the
+        // day side. It is scaled by 0.30 so that at peak it contributes
+        // +0.30 to net_drive — enough to counteract moderate adenosine
+        // levels during the day while still allowing high sleep
+        // pressure or nighttime melatonin to overcome it.
         let circadian_wake = 0.30
             * (1.0 + (core::f32::consts::PI * 2.0 * (self.circadian_phase - 0.25)).sin())
-            / 2.0;
+            / 2.0
+            * (1.0
+                - CIRCADIAN_DIP_DEPTH
+                    * (-((self.circadian_phase - CIRCADIAN_DIP_PHASE).powi(2))
+                        / (2.0 * CIRCADIAN_DIP_SIGMA * CIRCADIAN_DIP_SIGMA))
+                        .exp());
         let epi = eff(crate::neurochemical::epinephrine::INDEX);
 
         let arousal_promoters =
@@ -2758,9 +2848,18 @@ impl NeurochemicalVector {
         // reachable envelope is ~0.02–0.08, so the effects are scaled by
         // the fraction of that envelope in use (see CORTISOL_PEAK_LEVEL).
         let cort_stress = cortisol_stress_fraction(cort);
+        // Serotonin's stress buffer: elevated 5-HT tone (the 5-HT1A
+        // defensive-system arm — Deakin, 1991; Graeff et al., 1996)
+        // softens the cortisol valence drag. The excess is normalized
+        // against the distance from serotonin's resting operating point
+        // to saturating occupancy, so at or below resting serotonin the
+        // drag is untouched and only genuinely elevated tone buffers.
+        let srt_base =
+            crate::neurochemical::spec::spec(crate::neurochemical::serotonin::INDEX).baseline;
+        let srt_excess = ((srt - srt_base) / (1.0 - srt_base)).clamp(0.0, 1.0);
 
         self.valence = da * 0.25 + srt * 0.25 + oxy * 0.10 + end * 0.15 + ne * 0.10
-            - cort_stress * 0.35
+            - cort_stress * 0.35 * (1.0 - SEROTONIN_STRESS_BUFFER * srt_excess)
             - glu_excess * 0.15
             + da_srt_synergy;
         self.valence = crate::state::sanitize::finite_or(self.valence, 0.0);

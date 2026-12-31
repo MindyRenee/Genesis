@@ -337,7 +337,11 @@ Arousal equation:
 
 Valence equation:
     valence = DA*0.25 + SRT*0.25 + OXY*0.10 + END*0.15 + NE*0.10
-            - cort_stress*0.35 - glu_excess*0.15 + DA*SRT*0.10
+            - cort_stress*0.35*(1 - SRT_STRESS_BUFFER*srt_excess)
+            - glu_excess*0.15 + DA*SRT*0.10
+    (cort_stress drag is damped by elevated serotonin — the 5-HT1A
+    defensive-system buffer on aversive affect; see
+    state/neurochemical.rs SEROTONIN_STRESS_BUFFER)
     (dopamine weight = 0.25 — reward/wanting)
     (DA × SRT synergy = 0.10 — balanced mood when both high)
     (cort_stress = cortisol expressed as a fraction of its reachable
