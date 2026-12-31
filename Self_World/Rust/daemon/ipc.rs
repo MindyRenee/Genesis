@@ -708,6 +708,14 @@ pub mod cmd {
     /// [f32 cell_strength]`; flags bit0 = action present, bit1 = cell
     /// present.
     pub const GET_MOTOR_TARGET: u8 = 45;
+
+    /// Ask the body for the pointer's hand-path: the damped-spring
+    /// waypoints from `(sx, sy)` to `(tx, ty)` the mind's desktop
+    /// tool rides, so a pointer move *travels* instead of teleporting
+    /// (`Outer_World/Rust/workstation/pointer.rs`). Request:
+    /// `[i32 sx][i32 sy][i32 tx][i32 ty]`. Response:
+    /// `[u16 n_points][n × (i32 x, i32 y)]`.
+    pub const GET_POINTER_PATH: u8 = 68;
 }
 
 /// Notification opcodes for daemon→cognitive push messages.
@@ -4642,6 +4650,28 @@ pub fn default_handler<L: LtmAccess>(
         },
 
         cmd::GET_MOTOR_TARGET => crate::outer_world::field::motor::current_motor_target().encode(),
+
+        cmd::GET_POINTER_PATH => {
+            // [i32 sx][i32 sy][i32 tx][i32 ty] → the hand-path
+            // waypoints the desktop tool feeds to XTest.
+            if payload.len() != 16 {
+                return vec![error::PAYLOAD_TOO_SHORT];
+            }
+            let i32_at = |o: usize| i32::from_le_bytes(payload[o..o + 4].try_into().unwrap());
+            let path = crate::outer_world::workstation::pointer::pointer_path(
+                i32_at(0),
+                i32_at(4),
+                i32_at(8),
+                i32_at(12),
+            );
+            let mut out = Vec::with_capacity(2 + path.len() * 8);
+            out.extend_from_slice(&(path.len() as u16).to_le_bytes());
+            for (x, y) in path {
+                out.extend_from_slice(&x.to_le_bytes());
+                out.extend_from_slice(&y.to_le_bytes());
+            }
+            out
+        }
 
         cmd::ANALYZE_CODE => {
             // [u16 path_len][path][u32 src_len][src] — the mind sends

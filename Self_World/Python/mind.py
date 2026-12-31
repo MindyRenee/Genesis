@@ -1173,6 +1173,7 @@ class Mind(
             look=self._desktop_look,
             feedback=self._action_feedback,
             cerebellum=self.brain.cerebellum,
+            client=self.client,
         )
 
         # Volition — internal urges that decide when it acts on itself.

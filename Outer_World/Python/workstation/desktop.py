@@ -43,6 +43,10 @@ logger = logging.getLogger(__name__)
 # How long an act settles before the reafference read — long enough
 # for the WM to repaint, short enough to stay inside an acting step.
 _SETTLE_S = 0.45
+# The pointer's frame rate — matches the body's damped-spring cadence
+# (``Outer_World/Rust/workstation/pointer.rs`` POINTER_DT_S), so a
+# travelled path lands at the speed the hand's math intends.
+_POINTER_STEP_S = 0.016
 
 # Downsample factor for the frame-diff metric — enough to catch a
 # button press, cheap enough to run per act.
@@ -339,6 +343,7 @@ def register_desktop_tools(
     look: Callable[[], str | None] | None = None,
     feedback: Any | None = None,
     cerebellum: Any | None = None,
+    client: Any | None = None,
 ) -> None:
     """Register the desktop efferent tools.
 
@@ -356,6 +361,9 @@ def register_desktop_tools(
         cerebellum: Optional cerebellar forward model — pointer
             acts report commanded vs. measured displacement so the
             sensorimotor layer can grade its calibration.
+        client: Optional daemon client — when present, pointer moves
+            travel the body's damped-spring hand-path
+            (``genesis_client.pointer_path``) instead of teleporting.
     """
     shots = shot_dir or Path(os.environ.get("TMPDIR", "/tmp")) / "genesis_desktop"
     state: dict[str, dict[str, Any]] = {
@@ -365,7 +373,8 @@ def register_desktop_tools(
             "look": look,
             "feedback": feedback,
             "cerebellum": cerebellum,
-        }
+        },
+        "client": client,
     }
 
     def _perceive(text: str) -> None:
@@ -632,6 +641,29 @@ def register_desktop_tools(
         def _motion(px: int, py: int) -> None:
             xt.fake_input(d, X.MotionNotify, x=px, y=py)
 
+        def _travel(sx0: int, sy0: int, tx0: int, ty0: int) -> None:
+            """Travel the pointer from (sx0, sy0) to (tx0, ty0) on
+            the hand's own dynamics: the body computes the
+            damped-spring path (``genesis_client.pointer_path``,
+            served by the daemon) and the pointer rides it, one
+            waypoint per frame. Without the body the pointer still
+            moves — the single jump is the honest absence of a hand,
+            never a lie about reaching.
+            """
+            client = state.get("client")
+            if client is not None:
+                try:
+                    path = client.pointer_path(sx0, sy0, tx0, ty0)
+                except Exception as e:  # noqa: BLE001
+                    logger.debug(f"[desktop] pointer path unavailable: {e!r}")
+                    path = None
+                if path:
+                    for px, py in path:
+                        xt.fake_input(d, X.MotionNotify, x=px, y=py)
+                        time.sleep(_POINTER_STEP_S)
+                    return
+            xt.fake_input(d, X.MotionNotify, x=tx0, y=ty0)
+
         def _button(btn: int, down: bool) -> None:
             xt.fake_input(d, X.ButtonPress if down else X.ButtonRelease, btn)
 
@@ -660,10 +692,7 @@ def register_desktop_tools(
                 return "drag needs x,y (destination) and sx,sy (start)"
             _motion(sx, sy)
             _button(1, True)
-            steps = 12
-            for i in range(1, steps + 1):
-                _motion(sx + (x - sx) * i // steps, sy + (y - sy) * i // steps)
-                time.sleep(0.015)
+            _travel(sx, sy, x, y)
             _button(1, False)
             _flush()
             desc = f"dragged ({sx},{sy}) → ({x},{y})"
@@ -679,7 +708,7 @@ def register_desktop_tools(
         w, h = _screen_size()
         x, y = max(0, min(x, w - 1)), max(0, min(y, h - 1))
         px0, py0 = _pointer_pos()
-        _motion(x, y)
+        _travel(px0, py0, x, y)
         _flush()
         time.sleep(0.05)
 

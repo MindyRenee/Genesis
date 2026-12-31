@@ -553,6 +553,12 @@ DROP_TENSOR = 44
 # daemon reports field shape — see `tensor.unpack_motor_target`.
 GET_MOTOR_TARGET = 45
 
+# The pointer's hand-path waypoints — the body's damped-spring answer
+# to "how does the pointer get from here to there" (the desktop tool
+# rides them instead of teleporting). Request: [i32 sx][i32 sy]
+# [i32 tx][i32 ty]; response: [u16 n][n × (i32 x, i32 y)].
+GET_POINTER_PATH = 68
+
 SUBSYSTEM_DAEMON = 0
 SUBSYSTEM_COGNITIVE = 1
 # The eye — genesis-retina, the camera's sole carrier, running as its
@@ -851,6 +857,26 @@ def pack_message(cmd_id: int, payload: bytes = b"") -> bytes:
     if total_len > MAX_MESSAGE_LEN:
         raise ValueError(f"message length {total_len} exceeds maximum {MAX_MESSAGE_LEN}")
     return _U32.pack(total_len) + bytes([cmd_id]) + payload
+
+
+def unpack_pointer_path(data: bytes) -> list[tuple[int, int]]:
+    """Unpack GET_POINTER_PATH waypoints: [u16 n][n × (i32 x, i32 y)].
+
+    Returns an empty list for a malformed or empty reply — the
+    caller then moves the pointer its own way.
+    """
+    if len(data) < 2:
+        return []
+    n = _U16.unpack(data[:2])[0]
+    out: list[tuple[int, int]] = []
+    off = 2
+    for _ in range(n):
+        if off + 8 > len(data):
+            break
+        x, y = struct.unpack_from("<ii", data, off)
+        out.append((x, y))
+        off += 8
+    return out
 
 
 def unpack_message(data: bytes) -> tuple[int, bytes]:

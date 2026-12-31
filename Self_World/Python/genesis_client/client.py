@@ -110,6 +110,7 @@ from .protocol import (
     GET_PHASE,
     GET_PLACE,
     GET_PLASTICITY_PROFILE,
+    GET_POINTER_PATH,
     GET_PROCESS_HEALTH,
     GET_RECENT_EPISODES,
     GET_SENSOR_PRESENCE,
@@ -160,6 +161,7 @@ from .protocol import (
     is_error_byte,
     # Wire helpers
     read_message,
+    unpack_pointer_path,
     write_message,
 )
 from .tensor import (
@@ -585,6 +587,7 @@ class GenesisClient:
             GET_ION_SUMMARY,
             GET_MOTOR_TARGET,
             GET_OPTIC_STATE,
+            GET_POINTER_PATH,
             GET_PROCESS_HEALTH,
             GET_RECENT_EPISODES,
             GET_SENSOR_PRESENCE,
@@ -1382,6 +1385,32 @@ class GenesisClient:
         """
         resp = self._request(GET_MOTOR_TARGET, timeout=timeout)
         return unpack_motor_target(resp)
+
+    def pointer_path(
+        self,
+        sx: int,
+        sy: int,
+        tx: int,
+        ty: int,
+        *,
+        timeout: float | None = None,
+    ) -> list[tuple[int, int]] | None:
+        """Ask the body for the pointer's hand-path from (sx, sy) to (tx, ty).
+
+        The daemon owns the motion model — a critically damped spring
+        per axis stepped at the pointer's frame rate
+        (``Outer_World/Rust/workstation/pointer.rs``), so the returned
+        waypoints *travel* to the target rather than teleporting.
+        Returns ``None`` when the daemon cannot answer; the desktop
+        tool then moves the pointer its own honest way (a single
+        jump).
+        """
+        payload = struct.pack("<iiii", sx, sy, tx, ty)
+        try:
+            resp = self._request(GET_POINTER_PATH, payload, timeout=timeout)
+        except (ConnectionError, OSError, ProtocolError):
+            return None
+        return unpack_pointer_path(resp)
 
     def get_neuro_summary(self, *, timeout: float | None = None) -> NeuroSummary:
         """Get the compact neurochemical summary (32 bytes).

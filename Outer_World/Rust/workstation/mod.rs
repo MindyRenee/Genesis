@@ -8,3 +8,5 @@
 pub mod display;
 pub mod environment;
 pub mod kinematics;
+pub mod pointer;
+pub use pointer::pointer_path;
