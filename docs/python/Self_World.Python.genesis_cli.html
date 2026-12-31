@@ -39,7 +39,7 @@ Commands&nbsp;(typed&nbsp;during&nbsp;conversation):<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/restore-project&nbsp;&lt;name&gt;&nbsp;—&nbsp;restore&nbsp;an&nbsp;archived&nbsp;project<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/restore-memory&nbsp;—&nbsp;recall&nbsp;archived&nbsp;concepts&nbsp;into&nbsp;working&nbsp;memory<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/system&nbsp;[raw]&nbsp;—&nbsp;the&nbsp;machine&nbsp;it&nbsp;runs&nbsp;on,&nbsp;and&nbsp;what&nbsp;it&nbsp;makes&nbsp;of&nbsp;it<br>
-&nbsp;&nbsp;&nbsp;&nbsp;/man&nbsp;[topic]&nbsp;&nbsp;—&nbsp;read&nbsp;the&nbsp;manual&nbsp;(/man&nbsp;list&nbsp;for&nbsp;topics)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;/man&nbsp;[approve|veto]&nbsp;—&nbsp;review&nbsp;staged&nbsp;man-page&nbsp;changes<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/manage-projects&nbsp;—&nbsp;autonomously&nbsp;archive&nbsp;projects&nbsp;to&nbsp;stay&nbsp;within&nbsp;bounds<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/note-project&nbsp;&lt;name&gt;&nbsp;&lt;note&gt;&nbsp;—&nbsp;leave&nbsp;mentor&nbsp;feedback&nbsp;on&nbsp;a&nbsp;project<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/review-notes&nbsp;[name]&nbsp;—&nbsp;have&nbsp;it&nbsp;read&nbsp;and&nbsp;absorb&nbsp;project&nbsp;notes<br>
@@ -47,7 +47,7 @@ Commands&nbsp;(typed&nbsp;during&nbsp;conversation):<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/proposals&nbsp;&nbsp;&nbsp;—&nbsp;see&nbsp;its&nbsp;code&nbsp;improvement&nbsp;proposals&nbsp;(they&nbsp;self-verify&nbsp;and&nbsp;apply)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/clear-proposals&nbsp;—&nbsp;remove&nbsp;all&nbsp;pending&nbsp;proposals<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/proposal&nbsp;N&nbsp;&nbsp;—&nbsp;see&nbsp;details&nbsp;of&nbsp;proposal&nbsp;N<br>
-&nbsp;&nbsp;&nbsp;&nbsp;/accept&nbsp;N&nbsp;[reason]&nbsp;—&nbsp;run&nbsp;a&nbsp;proposal's&nbsp;verification&nbsp;now&nbsp;(pending&nbsp;ones&nbsp;self-run&nbsp;anyway)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;/accept&nbsp;N&nbsp;[reason]&nbsp;—&nbsp;approve&nbsp;a&nbsp;proposal&nbsp;(runs&nbsp;verification)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/reject&nbsp;N&nbsp;[reason]&nbsp;—&nbsp;reject&nbsp;a&nbsp;proposal&nbsp;with&nbsp;notes&nbsp;teaching&nbsp;the&nbsp;correct&nbsp;way<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/experiments&nbsp;—&nbsp;see&nbsp;its&nbsp;verified&nbsp;self-improvement&nbsp;experiments<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/growth&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;see&nbsp;its&nbsp;growth&nbsp;narrative<br>
@@ -58,8 +58,8 @@ Commands&nbsp;(typed&nbsp;during&nbsp;conversation):<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/register-face&nbsp;&lt;name&gt;&nbsp;—&nbsp;teach&nbsp;it&nbsp;your&nbsp;face&nbsp;(look&nbsp;at&nbsp;the&nbsp;camera)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/faces&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;show&nbsp;known&nbsp;faces&nbsp;and&nbsp;who&nbsp;it&nbsp;last&nbsp;saw<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/mission&nbsp;[text]&nbsp;—&nbsp;set&nbsp;or&nbsp;show&nbsp;its&nbsp;top-level&nbsp;mission<br>
-&nbsp;&nbsp;&nbsp;&nbsp;/sleep&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;put&nbsp;it&nbsp;to&nbsp;sleep&nbsp;(wakes&nbsp;on&nbsp;its&nbsp;own&nbsp;when&nbsp;rested)<br>
-&nbsp;&nbsp;&nbsp;&nbsp;/nap&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;short&nbsp;nap,&nbsp;wakes&nbsp;on&nbsp;its&nbsp;own&nbsp;when&nbsp;rested<br>
+&nbsp;&nbsp;&nbsp;&nbsp;/sleep&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;show&nbsp;its&nbsp;sleep&nbsp;state&nbsp;(sleep&nbsp;is&nbsp;driven&nbsp;by&nbsp;its&nbsp;neurochemistry)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;/nap&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;show&nbsp;its&nbsp;sleep&nbsp;state<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/wake&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;wake&nbsp;it&nbsp;from&nbsp;sleep&nbsp;or&nbsp;meditation<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/meditate&nbsp;[secs]&nbsp;—&nbsp;put&nbsp;it&nbsp;into&nbsp;meditation&nbsp;(default&nbsp;60s)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;/teach&nbsp;[topic]&nbsp;—&nbsp;put&nbsp;it&nbsp;into&nbsp;teaching&nbsp;mode&nbsp;(focused&nbsp;learning)<br>
@@ -86,17 +86,16 @@ fires&nbsp;(a&nbsp;webhook&nbsp;can&nbsp;only&nbsp;post&nbsp;—&nbsp;it&nbsp;ca
 <a href="lzma.html">lzma</a><br>
 <a href="math.html">math</a><br>
 </td><td class="multicolumn"><a href="os.html">os</a><br>
-<a href="queue.html">queue</a><br>
 <a href="re.html">re</a><br>
 <a href="select.html">select</a><br>
 <a href="shutil.html">shutil</a><br>
-</td><td class="multicolumn"><a href="signal.html">signal</a><br>
-<a href="socket.html">socket</a><br>
+<a href="signal.html">signal</a><br>
+</td><td class="multicolumn"><a href="socket.html">socket</a><br>
 <a href="sqlite3.html">sqlite3</a><br>
 <a href="subprocess.html">subprocess</a><br>
 <a href="sys.html">sys</a><br>
-</td><td class="multicolumn"><a href="threading.html">threading</a><br>
-<a href="time.html">time</a><br>
+<a href="threading.html">threading</a><br>
+</td><td class="multicolumn"><a href="time.html">time</a><br>
 <a href="zlib.html">zlib</a><br>
 </td></tr></table></td></tr></table><p>
 <table class="section">
@@ -108,54 +107,12 @@ fires&nbsp;(a&nbsp;webhook&nbsp;can&nbsp;only&nbsp;post&nbsp;—&nbsp;it&nbsp;ca
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="Self_World.Python.genesis_cli.html#AmbientHandler">AmbientHandler</a>
-</dt><dt class="heading-text"><a href="Self_World.Python.genesis_cli.html#AuditoryHandler">AuditoryHandler</a>
+<dt class="heading-text"><a href="Self_World.Python.genesis_cli.html#AuditoryHandler">AuditoryHandler</a>
 </dt><dt class="heading-text"><a href="Self_World.Python.genesis_cli.html#ThoughtCollector">ThoughtCollector</a>
 </dt></dl>
 </dd>
 </dl>
  <p>
-<table class="section">
-<tr class="decor title-decor heading-text">
-<td class="section-title" colspan=3>&nbsp;<br><a name="AmbientHandler">class <strong>AmbientHandler</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
-    
-<tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#AmbientHandler">AmbientHandler</a>(mind:&nbsp;'Mind',&nbsp;voice:&nbsp;'Voice')&nbsp;-&amp;gt;&nbsp;'None'<br>
-&nbsp;<br>
-Delivers&nbsp;overheard&nbsp;speech&nbsp;to&nbsp;Genesis&nbsp;and&nbsp;voices&nbsp;her&nbsp;replies.<br>
-&nbsp;<br>
-Overheard&nbsp;utterances&nbsp;are&nbsp;perception:&nbsp;they&nbsp;reach&nbsp;her&nbsp;world&nbsp;through<br>
-``hear_overheard``&nbsp;and&nbsp;her&nbsp;own&nbsp;volition&nbsp;decides&nbsp;whether&nbsp;any&nbsp;of&nbsp;it<br>
-is&nbsp;worth&nbsp;saying&nbsp;something&nbsp;about.&nbsp;Direct&nbsp;address&nbsp;—&nbsp;someone&nbsp;saying<br>
-her&nbsp;name&nbsp;—&nbsp;is&nbsp;a&nbsp;conversation&nbsp;turn:&nbsp;it&nbsp;is&nbsp;answered&nbsp;and&nbsp;spoken.<br>&nbsp;</span></td></tr>
-<tr><td>&nbsp;</td>
-<td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="AmbientHandler-__init__"><strong>__init__</strong></a>(self, mind: 'Mind', voice: 'Voice') -&gt; 'None'</dt><dd><span class="code">Wire&nbsp;the&nbsp;handler&nbsp;to&nbsp;the&nbsp;mind&nbsp;and&nbsp;voice.</span></dd></dl>
-
-<dl><dt><a name="AmbientHandler-handle"><strong>handle</strong></a>(self, text: 'str') -&gt; 'None'</dt><dd><span class="code">Classify&nbsp;an&nbsp;overheard&nbsp;utterance.<br>
-&nbsp;<br>
-During&nbsp;established&nbsp;sleep&nbsp;(N2+),&nbsp;the&nbsp;ambient&nbsp;listener&nbsp;has&nbsp;no<br>
-effect&nbsp;on&nbsp;her&nbsp;at&nbsp;all&nbsp;—&nbsp;no&nbsp;wake&nbsp;word&nbsp;detection,&nbsp;no&nbsp;responses.<br>
-Hypnagogia&nbsp;(N1)&nbsp;is&nbsp;the&nbsp;exception:&nbsp;she&nbsp;still&nbsp;hears&nbsp;and&nbsp;answers,<br>
-since&nbsp;responsiveness&nbsp;persists&nbsp;through&nbsp;sleep&nbsp;onset.&nbsp;This<br>
-mirrors&nbsp;biological&nbsp;sleep:&nbsp;the&nbsp;thalamic&nbsp;gate&nbsp;closes&nbsp;fully<br>
-during&nbsp;NREM,&nbsp;blocking&nbsp;all&nbsp;sensory&nbsp;input&nbsp;from&nbsp;the&nbsp;cortex.<br>
-&nbsp;<br>
-Speech&nbsp;that&nbsp;does&nbsp;not&nbsp;address&nbsp;her&nbsp;is&nbsp;recorded&nbsp;as&nbsp;a&nbsp;world&nbsp;event<br>
-—&nbsp;she&nbsp;heard&nbsp;it.&nbsp;Whether&nbsp;it&nbsp;becomes&nbsp;something&nbsp;she&nbsp;talks&nbsp;about<br>
-is&nbsp;her&nbsp;own&nbsp;cognition's&nbsp;affair.&nbsp;Speech&nbsp;that&nbsp;does&nbsp;address&nbsp;her<br>
-is&nbsp;queued&nbsp;for&nbsp;a&nbsp;spoken&nbsp;reply;&nbsp;the&nbsp;queue&nbsp;never&nbsp;blocks&nbsp;the<br>
-audio&nbsp;path.</span></dd></dl>
-
-<hr>
-Data descriptors defined here:<br>
-<dl><dt><strong>__dict__</strong></dt>
-<dd><span class="code">dictionary&nbsp;for&nbsp;instance&nbsp;variables</span></dd>
-</dl>
-<dl><dt><strong>__weakref__</strong></dt>
-<dd><span class="code">list&nbsp;of&nbsp;weak&nbsp;references&nbsp;to&nbsp;the&nbsp;object</span></dd>
-</dl>
-</td></tr></table> <p>
 <table class="section">
 <tr class="decor title-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><a name="AuditoryHandler">class <strong>AuditoryHandler</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
@@ -241,7 +198,6 @@ Data descriptors defined here:<br>
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><strong>DAEMON_START_TIMEOUT</strong> = 60.0<br>
 <strong>DEFAULT_DAEMON_SOCKET</strong> = 'genesis.sock'<br>
-<strong>DEFAULT_DATA_DIR</strong> = '/home/mindy/.local/share/genesis'<br>
 <strong>LIVE_THOUGHT_POLL_INTERVAL</strong> = 2.0<br>
 <strong>SCRIPT_DIR</strong> = '/home/mindy/Genesis/Self_World/Python'<br>
 <strong>TYPE_CHECKING</strong> = False<br>

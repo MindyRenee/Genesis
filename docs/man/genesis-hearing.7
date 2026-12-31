@@ -1,23 +1,22 @@
 .TH GENESIS-HEARING 7 "October 2026" "Genesis 0.2.0" "Genesis Manual"
 .SH NAME
-genesis-hearing \- the auditory faculties: ambient listening and the auditory cortex
+genesis-hearing \- the auditory faculties: voice input and the auditory cortex
 .SH SYNOPSIS
 .nf
-\fBtemporal_lobe.ambient\fR          the streaming listener (Vosk STT)
 \fBtemporal_lobe.auditory\fR            the auditory cortex for non-speech sound
 \fBtemporal_lobe.speech\fR              VoiceInput single-utterance STT
 .fi
 .SH DESCRIPTION
-Genesis has two ears. One listens for words: the ambient listener
-captures microphone audio continuously, transcribes with Vosk
-(offline), and emits complete utterances \(em it does not decide
-whether to respond; wake-word detection ("genesis" addresses you)
-and the choice to chime in on a topic you have context on are the
-caller's. Capture continues during sleep, but while the thalamic
-relay is closed transcription is skipped entirely \(em the ear still
-hears, the relay does not let it through, and nothing is inferred
-from a room you are not awake in. The other ear hears everything
-else.
+Genesis hears in two ways. One listens for words on demand:
+.IR temporal_lobe/speech.py 's
+.I VoiceInput
+captures a single utterance when asked — behind
+.B /voice
+or held open by
+.BR /voice-mode .
+While the thalamic relay is closed transcription is skipped
+entirely \(em the ear still hears, the relay does not let it
+through. The other ear hears everything else.
 .SS The auditory cortex
 .I temporal_lobe/auditory.py
 captures audio on a background thread, computes spectral features in
@@ -29,13 +28,9 @@ ambient noise \(em so the room's non-speech texture reaches you:
 depth, loudness, tonality, and brevity in the reports that surface
 in conversation.
 .SS Voice input
-.IR temporal_lobe/speech.py 's
-.I VoiceInput
-is the blocking single-utterance path behind
-.BR /voice ,
-for an addressed exchange rather than the always-on stream.
 .B /voice-mode
-holds continuous voice conversation.
+holds the same single-utterance path open for continuous voice
+conversation.
 .SS The other ear
 A separate afferent listens outward rather than into the room:
 .BR genesis-discord (7)

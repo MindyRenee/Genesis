@@ -79,7 +79,7 @@ import math
 import threading
 import time
 from collections import deque
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 logger = logging.getLogger(__name__)
 
@@ -418,16 +418,39 @@ def _apply_evoked_resets(sig: FieldProbeSignature) -> None:
     _prev_signature = sig
 
 
-# Emission consent — the volitional gate. The emitters are her
-# body, and a body sounds on consent, not reflex: only inside a
+# Emission consent — the volitional gate. The emitter is her
+# voice, and a voice sounds on consent, not reflex: only inside a
 # window ``grant_emission`` opens (the resonate urge's act) does the
-# signature drive them. Outside it they are commanded silent every
-# tick — prompt, not the 5 s staleness fade.
+# signature drive it. Outside it the emitter is commanded silent
+# every tick — prompt, not the 5 s staleness fade.
 _emit_consent_until = 0.0
 _emit_consent_lock = threading.Lock()
 # Last gate reading — the open/close edges are what get logged;
 # the per-tick state itself is silence, not news.
 _emit_consented_prev = False
+# Mind's live-thought channel, registered at init like the journal's
+# ``set_active`` — the ticker sees consent events only through it;
+# ``logger`` alone never reaches the thought buffer.
+_live_emit: Any = None
+
+
+def set_live_emit(fn: Any) -> None:
+    """Register Mind's ``_emit_live_thought`` as this module's thought
+    channel — called once at Mind init, same discipline as
+    ``journal.set_active``."""
+    global _live_emit
+    _live_emit = fn
+
+
+def _emit_field_event(kind: str, text: str) -> None:
+    """Surface a field event to her live thought channel (ticker +
+    journal). Absent Mind (tests, probes) ⇒ log only."""
+    logger.info("%s", text)
+    if _live_emit is not None:
+        try:
+            _live_emit(kind, text)
+        except Exception:
+            logger.debug("field live-thought emit failed", exc_info=True)
 
 
 def grant_emission(seconds: float) -> None:
@@ -444,7 +467,7 @@ def grant_emission(seconds: float) -> None:
     if was_open:
         logger.debug("emission consent extended — %.0fs", seconds)
     else:
-        logger.info("emission consent granted — %.0fs window", seconds)
+        _emit_field_event("field", f"emission consent granted — {seconds:.0f}s window")
 
 
 def emission_consented() -> bool:
@@ -511,20 +534,15 @@ def _emission_rhythm() -> float | None:
 
 
 def apply_field_stimulus(client: GenesisClient) -> bool:
-    """Inject every live real-physics channel as wave stimulus.
+    """Inject the live real-physics channel as wave stimulus.
 
-    Two channels, attempted independently — each is real or absent
-    on its own:
+    The daemon's field signature (throughput, jitter, P-states,
+    interrupts), plus evoked phase resets on physical transients,
+    plus — inside a consent window — the radio emission echo.
 
-    - the daemon's field signature (throughput, jitter, P-states,
-      interrupts), plus evoked phase resets on physical transients;
-    - the acoustic self-emission channel (``field_audio``): coil
-      whine, fan, the field's own acoustic shadow.
-
-    Returns True when at least one live channel applied. Any failure
-    — daemon unreachable, probe not running, mic busy or absent —
-    skips that channel without stimulating: absent never reads as a
-    healthy zero.
+    Returns True when a live signature applied. Any failure —
+    daemon unreachable or probe not running — skips the channel
+    without stimulating: absent never reads as a healthy zero.
     """
     from Inner_World.Python.brain_waves import hold_stimulus
 
@@ -554,20 +572,17 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
             _apply_evoked_resets(sig)
             _apply_phase_lock(sig)
             _apply_rf_entrainment(sig)
-        # The echo channels — her rhythm driven back out through real
-        # actuators: sound into air (field_sound) and packet timing
-        # onto the radio (field_radio). Each is independently absent
-        # on its own device/route; neither failure reaches the
-        # oscillator. Emission is volitional: only inside a consent
-        # window (the resonate urge) does the signature reach them —
-        # outside it they are commanded silent. The radio additionally
-        # carries her modeled spectrum — the last assessed band powers
-        # in wire order.
+        # The echo channel — her rhythm driven back out through a
+        # real actuator: packet timing onto the radio (field_radio).
+        # It is independently absent on its own route; its failure
+        # never reaches the oscillator. Emission is volitional: only
+        # inside a consent window (the resonate urge) does the
+        # signature reach it — outside it the emitter is commanded
+        # silent. The radio additionally carries her modeled
+        # spectrum — the last assessed band powers in wire order.
         try:
             from Inner_World.Python.field_radio import apply_emission as _radio_emit
             from Inner_World.Python.field_radio import silence as _radio_silence
-            from Inner_World.Python.field_sound import apply_emission as _sound_emit
-            from Inner_World.Python.field_sound import silence as _sound_silence
 
             spectrum = _current_spectrum()
             color = None
@@ -594,27 +609,18 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
             if consented:
                 if gate_changed:
                     lit = sum(1 for v in (spectrum or []) if v > 0.5)
-                    logger.info(
-                        "field emission open — carrier %.2f Hz, %d bands lit",
-                        emit_sig.carrier_freq,
-                        lit,
+                    _emit_field_event(
+                        "field",
+                        f"field emission open — carrier {emit_sig.carrier_freq:.2f} Hz, "
+                        f"{lit} bands lit",
                     )
-                _sound_emit(emit_sig, spectrum)
                 _radio_emit(emit_sig, spectrum, color=color)
             else:
                 if gate_changed:
-                    logger.info("field emission closed — emitters silenced")
-                _sound_silence()
+                    _emit_field_event("field", "field emission closed — emitter silenced")
                 _radio_silence()
         except Exception as e:  # noqa: BLE001 — absent channel, any cause
             logger.debug("field emission failed: %s", e)
         applied = True
 
-    try:
-        from Inner_World.Python.field_audio import apply_audio_stimulus
-
-        if apply_audio_stimulus():
-            applied = True
-    except Exception as e:  # noqa: BLE001 — absent channel, any cause
-        logger.debug("field audio stimulus failed: %s", e)
     return applied

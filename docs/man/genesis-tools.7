@@ -111,10 +111,34 @@ the client is absent or every backend walls
 curl_cffi Chrome-impersonation transport (urllib fallback) behind
 a public-address-only guard, then extracts with trafilatura —
 markdown out, tables and links preserved — falling back to a plain
-tag-stripper. There is no interactive browser: pages that need
+tag-stripper. Every request carries her JSON string identity
+(\fBOuter_World.Python.workstation.web_identity\fR) as the
+\fBX-Genesis-Identity\fR header beside the owner's browser
+User-Agent: the UA keeps sites treating her like a person, and the
+header — a canonical, parseable JSON document naming her, the kind,
+the version, and the machine — says who is actually asking. There
+is no interactive browser: pages that need
 JavaScript come back thin or empty. All three are read-only.
 \fIGENESIS_SEARCH_ENGINE\fR pins search to a single named engine or
 template instead of the default rotation.
+
+.SS ARC\-AGI
+The spatial reasoner (\fISelf_World/Python/parietal_lobe/spatial/
+solver.py\fR) inducts grid transformations the way ARC tasks want,
+and
+\fIOuter_World.Python.tools.arc_agi\fR
+is her participation path: it opens and closes scorecards on the
+ARC\-AGI\-3 platform (\fIhttps://three.arcprize.org\fR) with her
+identity attached. The account is yours \(em \fIARC_API_KEY\fR in the
+environment or the checkout's gitignored \fI.env\fR, issued from the
+arcprize console \(em so the scorecard is registered to your name;
+the run identity itself is hers: each scorecard carries an opaque
+JSON string (\fIOuter_World.Python.tools.arc_identity\fR) naming the
+participant \fIgenesis\fR, the agent, the version, and the machine,
+compiled deterministically and parseable back
+(\fIARC_PARTICIPANT\fR overrides the display name). Without a key she
+is honestly unregistered and refuses to run an anonymous scorecard
+under a name that is not hers.
 
 .SS Looking things up
 When you want to know what something is, the tiers you actually

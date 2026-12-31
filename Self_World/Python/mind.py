@@ -94,7 +94,6 @@ if TYPE_CHECKING:
     import numpy as np
 
     from Outer_World.Python.discord.channel import Channel
-    from Self_World.Python.temporal_lobe.ambient import AmbientListener
 from Self_World.Python.basal_ganglia.volition import VolitionMixin
 from Self_World.Python.brainstem.heart import Heart
 from Self_World.Python.brainstem.lifecycle import LifecycleMixin
@@ -1384,9 +1383,6 @@ class Mind(
         # check-then-add in offer_utterance must be atomic to prevent
         # duplicates under concurrent access.
         self._on_speak: Callable[[str], None] | None = None
-        # Set by the CLI once ambient capture is running — /world reads
-        # it for the "recently heard" line.
-        self._ambient_listener: AmbientListener | None = None
         # Deferred conversation state is a metronome deadline queue:
         # resumes and post-turn self-invocation happen on the same
         # serial cycle, not on helper timers.
@@ -1460,6 +1456,13 @@ class Mind(
         # subsystems without a Mind reference record errors.
         self.journal = CognitiveJournal(self.data_dir)
         set_active(self.journal)
+        # Same registration for the field's consent events — the
+        # emission gate lives in Inner_World with no Mind reference,
+        # so its open/close edges reach the ticker and journal only
+        # through this channel.
+        from Inner_World.Python import field_probe
+
+        field_probe.set_live_emit(self._emit_live_thought)
 
         self._init_sleep_state_tracking()
         self._init_meditation_state()

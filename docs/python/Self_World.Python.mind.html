@@ -199,6 +199,13 @@ down:&nbsp;``studio_tool&nbsp;key=value&nbsp;...``.&nbsp;The&nbsp;acting&nbsp;lo
 tool&nbsp;against&nbsp;its&nbsp;scopes,&nbsp;runs&nbsp;exactly&nbsp;the&nbsp;call&nbsp;she&nbsp;wrote,&nbsp;and<br>
 records&nbsp;it.&nbsp;No&nbsp;mark,&nbsp;color,&nbsp;or&nbsp;finish&nbsp;is&nbsp;invented&nbsp;for&nbsp;her.</span></dd></dl>
 
+<dl><dt><a name="Mind-tool_call"><strong>tool_call</strong></a>(self, args: 'str' = '') -&gt; 'str | None'</dt><dd><span class="code">Issue&nbsp;one&nbsp;registry&nbsp;tool&nbsp;call&nbsp;she&nbsp;chose,&nbsp;through&nbsp;her&nbsp;agency.<br>
+&nbsp;<br>
+Used&nbsp;by&nbsp;the&nbsp;self-invoked&nbsp;``/tool``&nbsp;command:&nbsp;``tool_name<br>
+key=value&nbsp;...``&nbsp;or&nbsp;a&nbsp;JSON&nbsp;``{"tool":&nbsp;...,&nbsp;"kwargs":&nbsp;{...}}``<br>
+payload.&nbsp;The&nbsp;acting&nbsp;loop&nbsp;checks&nbsp;the&nbsp;tool&nbsp;against&nbsp;its&nbsp;scopes,<br>
+runs&nbsp;exactly&nbsp;the&nbsp;call&nbsp;she&nbsp;wrote,&nbsp;and&nbsp;records&nbsp;it.</span></dd></dl>
+
 <dl><dt><a name="Mind-wake_if_asleep"><strong>wake_if_asleep</strong></a>(self) -&gt; 'bool'</dt><dd><span class="code">Rouse&nbsp;her&nbsp;before&nbsp;an&nbsp;interaction,&nbsp;whichever&nbsp;state&nbsp;holds&nbsp;her.<br>
 &nbsp;<br>
 The&nbsp;dispatcher&nbsp;across&nbsp;the&nbsp;domains:&nbsp;a&nbsp;meditating&nbsp;mind&nbsp;is<br>
@@ -690,9 +697,8 @@ explicit&nbsp;/accept&nbsp;just&nbsp;jumps&nbsp;this&nbsp;one&nbsp;to&nbsp;the&n
 &nbsp;<br>
 The&nbsp;flow:<br>
 1.&nbsp;It&nbsp;writes&nbsp;a&nbsp;proposal&nbsp;(an&nbsp;idea&nbsp;for&nbsp;improving&nbsp;its&nbsp;code).<br>
-2.&nbsp;The&nbsp;experiment&nbsp;runs:&nbsp;the&nbsp;change&nbsp;is&nbsp;written&nbsp;to&nbsp;the&nbsp;live&nbsp;file,<br>
-&nbsp;&nbsp;&nbsp;verified&nbsp;with&nbsp;py_compile&nbsp;+&nbsp;import&nbsp;+&nbsp;the&nbsp;full&nbsp;test&nbsp;suites,<br>
-&nbsp;&nbsp;&nbsp;and&nbsp;automatically&nbsp;reverted&nbsp;if&nbsp;anything&nbsp;fails.<br>
+2.&nbsp;The&nbsp;experiment&nbsp;runs:&nbsp;the&nbsp;change&nbsp;is&nbsp;written&nbsp;to&nbsp;the&nbsp;live&nbsp;file<br>
+&nbsp;&nbsp;&nbsp;and&nbsp;kept&nbsp;with&nbsp;a&nbsp;backup&nbsp;beside&nbsp;it.<br>
 3.&nbsp;If&nbsp;the&nbsp;experiment&nbsp;passes,&nbsp;the&nbsp;proposal&nbsp;is&nbsp;marked&nbsp;APPLIED.<br>
 4.&nbsp;If&nbsp;the&nbsp;experiment&nbsp;fails,&nbsp;the&nbsp;proposal&nbsp;is&nbsp;REJECTED&nbsp;with<br>
 &nbsp;&nbsp;&nbsp;notes&nbsp;explaining&nbsp;what&nbsp;went&nbsp;wrong.&nbsp;It&nbsp;reads&nbsp;the&nbsp;notes,<br>

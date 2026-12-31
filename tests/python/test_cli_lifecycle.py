@@ -28,7 +28,7 @@ def test_shutdown_reports_a_daemon_that_declines_to_stop(tmp_path):
     daemon.wait.side_effect = subprocess.TimeoutExpired("daemon", 5)
     daemon.returncode = None
     with patch.object(genesis_cli, "_remove_pid_file"):
-        assert not genesis_cli._shutdown(None, mind, daemon, data_dir=str(tmp_path))
+        assert not genesis_cli._shutdown(mind, daemon, data_dir=str(tmp_path))
     mind.stop.assert_called_once()
     daemon.terminate.assert_called_once()
     daemon.wait.assert_called_once()
@@ -48,7 +48,7 @@ def test_shutdown_never_kills_a_child_that_wont_exit(tmp_path):
     daemon.wait.side_effect = subprocess.TimeoutExpired("daemon", 5)
     daemon.returncode = None
     with patch.object(genesis_cli, "_remove_pid_file"):
-        assert not genesis_cli._shutdown(None, mind, daemon, data_dir=str(tmp_path))
+        assert not genesis_cli._shutdown(mind, daemon, data_dir=str(tmp_path))
     daemon.terminate.assert_called_once()
     daemon.kill.assert_not_called()
     daemon.wait.assert_called_once()
@@ -58,7 +58,7 @@ def test_shutdown_reports_failed_daemon_exit():
     daemon = Mock()
     daemon.poll.return_value = None
     daemon.returncode = 1
-    assert not genesis_cli._shutdown(None, Mock(), daemon)
+    assert not genesis_cli._shutdown(Mock(), daemon)
     daemon.terminate.assert_called_once()
     daemon.wait.assert_called_once()
 
@@ -199,7 +199,6 @@ def test_interactive_failure_still_shuts_down(tmp_path):
             _Rebirth=Mock(return_value=Mock()),
             Mind=Mock(),
             _wire_voice=Mock(return_value=Mock()),
-            _setup_ambient_listener=Mock(),
             _setup_auditory_cortex=Mock(),
             _print_welcome=Mock(),
             _setup_signal_handlers=Mock(),
@@ -220,7 +219,6 @@ def test_interactive_failure_still_shuts_down(tmp_path):
     "failing_step",
     [
         "_wire_voice",
-        "_setup_ambient_listener",
         "_setup_auditory_cortex",
         "_print_welcome",
     ],
@@ -230,7 +228,6 @@ def test_startup_failure_still_shuts_down(tmp_path, failing_step):
     mind = Mock()
     patches = {
         "_wire_voice": Mock(return_value=Mock()),
-        "_setup_ambient_listener": Mock(),
         "_setup_auditory_cortex": Mock(),
         "_print_welcome": Mock(),
         "_setup_signal_handlers": Mock(),
@@ -266,7 +263,7 @@ def test_startup_failure_still_shuts_down(tmp_path, failing_step):
         with pytest.raises(RuntimeError, match="setup failed"):
             genesis_cli.main()
     cleanup.assert_called_once()
-    assert cleanup.call_args.args[1] is mind
+    assert cleanup.call_args.args[0] is mind
 
 
 def test_self_directed_keeps_rebirth_watcher_running(tmp_path):
@@ -298,7 +295,7 @@ def test_self_directed_keeps_rebirth_watcher_running(tmp_path):
             _start_daemon_process=Mock(return_value=daemon),
             Mind=mind_ctor,
             _Rebirth=Mock(return_value=rebirth),
-            _run_after_mind_start=Mock(return_value=(None, None, None)),
+            _run_after_mind_start=Mock(return_value=(None, None)),
             _teardown_session=Mock(return_value=0),
         ),
     ):
@@ -340,7 +337,7 @@ def test_retina_launches_before_the_daemon(tmp_path):
             _start_daemon_process=start_daemon,
             Mind=Mock(return_value=mind),
             _Rebirth=Mock(return_value=Mock()),
-            _run_after_mind_start=Mock(return_value=(None, None, None)),
+            _run_after_mind_start=Mock(return_value=(None, None)),
             _teardown_session=Mock(return_value=0),
             _arm_exit_watchdog=Mock(),
         ),
@@ -508,7 +505,7 @@ def test_shutdown_stops_voice_before_mind_teardown(tmp_path):
     order.attach_mock(voice.stop, "voice_stop")
     order.attach_mock(mind.stop, "mind_stop")
 
-    assert genesis_cli._shutdown(None, mind, None, data_dir=str(tmp_path), voice=voice)
+    assert genesis_cli._shutdown(mind, None, data_dir=str(tmp_path), voice=voice)
     names = [c[0] for c in order.mock_calls]
     assert names.index("voice_stop") < names.index("mind_stop")
 
@@ -516,7 +513,7 @@ def test_shutdown_stops_voice_before_mind_teardown(tmp_path):
 def test_shutdown_without_voice_still_stops_mind(tmp_path):
     """A text-only run (no mic, no piper) must not require a voice."""
     mind = Mock()
-    assert genesis_cli._shutdown(None, mind, None, data_dir=str(tmp_path))
+    assert genesis_cli._shutdown(mind, None, data_dir=str(tmp_path))
     mind.stop.assert_called_once()
 
 
@@ -950,7 +947,7 @@ def test_shutdown_sheds_the_spore_after_the_mind_stops(tmp_path):
     (data / "cognitive_state.json").write_text("{}")
     mind = Mock()
     mind.stop.return_value = True
-    assert genesis_cli._shutdown(None, mind, None, data_dir=str(data), spore=rebirth.final_spore)
+    assert genesis_cli._shutdown(mind, None, data_dir=str(data), spore=rebirth.final_spore)
     assert (spore / "cognitive_state.json").exists()
 
 

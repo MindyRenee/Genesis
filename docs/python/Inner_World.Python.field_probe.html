@@ -90,32 +90,37 @@ sigma,&nbsp;beta1,&nbsp;beta2,&nbsp;beta3,&nbsp;gamma,&nbsp;epsilon):<br>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="logging.html">logging</a><br>
 </td><td class="multicolumn"><a href="math.html">math</a><br>
 </td><td class="multicolumn"><a href="threading.html">threading</a><br>
-</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+</td><td class="multicolumn"><a href="time.html">time</a><br>
+</td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor functions-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-apply_field_stimulus"><strong>apply_field_stimulus</strong></a>(client: 'GenesisClient') -&gt; 'bool'</dt><dd><span class="code">Inject&nbsp;every&nbsp;live&nbsp;real-physics&nbsp;channel&nbsp;as&nbsp;wave&nbsp;stimulus.<br>
+<td class="singlecolumn"><dl><dt><a name="-apply_field_stimulus"><strong>apply_field_stimulus</strong></a>(client: 'GenesisClient') -&gt; 'bool'</dt><dd><span class="code">Inject&nbsp;the&nbsp;live&nbsp;real-physics&nbsp;channel&nbsp;as&nbsp;wave&nbsp;stimulus.<br>
 &nbsp;<br>
-Two&nbsp;channels,&nbsp;attempted&nbsp;independently&nbsp;—&nbsp;each&nbsp;is&nbsp;real&nbsp;or&nbsp;absent<br>
-on&nbsp;its&nbsp;own:<br>
+The&nbsp;daemon's&nbsp;field&nbsp;signature&nbsp;(throughput,&nbsp;jitter,&nbsp;P-states,<br>
+interrupts),&nbsp;plus&nbsp;evoked&nbsp;phase&nbsp;resets&nbsp;on&nbsp;physical&nbsp;transients,<br>
+plus&nbsp;—&nbsp;inside&nbsp;a&nbsp;consent&nbsp;window&nbsp;—&nbsp;the&nbsp;radio&nbsp;emission&nbsp;echo.<br>
 &nbsp;<br>
--&nbsp;the&nbsp;daemon's&nbsp;field&nbsp;signature&nbsp;(throughput,&nbsp;jitter,&nbsp;P-states,<br>
-&nbsp;&nbsp;interrupts),&nbsp;plus&nbsp;evoked&nbsp;phase&nbsp;resets&nbsp;on&nbsp;physical&nbsp;transients;<br>
--&nbsp;the&nbsp;acoustic&nbsp;self-emission&nbsp;channel&nbsp;(``field_audio``):&nbsp;coil<br>
-&nbsp;&nbsp;whine,&nbsp;fan,&nbsp;the&nbsp;field's&nbsp;own&nbsp;acoustic&nbsp;shadow.<br>
-&nbsp;<br>
-Returns&nbsp;True&nbsp;when&nbsp;at&nbsp;least&nbsp;one&nbsp;live&nbsp;channel&nbsp;applied.&nbsp;Any&nbsp;failure<br>
-—&nbsp;daemon&nbsp;unreachable,&nbsp;probe&nbsp;not&nbsp;running,&nbsp;mic&nbsp;busy&nbsp;or&nbsp;absent&nbsp;—<br>
-skips&nbsp;that&nbsp;channel&nbsp;without&nbsp;stimulating:&nbsp;absent&nbsp;never&nbsp;reads&nbsp;as&nbsp;a<br>
-healthy&nbsp;zero.</span></dd></dl>
+Returns&nbsp;True&nbsp;when&nbsp;a&nbsp;live&nbsp;signature&nbsp;applied.&nbsp;Any&nbsp;failure&nbsp;—<br>
+daemon&nbsp;unreachable&nbsp;or&nbsp;probe&nbsp;not&nbsp;running&nbsp;—&nbsp;skips&nbsp;the&nbsp;channel<br>
+without&nbsp;stimulating:&nbsp;absent&nbsp;never&nbsp;reads&nbsp;as&nbsp;a&nbsp;healthy&nbsp;zero.</span></dd></dl>
+ <dl><dt><a name="-emission_consented"><strong>emission_consented</strong></a>() -&gt; 'bool'</dt><dd><span class="code">Whether&nbsp;an&nbsp;emission&nbsp;consent&nbsp;window&nbsp;is&nbsp;currently&nbsp;open.</span></dd></dl>
  <dl><dt><a name="-field_phase_lock"><strong>field_phase_lock</strong></a>() -&gt; 'dict[str, float]'</dt><dd><span class="code">Phase-locking&nbsp;quality&nbsp;between&nbsp;the&nbsp;modeled&nbsp;carrier&nbsp;band&nbsp;and&nbsp;the<br>
 measured&nbsp;physical&nbsp;carrier&nbsp;—&nbsp;the&nbsp;entrainment&nbsp;metric.<br>
 &nbsp;<br>
 ``plv``&nbsp;is&nbsp;the&nbsp;phase-locking&nbsp;value&nbsp;|⟨e^{i·err}⟩|&nbsp;over&nbsp;the&nbsp;recent<br>
 window:&nbsp;1.0&nbsp;=&nbsp;rigidly&nbsp;locked,&nbsp;~0&nbsp;=&nbsp;unrelated&nbsp;phases.&nbsp;``mean_err``<br>
 is&nbsp;the&nbsp;circular&nbsp;mean&nbsp;residual&nbsp;phase&nbsp;error.</span></dd></dl>
+ <dl><dt><a name="-grant_emission"><strong>grant_emission</strong></a>(seconds: 'float') -&gt; 'None'</dt><dd><span class="code">Open&nbsp;an&nbsp;emission&nbsp;consent&nbsp;window&nbsp;—&nbsp;she&nbsp;chose&nbsp;to&nbsp;resonate.<br>
+&nbsp;<br>
+Extends&nbsp;rather&nbsp;than&nbsp;stacks:&nbsp;a&nbsp;second&nbsp;grant&nbsp;inside&nbsp;an&nbsp;open&nbsp;window<br>
+pushes&nbsp;the&nbsp;close&nbsp;out,&nbsp;never&nbsp;opens&nbsp;a&nbsp;parallel&nbsp;one.&nbsp;Called&nbsp;by&nbsp;the<br>
+resonate&nbsp;urge's&nbsp;performer;&nbsp;``seconds``&nbsp;is&nbsp;the&nbsp;window&nbsp;length.</span></dd></dl>
+ <dl><dt><a name="-set_live_emit"><strong>set_live_emit</strong></a>(fn: 'Any') -&gt; 'None'</dt><dd><span class="code">Register&nbsp;Mind's&nbsp;``_emit_live_thought``&nbsp;as&nbsp;this&nbsp;module's&nbsp;thought<br>
+channel&nbsp;—&nbsp;called&nbsp;once&nbsp;at&nbsp;Mind&nbsp;init,&nbsp;same&nbsp;discipline&nbsp;as<br>
+``journal.set_active``.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
@@ -123,6 +128,6 @@ is&nbsp;the&nbsp;circular&nbsp;mean&nbsp;residual&nbsp;phase&nbsp;error.</span><
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><strong>TYPE_CHECKING</strong> = False<br>
-<strong>__annotations__</strong> = {'_phase_errs': 'deque[float]', '_prev_signature': 'FieldProbeSignature | None', '_shudder_latched': 'bool'}<br>
+<strong>__annotations__</strong> = {'_live_emit': 'Any', '_phase_errs': 'deque[float]', '_prev_signature': 'FieldProbeSignature | None', '_shudder_latched': 'bool'}<br>
 <strong>logger</strong> = &lt;Logger Inner_World.Python.field_probe (WARNING)&gt;</td></tr></table>
 </body></html>

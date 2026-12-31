@@ -34,10 +34,10 @@ Emission discipline:
   assessed powers), honestly distinct from the measured envelope
   the ``rf_*`` channels report; ``decode_packet`` parses it for
   any listener on the LAN.
-- **Staleness** — like ``field_sound``, the rhythm source is the
-  probe signature; ``_RHYTHM_STALE_S`` without an update and the
-  keying stops. She stops broadcasting when the rhythm dies.
-- **Consent** — like ``field_sound``, emission is volitional:
+- **Staleness** — the rhythm source is the probe signature;
+  ``_RHYTHM_STALE_S`` without an update and the keying stops. She
+  stops broadcasting when the rhythm dies.
+- **Consent** — emission is volitional:
   ``field_probe``'s consent gate (the resonate urge) decides
   whether the signature reaches this channel. Outside a granted
   window ``silence()`` is commanded every tick — she does not
@@ -192,7 +192,7 @@ class _RadioEmitter:
         """Command the keying rate, carrier phase (mod 2π), and payload.
 
         ``phase=None`` free-runs: the emitter keeps its own phase
-        track — rhythm without anchor, same honesty as field_sound.
+        track — rhythm without anchor.
         ``spectrum`` is the modeled band powers in FIELD_BANDS wire
         order (clamped 0..1, exactly ``_SPECTRUM_BANDS`` entries) or
         None when no spectrum is available — the packet then carries

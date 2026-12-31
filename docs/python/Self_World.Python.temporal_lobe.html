@@ -526,11 +526,6 @@ Top-level&nbsp;modules&nbsp;referenced&nbsp;by&nbsp;this&nbsp;subsystem&nbsp;(mu
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;network.&nbsp;Computes&nbsp;clustering,&nbsp;small-world&nbsp;properties,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hub&nbsp;detection.&nbsp;Temporal&nbsp;subsystem&nbsp;knowledge&nbsp;structure&nbsp;analysis.<br>
 &nbsp;<br>
-&nbsp;&nbsp;&nbsp;&nbsp;ambient.py<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;AmbientListener&nbsp;—&nbsp;speech&nbsp;recognition&nbsp;via&nbsp;Vosk.&nbsp;Captures<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;audio&nbsp;and&nbsp;transcribes&nbsp;utterances.&nbsp;The&nbsp;auditory-temporal<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;pathway:&nbsp;cochlea&nbsp;-&gt;&nbsp;auditory&nbsp;cortex&nbsp;-&gt;&nbsp;Wernicke's&nbsp;area.<br>
-&nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;speech.py<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Voice&nbsp;—&nbsp;text-to-speech&nbsp;(Piper)&nbsp;and&nbsp;speech-to-text&nbsp;(Vosk).<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Motor&nbsp;output&nbsp;of&nbsp;language&nbsp;(Broca's&nbsp;area&nbsp;+&nbsp;motor&nbsp;cortex).<br>
@@ -641,7 +636,6 @@ Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<b
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.Python.temporal_lobe.acquisition.html">acquisition</a><br>
-<a href="Self_World.Python.temporal_lobe.ambient.html">ambient</a><br>
 <a href="Self_World.Python.temporal_lobe.auditory.html">auditory</a><br>
 <a href="Self_World.Python.temporal_lobe.base.html">base</a><br>
 <a href="Self_World.Python.temporal_lobe.bdnf.html">bdnf</a><br>
@@ -652,21 +646,17 @@ Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<b
 <a href="Self_World.Python.temporal_lobe.dual.html">dual</a><br>
 <a href="Self_World.Python.temporal_lobe.events.html">events</a><br>
 <a href="Self_World.Python.temporal_lobe.figurative.html">figurative</a><br>
-<a href="Self_World.Python.temporal_lobe.light_cone_numpy.html">light_cone_numpy</a><br>
-<a href="Self_World.Python.temporal_lobe.light_cone_runtime.html">light_cone_runtime</a><br>
-<a href="Self_World.Python.temporal_lobe.light_cone_torch.html">light_cone_torch</a><br>
-<a href="Self_World.Python.temporal_lobe.light_cones.html">light_cones</a><br>
-</td><td class="multicolumn"><a href="Self_World.Python.temporal_lobe.memory_store.html">memory_store</a><br>
+<a href="Self_World.Python.temporal_lobe.memory_store.html">memory_store</a><br>
 <a href="Self_World.Python.temporal_lobe.morphology.html">morphology</a><br>
 <a href="Self_World.Python.temporal_lobe.plasticity.html">plasticity</a><br>
-<a href="Self_World.Python.temporal_lobe.presence.html">presence</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.temporal_lobe.presence.html">presence</a><br>
 <a href="Self_World.Python.temporal_lobe.semantic_grounding.html">semantic_grounding</a><br>
 <a href="Self_World.Python.temporal_lobe.semantics.html">semantics</a><br>
 <a href="Self_World.Python.temporal_lobe.spacetime_workspace.html">spacetime_workspace</a><br>
 <a href="Self_World.Python.temporal_lobe.speech.html">speech</a><br>
-</td><td class="multicolumn"><a href="Self_World.Python.temporal_lobe.statistical_learner.html">statistical_learner</a><br>
+<a href="Self_World.Python.temporal_lobe.statistical_learner.html">statistical_learner</a><br>
 <a href="Self_World.Python.temporal_lobe.stdp.html">stdp</a><br>
-<a href="Self_World.Python.temporal_lobe.synapses.html">synapses</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.temporal_lobe.synapses.html">synapses</a><br>
 <a href="Self_World.Python.temporal_lobe.temporal.html">temporal</a><br>
 <a href="Self_World.Python.temporal_lobe.topic_resolver.html">topic_resolver</a><br>
 <a href="Self_World.Python.temporal_lobe.vocabulary.html">vocabulary</a><br>
@@ -946,7 +936,7 @@ A&nbsp;perceived&nbsp;sound&nbsp;event&nbsp;in&nbsp;the&nbsp;environment.<br>
 Attributes:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;sound_type:&nbsp;Category&nbsp;of&nbsp;the&nbsp;sound&nbsp;—&nbsp;"music",&nbsp;"impact",<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"noise",&nbsp;"nature",&nbsp;"silence".&nbsp;Speech&nbsp;is&nbsp;handled&nbsp;by<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;ambient&nbsp;listener,&nbsp;not&nbsp;here.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``speech.py``,&nbsp;not&nbsp;here.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;confidence:&nbsp;Classification&nbsp;confidence,&nbsp;0-1.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;loudness:&nbsp;Normalized&nbsp;RMS&nbsp;energy,&nbsp;0-1&nbsp;(0&nbsp;=&nbsp;silence,&nbsp;1&nbsp;=&nbsp;very<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loud).<br>

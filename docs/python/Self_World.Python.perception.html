@@ -21,8 +21,8 @@ Subsystems:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;perceive,&nbsp;compute_intent_probabilities&nbsp;—&nbsp;perception&nbsp;functions<br>
 &nbsp;&nbsp;&nbsp;&nbsp;<a href="#FaceRecognizer">FaceRecognizer</a>,&nbsp;<a href="#DetectedFace">DetectedFace</a>,&nbsp;<a href="#KnownFace">KnownFace</a>&nbsp;—&nbsp;face&nbsp;recognition<br>
 &nbsp;<br>
-The&nbsp;auditory&nbsp;front&nbsp;end&nbsp;lives&nbsp;in&nbsp;``temporal_lobe``&nbsp;(``ambient.py``<br>
-listener,&nbsp;``auditory.py``&nbsp;cortex,&nbsp;``speech.py``&nbsp;voice);&nbsp;the&nbsp;visual<br>
+The&nbsp;auditory&nbsp;front&nbsp;end&nbsp;lives&nbsp;in&nbsp;``temporal_lobe``&nbsp;(``auditory.py``<br>
+cortex,&nbsp;``speech.py``&nbsp;voice);&nbsp;the&nbsp;visual<br>
 front&nbsp;end&nbsp;lives&nbsp;in&nbsp;``occipital_lobe``&nbsp;(``vision.py``&nbsp;—&nbsp;the<br>
 mathematical&nbsp;eye&nbsp;from&nbsp;``genesis_body``&nbsp;plus&nbsp;the&nbsp;afferent&nbsp;nerves&nbsp;—<br>
 with&nbsp;<a href="builtins.html#object">object</a>&nbsp;and&nbsp;face&nbsp;recognition,&nbsp;epipolar&nbsp;geometry,&nbsp;motion,<br>
@@ -646,7 +646,11 @@ Args:<br>
 
 <dl><dt><a name="PatternWeights-as_dict"><strong>as_dict</strong></a>(self) -&gt; 'dict[str, float]'</dt><dd><span class="code">Return&nbsp;a&nbsp;copy&nbsp;of&nbsp;the&nbsp;weights&nbsp;for&nbsp;serialization.</span></dd></dl>
 
-<dl><dt><a name="PatternWeights-get"><strong>get</strong></a>(self, pattern_name: 'str') -&gt; 'float'</dt><dd><span class="code">Return&nbsp;the&nbsp;weight&nbsp;for&nbsp;a&nbsp;pattern&nbsp;category&nbsp;(default&nbsp;1.0).</span></dd></dl>
+<dl><dt><a name="PatternWeights-get"><strong>get</strong></a>(self, pattern_name: 'str') -&gt; 'float'</dt><dd><span class="code">Return&nbsp;the&nbsp;weight&nbsp;for&nbsp;a&nbsp;pattern&nbsp;category&nbsp;(default&nbsp;1.0).<br>
+&nbsp;<br>
+Values&nbsp;are&nbsp;clamped&nbsp;to&nbsp;``[MIN_WEIGHT,&nbsp;MAX_WEIGHT]``&nbsp;on&nbsp;read&nbsp;so<br>
+weights&nbsp;injected&nbsp;outside&nbsp;the&nbsp;update&nbsp;path&nbsp;(constructor&nbsp;dicts,<br>
+hand-edited&nbsp;files)&nbsp;cannot&nbsp;escape&nbsp;the&nbsp;learned&nbsp;range.</span></dd></dl>
 
 <dl><dt><a name="PatternWeights-load_weights"><strong>load_weights</strong></a>(self, path: 'str') -&gt; 'None'</dt><dd><span class="code">Load&nbsp;weights&nbsp;from&nbsp;a&nbsp;JSON&nbsp;file&nbsp;written&nbsp;by&nbsp;:meth:`save_weights`.<br>
 &nbsp;<br>

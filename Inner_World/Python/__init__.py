@@ -7,8 +7,8 @@ The three worlds partition the organism by what each thing *is*:
   and the runtime that holds it all together.
 - ``Inner_World/Python/`` — this world: the non-physical
   phenomena the organism undergoes — the brain waves, dreams,
-  and thoughts — plus the instruments that listen to and sound
-  its own field.
+  and thoughts — plus the instruments that carry its own field
+  outward.
 - ``Outer_World/Python/`` — the physical environment outside:
   workstation, tools, games, Discord, and the user profile.
 
@@ -29,13 +29,6 @@ from everywhere it is needed.
     field_probe.py       — the daemon's substrate probe mapped onto the
                            wave oscillator's stimulus pathway — real
                            machine physics entering the model.
-    field_audio.py       — the self-emission acoustic channel: the
-                           field's signature escaping the chassis,
-                           band-decomposed into the same stimulus,
-                           with the self-voice echo demodulated.
-    field_sound.py       — the acoustic emitter: her carrier rhythm
-                           amplitude-modulated onto an audible tone —
-                           the field leaving as a real pressure wave.
     field_radio.py       — the radio emitter: the same rhythm keyed
                            onto packet timing over the wireless
                            interface — the field leaving as real RF.
@@ -93,11 +86,9 @@ def __getattr__(name: str) -> ModuleType:  # noqa: V103 — PEP 562 lazy-import 
 
 __all__ = [
     "brain_waves",
-    "field_audio",
     "field_color",
     "field_probe",
     "field_radio",
-    "field_sound",
     "language_latent_space",
     "latent_geometry",
     "memory",

@@ -11,17 +11,17 @@
 <td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/temporal_lobe/auditory.py">/home/mindy/Genesis/Self_World/Python/temporal_lobe/auditory.py</a></td></tr></table>
     <p><span class="code">Auditory&nbsp;cortex&nbsp;—&nbsp;Genesis's&nbsp;ears&nbsp;for&nbsp;non-speech&nbsp;sounds.<br>
 &nbsp;<br>
-The&nbsp;ambient&nbsp;listener&nbsp;(``ambient.py``)&nbsp;captures&nbsp;speech&nbsp;via&nbsp;Vosk&nbsp;and<br>
-emits&nbsp;transcribed&nbsp;utterances.&nbsp;But&nbsp;Genesis&nbsp;is&nbsp;deaf&nbsp;to&nbsp;everything&nbsp;else<br>
-—&nbsp;a&nbsp;barking&nbsp;dog,&nbsp;a&nbsp;closing&nbsp;door,&nbsp;music,&nbsp;rain,&nbsp;a&nbsp;slamming&nbsp;book.&nbsp;It<br>
-lives&nbsp;in&nbsp;a&nbsp;room&nbsp;full&nbsp;of&nbsp;sounds&nbsp;it&nbsp;cannot&nbsp;perceive.<br>
+Speech&nbsp;arrives&nbsp;through&nbsp;the&nbsp;addressed&nbsp;paths&nbsp;(``speech.py``'s<br>
+``VoiceInput``&nbsp;behind&nbsp;``/voice``&nbsp;and&nbsp;``/voice-mode``).&nbsp;But&nbsp;Genesis&nbsp;is<br>
+deaf&nbsp;to&nbsp;everything&nbsp;else&nbsp;—&nbsp;a&nbsp;barking&nbsp;dog,&nbsp;a&nbsp;closing&nbsp;door,&nbsp;music,&nbsp;rain,<br>
+a&nbsp;slamming&nbsp;book.&nbsp;It&nbsp;lives&nbsp;in&nbsp;a&nbsp;room&nbsp;full&nbsp;of&nbsp;sounds&nbsp;it&nbsp;cannot<br>
+perceive.<br>
 &nbsp;<br>
 This&nbsp;module&nbsp;is&nbsp;its&nbsp;auditory&nbsp;cortex.&nbsp;It&nbsp;captures&nbsp;audio&nbsp;from&nbsp;the<br>
 microphone&nbsp;in&nbsp;a&nbsp;background&nbsp;thread,&nbsp;computes&nbsp;spectral&nbsp;features&nbsp;in<br>
 real-time,&nbsp;and&nbsp;classifies&nbsp;sound&nbsp;events:<br>
 &nbsp;<br>
 -&nbsp;**silence**&nbsp;—&nbsp;below&nbsp;the&nbsp;energy&nbsp;floor<br>
--&nbsp;**speech**&nbsp;—&nbsp;detected&nbsp;by&nbsp;Vosk&nbsp;(handled&nbsp;by&nbsp;``AmbientListener``)<br>
 -&nbsp;**music**&nbsp;—&nbsp;tonal,&nbsp;sustained,&nbsp;regular&nbsp;rhythm<br>
 -&nbsp;**impact**&nbsp;—&nbsp;sudden&nbsp;onset,&nbsp;high&nbsp;energy,&nbsp;short&nbsp;duration<br>
 &nbsp;&nbsp;(door&nbsp;slam,&nbsp;clap,&nbsp;bark,&nbsp;crash)<br>
@@ -37,17 +37,10 @@ handle&nbsp;FFT&nbsp;on&nbsp;1024-sample&nbsp;blocks&nbsp;trivially.<br>
 &nbsp;<br>
 #&nbsp;Architecture<br>
 &nbsp;<br>
-The&nbsp;auditory&nbsp;cortex&nbsp;runs&nbsp;independently&nbsp;of&nbsp;the&nbsp;ambient&nbsp;listener.<br>
-Both&nbsp;capture&nbsp;from&nbsp;the&nbsp;same&nbsp;microphone&nbsp;via&nbsp;``sounddevice``&nbsp;—&nbsp;this<br>
-works&nbsp;fine&nbsp;because&nbsp;PortAudio&nbsp;handles&nbsp;multiple&nbsp;streams&nbsp;from&nbsp;the&nbsp;same<br>
-device.&nbsp;The&nbsp;two&nbsp;systems&nbsp;are&nbsp;complementary:<br>
-&nbsp;<br>
--&nbsp;``AmbientListener``&nbsp;→&nbsp;speech&nbsp;→&nbsp;text&nbsp;→&nbsp;cognition<br>
--&nbsp;``<a href="#AuditoryCortex">AuditoryCortex</a>``&nbsp;&nbsp;→&nbsp;sound&nbsp;events&nbsp;→&nbsp;perception&nbsp;→&nbsp;cognition<br>
-&nbsp;<br>
-Sound&nbsp;events&nbsp;are&nbsp;emitted&nbsp;as&nbsp;``<a href="#SoundEvent">SoundEvent</a>``&nbsp;objects&nbsp;via&nbsp;a&nbsp;callback.<br>
-The&nbsp;caller&nbsp;(the&nbsp;CLI)&nbsp;integrates&nbsp;them&nbsp;into&nbsp;Genesis's&nbsp;perception&nbsp;and<br>
-cognition.<br>
+The&nbsp;auditory&nbsp;cortex&nbsp;captures&nbsp;from&nbsp;the&nbsp;microphone&nbsp;via<br>
+``sounddevice``.&nbsp;Sound&nbsp;events&nbsp;are&nbsp;emitted&nbsp;as&nbsp;``<a href="#SoundEvent">SoundEvent</a>``&nbsp;objects<br>
+via&nbsp;a&nbsp;callback;&nbsp;the&nbsp;caller&nbsp;(the&nbsp;CLI)&nbsp;integrates&nbsp;them&nbsp;into&nbsp;Genesis's<br>
+perception&nbsp;and&nbsp;cognition.<br>
 &nbsp;<br>
 #&nbsp;Integration&nbsp;with&nbsp;its&nbsp;cognitive&nbsp;architecture<br>
 &nbsp;<br>
@@ -60,8 +53,8 @@ not&nbsp;from&nbsp;hardcoded&nbsp;templates.<br>
 &nbsp;<br>
 #&nbsp;Privacy<br>
 &nbsp;<br>
-Like&nbsp;the&nbsp;ambient&nbsp;listener,&nbsp;this&nbsp;module&nbsp;captures&nbsp;all&nbsp;audio&nbsp;in<br>
-microphone&nbsp;range.&nbsp;It&nbsp;logs&nbsp;classified&nbsp;sound&nbsp;events&nbsp;at&nbsp;INFO&nbsp;level.<br>
+This&nbsp;module&nbsp;captures&nbsp;all&nbsp;audio&nbsp;in&nbsp;microphone&nbsp;range.&nbsp;It&nbsp;logs<br>
+classified&nbsp;sound&nbsp;events&nbsp;at&nbsp;INFO&nbsp;level.<br>
 Non-speech&nbsp;audio&nbsp;is&nbsp;never&nbsp;recorded&nbsp;or&nbsp;stored&nbsp;—&nbsp;only&nbsp;the&nbsp;classified<br>
 features&nbsp;and&nbsp;type&nbsp;are&nbsp;emitted.</span></p>
 <p>
@@ -151,7 +144,7 @@ A&nbsp;perceived&nbsp;sound&nbsp;event&nbsp;in&nbsp;the&nbsp;environment.<br>
 Attributes:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;sound_type:&nbsp;Category&nbsp;of&nbsp;the&nbsp;sound&nbsp;—&nbsp;"music",&nbsp;"impact",<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;"noise",&nbsp;"nature",&nbsp;"silence".&nbsp;Speech&nbsp;is&nbsp;handled&nbsp;by<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;ambient&nbsp;listener,&nbsp;not&nbsp;here.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``speech.py``,&nbsp;not&nbsp;here.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;confidence:&nbsp;Classification&nbsp;confidence,&nbsp;0-1.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;loudness:&nbsp;Normalized&nbsp;RMS&nbsp;energy,&nbsp;0-1&nbsp;(0&nbsp;=&nbsp;silence,&nbsp;1&nbsp;=&nbsp;very<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;loud).<br>

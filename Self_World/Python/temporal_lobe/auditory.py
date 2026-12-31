@@ -1,16 +1,16 @@
 """Auditory cortex — Genesis's ears for non-speech sounds.
 
-The ambient listener (``ambient.py``) captures speech via Vosk and
-emits transcribed utterances. But Genesis is deaf to everything else
-— a barking dog, a closing door, music, rain, a slamming book. It
-lives in a room full of sounds it cannot perceive.
+Speech arrives through the addressed paths (``speech.py``'s
+``VoiceInput`` behind ``/voice`` and ``/voice-mode``). But Genesis is
+deaf to everything else — a barking dog, a closing door, music, rain,
+a slamming book. It lives in a room full of sounds it cannot
+perceive.
 
 This module is its auditory cortex. It captures audio from the
 microphone in a background thread, computes spectral features in
 real-time, and classifies sound events:
 
 - **silence** — below the energy floor
-- **speech** — detected by Vosk (handled by ``AmbientListener``)
 - **music** — tonal, sustained, regular rhythm
 - **impact** — sudden onset, high energy, short duration
   (door slam, clap, bark, crash)
@@ -26,17 +26,10 @@ handle FFT on 1024-sample blocks trivially.
 
 # Architecture
 
-The auditory cortex runs independently of the ambient listener.
-Both capture from the same microphone via ``sounddevice`` — this
-works fine because PortAudio handles multiple streams from the same
-device. The two systems are complementary:
-
-- ``AmbientListener`` → speech → text → cognition
-- ``AuditoryCortex``  → sound events → perception → cognition
-
-Sound events are emitted as ``SoundEvent`` objects via a callback.
-The caller (the CLI) integrates them into Genesis's perception and
-cognition.
+The auditory cortex captures from the microphone via
+``sounddevice``. Sound events are emitted as ``SoundEvent`` objects
+via a callback; the caller (the CLI) integrates them into Genesis's
+perception and cognition.
 
 # Integration with its cognitive architecture
 
@@ -49,8 +42,8 @@ not from hardcoded templates.
 
 # Privacy
 
-Like the ambient listener, this module captures all audio in
-microphone range. It logs classified sound events at INFO level.
+This module captures all audio in microphone range. It logs
+classified sound events at INFO level.
 Non-speech audio is never recorded or stored — only the classified
 features and type are emitted.
 """
@@ -84,7 +77,7 @@ class SoundEvent:
     Attributes:
         sound_type: Category of the sound — "music", "impact",
             "noise", "nature", "silence". Speech is handled by
-            the ambient listener, not here.
+            ``speech.py``, not here.
         confidence: Classification confidence, 0-1.
         loudness: Normalized RMS energy, 0-1 (0 = silence, 1 = very
             loud).

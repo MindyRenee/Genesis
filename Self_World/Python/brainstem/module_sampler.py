@@ -257,7 +257,6 @@ _FILE_MODULE = {
     "thought_composer.py": MODULE_LANGUAGE,
     "thoughts.py": MODULE_METACOGNITION,
     "field_probe.py": MODULE_SENSORY,
-    "field_audio.py": MODULE_SENSORY,
     "topic_resolver.py": MODULE_LANGUAGE,
     "turn.py": MODULE_METACOGNITION,
     "user_profile.py": MODULE_METACOGNITION,

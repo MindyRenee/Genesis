@@ -116,26 +116,13 @@ class _FailingClient:
 
 
 @pytest.fixture(autouse=True)
-def _no_audio(monkeypatch):
-    """Isolate the acoustic and emission channels: apply_field_stimulus
-    tries each independently, and on a machine with live devices it
-    would open real hardware — and the radio emitter would send real
-    packets — mid-test. Stub them absent by default."""
+def _no_emitters(monkeypatch):
+    """Isolate the radio emission channel: apply_field_stimulus would
+    otherwise send real packets mid-test. Stub it absent by default."""
     import sys
     import types
 
-    calls = {"sound_apply": [], "sound_silence": [], "radio_apply": [], "radio_silence": []}
-
-    audio = types.ModuleType("Inner_World.Python.field_audio")
-    audio.apply_audio_stimulus = lambda: False  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_audio", audio)
-
-    sound = types.ModuleType("Inner_World.Python.field_sound")
-    sound.apply_emission = lambda sig, spectrum=None: (
-        calls["sound_apply"].append((sig, spectrum)) or True
-    )  # type: ignore[attr-defined]
-    sound.silence = lambda: calls["sound_silence"].append(1) or True  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_sound", sound)
+    calls = {"radio_apply": [], "radio_silence": []}
 
     radio = types.ModuleType("Inner_World.Python.field_radio")
     radio.apply_emission = (  # type: ignore[attr-defined]
@@ -150,8 +137,8 @@ def _no_audio(monkeypatch):
     import Inner_World.Python.field_probe as fp
 
     fp._emit_consent_until = 0.0
-    audio.calls = calls  # type: ignore[attr-defined]
-    return audio
+    radio.calls = calls  # type: ignore[attr-defined]
+    return radio
 
 
 def test_absent_channel_injects_nothing() -> None:
@@ -181,28 +168,32 @@ def test_live_signature_applies_stimulus() -> None:
         brain_waves.reset_oscillator()
 
 
-def test_channels_apply_independently(monkeypatch, _no_audio) -> None:
-    """Each channel is real or absent on its own — either one alone
-    is enough to count as applied."""
+def test_emitter_failure_does_not_block_stimulus(monkeypatch, _no_emitters) -> None:
+    """The radio emission echo is best-effort: its failure is logged,
+    never propagated — the signature stimulus still applies."""
+    import sys
+    import types
+
     import Inner_World.Python.brain_waves as brain_waves
     import Inner_World.Python.field_probe as field_probe
 
+    broken = types.ModuleType("Inner_World.Python.field_radio")
+
+    def _boom(*_a, **_k):
+        raise RuntimeError("no route")
+
+    broken.apply_emission = _boom  # type: ignore[attr-defined]
+    broken.silence = _boom  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_radio", broken)
+
     brain_waves.reset_oscillator()
     try:
-        # Probe live, audio absent → applied.
         assert field_probe.apply_field_stimulus(_FakeClient(_signature())) is True
-        # Probe absent, audio live → applied.
-        _no_audio.apply_audio_stimulus = lambda: True  # type: ignore[attr-defined]
-        assert field_probe.apply_field_stimulus(_FakeClient(None)) is True
-        assert field_probe.apply_field_stimulus(_FailingClient()) is True
-        # Both absent → not applied.
-        _no_audio.apply_audio_stimulus = lambda: False  # type: ignore[attr-defined]
-        assert field_probe.apply_field_stimulus(_FakeClient(None)) is False
     finally:
         brain_waves.reset_oscillator()
 
 
-def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_audio) -> None:
+def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_emitters) -> None:
     """A ≥3× jump in a band's jitter energy evoked-shifts that band's
     phase by π/2 — the physical-transient channel."""
 
@@ -224,7 +215,7 @@ def test_per_band_jitter_step_nudges_phase(monkeypatch, _no_audio) -> None:
         brain_waves.reset_oscillator()
 
 
-def test_global_shudder_resets_alert_band(monkeypatch, _no_audio) -> None:
+def test_global_shudder_resets_alert_band(monkeypatch, _no_emitters) -> None:
     """jitter_cv ≥ 1.5 — a whole-scheduler shudder — resets the
     broadband alert band to phase zero."""
     import Inner_World.Python.brain_waves as brain_waves
@@ -253,7 +244,7 @@ def test_carrier_band_mapping() -> None:
     assert _carrier_band(45.0) is None  # far from any band
 
 
-def test_phase_lock_syncs_when_coherent(_no_audio) -> None:
+def test_phase_lock_syncs_when_coherent(_no_emitters) -> None:
     """Full measured coherence → the modeled band's phase *is* the
     physical phase (the continuous weight reaches 1). The lock runs
     one way only — physics → model; nothing is pushed back."""
@@ -274,7 +265,7 @@ def test_phase_lock_syncs_when_coherent(_no_audio) -> None:
         brain_waves.reset_oscillator()
 
 
-def test_phase_lock_pull_is_coherence_weighted(_no_audio) -> None:
+def test_phase_lock_pull_is_coherence_weighted(_no_emitters) -> None:
     """Partial coherence → the pull is a continuous weight between
     the soft-PLL floor and a full sync, never a threshold step."""
     import Inner_World.Python.brain_waves as brain_waves
@@ -294,7 +285,7 @@ def test_phase_lock_pull_is_coherence_weighted(_no_audio) -> None:
         brain_waves.reset_oscillator()
 
 
-def test_v1_signature_skips_phase_lock(_no_audio) -> None:
+def test_v1_signature_skips_phase_lock(_no_emitters) -> None:
     """A v1 signature has no phase fields — absent channel, no pull."""
     import Inner_World.Python.brain_waves as brain_waves
     import Inner_World.Python.field_probe as field_probe
@@ -307,7 +298,7 @@ def test_v1_signature_skips_phase_lock(_no_audio) -> None:
         brain_waves.reset_oscillator()
 
 
-def test_field_phase_lock_metric(_no_audio) -> None:
+def test_field_phase_lock_metric(_no_emitters) -> None:
     import Inner_World.Python.field_probe as field_probe
 
     field_probe._phase_errs.clear()
@@ -338,7 +329,7 @@ def test_unpack_v2_phase_fields() -> None:
     assert v2.carrier_coherence == pytest.approx(0.7)
 
 
-def test_phase_ops_wrap_modulo_tau(_no_audio) -> None:
+def test_phase_ops_wrap_modulo_tau(_no_emitters) -> None:
     import Inner_World.Python.brain_waves as brain_waves
 
     brain_waves.reset_oscillator()
@@ -643,43 +634,40 @@ def test_assess_without_client_is_unchanged() -> None:
     reset_oscillator()
 
 
-def test_emission_silent_without_consent(_no_audio) -> None:
-    """No consent window ⇒ emitters commanded silent, never driven —
-    a body sounds on consent, not reflex."""
+def test_emission_silent_without_consent(_no_emitters) -> None:
+    """No consent window ⇒ the emitter commanded silent, never driven —
+    a voice sounds on consent, not reflex."""
     import Inner_World.Python.field_probe as fp
     from Inner_World.Python.field_probe import apply_field_stimulus
 
     assert not fp.emission_consented()
     assert apply_field_stimulus(_FakeClient(_signature())) is True
-    assert _no_audio.calls["sound_apply"] == []
-    assert _no_audio.calls["radio_apply"] == []
-    assert _no_audio.calls["sound_silence"]
-    assert _no_audio.calls["radio_silence"]
+    assert _no_emitters.calls["radio_apply"] == []
+    assert _no_emitters.calls["radio_silence"]
 
 
-def test_emission_driven_inside_consent_window(_no_audio) -> None:
-    """grant_emission opens the window: the signature reaches both
-    emitters — sound with rhythm, radio with rhythm + spectrum."""
+def test_emission_driven_inside_consent_window(_no_emitters) -> None:
+    """grant_emission opens the window: the signature reaches the
+    emitter — rhythm plus spectrum."""
     import Inner_World.Python.field_probe as fp
     from Inner_World.Python.field_probe import apply_field_stimulus
 
     fp.grant_emission(60.0)
     assert fp.emission_consented()
     assert apply_field_stimulus(_FakeClient(_signature())) is True
-    assert len(_no_audio.calls["sound_apply"]) == 1
-    assert len(_no_audio.calls["radio_apply"]) == 1
-    spectrum = _no_audio.calls["radio_apply"][0][1]
+    assert len(_no_emitters.calls["radio_apply"]) == 1
+    spectrum = _no_emitters.calls["radio_apply"][0][1]
     # _current_spectrum is None before the first assess, else 10
     # wire-ordered powers — both honest, never fabricated.
     assert spectrum is None or len(spectrum) == 10
     # Consent still open on the next tick ⇒ driven again, not silenced.
     assert apply_field_stimulus(_FakeClient(_signature())) is True
-    assert len(_no_audio.calls["sound_apply"]) == 2
+    assert len(_no_emitters.calls["radio_apply"]) == 2
 
 
-def test_emitted_rhythm_is_the_wave_centroid(_no_audio, monkeypatch) -> None:
+def test_emitted_rhythm_is_the_wave_centroid(_no_emitters, monkeypatch) -> None:
     """When the oscillator has assessed, the signature handed to the
-    emitters carries the spectral centroid as carrier_freq — her
+    emitter carries the spectral centroid as carrier_freq — her
     waves are the rhythm, not the coarse phase table."""
     import Inner_World.Python.brain_waves as bw
     import Inner_World.Python.field_probe as fp
@@ -693,14 +681,14 @@ def test_emitted_rhythm_is_the_wave_centroid(_no_audio, monkeypatch) -> None:
     )
     fp.grant_emission(60.0)
     assert apply_field_stimulus(_FakeClient(_signature(carrier=10.0))) is True
-    emit_sig = _no_audio.calls["sound_apply"][0][0]
+    emit_sig = _no_emitters.calls["radio_apply"][0][0]
     # (2.25 + 10.0) / 2 = 6.125 — not the signature's 10.0.
     assert emit_sig.carrier_freq == pytest.approx(6.125)
     # The spectrum still rides along wire-ordered.
-    assert _no_audio.calls["radio_apply"][0][1] is not None
+    assert _no_emitters.calls["radio_apply"][0][1] is not None
 
 
-def test_emitted_rhythm_falls_back_to_carrier(_no_audio, monkeypatch) -> None:
+def test_emitted_rhythm_falls_back_to_carrier(_no_emitters, monkeypatch) -> None:
     """No assessed waves ⇒ the signature's own carrier stands —
     substrate truth, never a fabricated rhythm."""
     import Inner_World.Python.brain_waves as bw
@@ -710,7 +698,7 @@ def test_emitted_rhythm_falls_back_to_carrier(_no_audio, monkeypatch) -> None:
     monkeypatch.setattr(bw, "current_wave_powers", lambda: {})
     fp.grant_emission(60.0)
     assert apply_field_stimulus(_FakeClient(_signature(carrier=7.5))) is True
-    emit_sig = _no_audio.calls["sound_apply"][0][0]
+    emit_sig = _no_emitters.calls["radio_apply"][0][0]
     assert emit_sig.carrier_freq == pytest.approx(7.5)
 
 

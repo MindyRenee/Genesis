@@ -515,11 +515,6 @@ Top-level modules referenced by this subsystem (multi-subsystem):
         network. Computes clustering, small-world properties,
         hub detection. Temporal subsystem knowledge structure analysis.
 
-    ambient.py
-        AmbientListener — speech recognition via Vosk. Captures
-        audio and transcribes utterances. The auditory-temporal
-        pathway: cochlea -> auditory cortex -> Wernicke's area.
-
     speech.py
         Voice — text-to-speech (Piper) and speech-to-text (Vosk).
         Motor output of language (Broca's area + motor cortex).

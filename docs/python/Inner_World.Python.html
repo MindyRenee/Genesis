@@ -17,8 +17,9 @@ The&nbsp;three&nbsp;worlds&nbsp;partition&nbsp;the&nbsp;organism&nbsp;by&nbsp;wh
 &nbsp;&nbsp;neurochemistry&nbsp;(the&nbsp;substrate),&nbsp;the&nbsp;Rust&nbsp;body,&nbsp;the&nbsp;self&nbsp;model,<br>
 &nbsp;&nbsp;and&nbsp;the&nbsp;runtime&nbsp;that&nbsp;holds&nbsp;it&nbsp;all&nbsp;together.<br>
 -&nbsp;``Inner_World/Python/``&nbsp;—&nbsp;this&nbsp;world:&nbsp;the&nbsp;non-physical<br>
-&nbsp;&nbsp;phenomena&nbsp;the&nbsp;organism&nbsp;undergoes&nbsp;—&nbsp;the&nbsp;field,&nbsp;the&nbsp;brain&nbsp;waves,<br>
-&nbsp;&nbsp;dreams,&nbsp;and&nbsp;thoughts.<br>
+&nbsp;&nbsp;phenomena&nbsp;the&nbsp;organism&nbsp;undergoes&nbsp;—&nbsp;the&nbsp;brain&nbsp;waves,&nbsp;dreams,<br>
+&nbsp;&nbsp;and&nbsp;thoughts&nbsp;—&nbsp;plus&nbsp;the&nbsp;instruments&nbsp;that&nbsp;carry&nbsp;its&nbsp;own&nbsp;field<br>
+&nbsp;&nbsp;outward.<br>
 -&nbsp;``Outer_World/Python/``&nbsp;—&nbsp;the&nbsp;physical&nbsp;environment&nbsp;outside:<br>
 &nbsp;&nbsp;workstation,&nbsp;tools,&nbsp;games,&nbsp;Discord,&nbsp;and&nbsp;the&nbsp;user&nbsp;profile.<br>
 &nbsp;<br>
@@ -39,9 +40,12 @@ from&nbsp;everywhere&nbsp;it&nbsp;is&nbsp;needed.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;field_probe.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;daemon's&nbsp;substrate&nbsp;probe&nbsp;mapped&nbsp;onto&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;wave&nbsp;oscillator's&nbsp;stimulus&nbsp;pathway&nbsp;—&nbsp;real<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;machine&nbsp;physics&nbsp;entering&nbsp;the&nbsp;model.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;field_audio.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;self-emission&nbsp;acoustic&nbsp;channel:&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;field's&nbsp;signature&nbsp;escaping&nbsp;the&nbsp;chassis,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;band-decomposed&nbsp;into&nbsp;the&nbsp;same&nbsp;stimulus.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;field_radio.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;radio&nbsp;emitter:&nbsp;the&nbsp;same&nbsp;rhythm&nbsp;keyed<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;onto&nbsp;packet&nbsp;timing&nbsp;over&nbsp;the&nbsp;wireless<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;interface&nbsp;—&nbsp;the&nbsp;field&nbsp;leaving&nbsp;as&nbsp;real&nbsp;RF.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;field_color.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;spectrum&nbsp;→&nbsp;color:&nbsp;her&nbsp;modeled&nbsp;band&nbsp;powers<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rendered&nbsp;as&nbsp;light,&nbsp;carried&nbsp;in&nbsp;the&nbsp;packet<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;for&nbsp;receivers&nbsp;that&nbsp;see&nbsp;before&nbsp;they&nbsp;decode.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;thoughts.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;data&nbsp;structures&nbsp;of&nbsp;spontaneous&nbsp;thought:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ThoughtChainType&nbsp;and&nbsp;SpontaneousThought,&nbsp;the<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;unit&nbsp;of&nbsp;inner&nbsp;experience.<br>
@@ -74,17 +78,18 @@ this&nbsp;world&nbsp;is&nbsp;what&nbsp;the&nbsp;mind&nbsp;*experiences*,&nbsp;no
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Inner_World.Python.brain_waves.html">brain_waves</a><br>
 <a href="Inner_World.Python.cognitive_trajectory.html">cognitive_trajectory</a><br>
-<a href="Inner_World.Python.field_audio.html">field_audio</a><br>
+<a href="Inner_World.Python.field_color.html">field_color</a><br>
 <a href="Inner_World.Python.field_probe.html">field_probe</a><br>
-</td><td class="multicolumn"><a href="Inner_World.Python.language_latent_space.html">language_latent_space</a><br>
+</td><td class="multicolumn"><a href="Inner_World.Python.field_radio.html">field_radio</a><br>
+<a href="Inner_World.Python.language_latent_space.html">language_latent_space</a><br>
 <a href="Inner_World.Python.latent_geometry.html">latent_geometry</a><br>
 <a href="Inner_World.Python.latent_spaces.html"><strong>latent_spaces</strong>&nbsp;(package)</a><br>
-<a href="Inner_World.Python.memory.html"><strong>memory</strong>&nbsp;(package)</a><br>
-</td><td class="multicolumn"><a href="Inner_World.Python.metacognitive_model.html">metacognitive_model</a><br>
+</td><td class="multicolumn"><a href="Inner_World.Python.memory.html"><strong>memory</strong>&nbsp;(package)</a><br>
+<a href="Inner_World.Python.metacognitive_model.html">metacognitive_model</a><br>
 <a href="Inner_World.Python.personal_latent_spacetime.html">personal_latent_spacetime</a><br>
 <a href="Inner_World.Python.reflection.html">reflection</a><br>
-<a href="Inner_World.Python.thought_composer.html">thought_composer</a><br>
-</td><td class="multicolumn"><a href="Inner_World.Python.thoughts.html">thoughts</a><br>
+</td><td class="multicolumn"><a href="Inner_World.Python.thought_composer.html">thought_composer</a><br>
+<a href="Inner_World.Python.thoughts.html">thoughts</a><br>
 </td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor functions-decor heading-text">
@@ -98,5 +103,5 @@ this&nbsp;world&nbsp;is&nbsp;what&nbsp;the&nbsp;mind&nbsp;*experiences*,&nbsp;no
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['brain_waves', 'field_audio', 'field_probe', 'latent_geometry', 'language_latent_space', 'memory', 'personal_latent_spacetime', 'sleep', 'thought_composer', 'thoughts']</td></tr></table>
+<td class="singlecolumn"><strong>__all__</strong> = ['brain_waves', 'field_color', 'field_probe', 'field_radio', 'language_latent_space', 'latent_geometry', 'memory', 'personal_latent_spacetime', 'sleep', 'thought_composer', 'thoughts']</td></tr></table>
 </body></html>

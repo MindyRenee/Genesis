@@ -75,7 +75,6 @@ import logging.handlers
 import lzma
 import math
 import os
-import queue
 import re
 import select
 import shutil
@@ -115,11 +114,6 @@ from Self_World.Python.infrastructure.pulse import Pulse
 from Self_World.Python.mind import Mind
 from Self_World.Python.sleep.wake_cycle import WakeOutcome
 from Self_World.Python.temporal_lobe import AuditoryCortex, SoundEvent
-from Self_World.Python.temporal_lobe.ambient import (
-    AmbientListener,
-    contains_wake_word,
-    strip_wake_word,
-)
 from Self_World.Python.temporal_lobe.concepts import RelationType
 from Self_World.Python.temporal_lobe.speech import Voice, VoiceInput
 
@@ -584,142 +578,6 @@ class ThoughtCollector:
         self._cond.notify_all()
 
 
-# ─── Ambient utterance handler ───────────────────────────────────────
-
-
-class AmbientHandler:
-    """Delivers overheard speech to Genesis and voices her replies.
-
-    Overheard utterances are perception: they reach her world through
-    ``hear_overheard`` and her own volition decides whether any of it
-    is worth saying something about. Direct address — someone saying
-    her name — is a conversation turn: it is answered and spoken.
-    """
-
-    def __init__(self, mind: Mind, voice: Voice) -> None:
-        """Wire the handler to the mind and voice."""
-        self.mind = mind
-        self.voice = voice
-        self._queue: queue.Queue[str] = queue.Queue(maxsize=8)
-        # A single worker drains the queue so responses never overlap.
-        # handle() itself only classifies and enqueues — it must never
-        # block the audio path, or utterances back up and it answers
-        # stale speech. Daemon thread: dies with the process.
-        self._worker = named_thread("ambient-handler", self._drain, comm="g-amb-handle")
-        self._worker.start()
-
-    def handle(self, text: str) -> None:
-        """Classify an overheard utterance.
-
-        During established sleep (N2+), the ambient listener has no
-        effect on her at all — no wake word detection, no responses.
-        Hypnagogia (N1) is the exception: she still hears and answers,
-        since responsiveness persists through sleep onset. This
-        mirrors biological sleep: the thalamic gate closes fully
-        during NREM, blocking all sensory input from the cortex.
-
-        Speech that does not address her is recorded as a world event
-        — she heard it. Whether it becomes something she talks about
-        is her own cognition's affair. Speech that does address her
-        is queued for a spoken reply; the queue never blocks the
-        audio path.
-        """
-        if self.mind.thalamic_gate_closed:
-            return
-        if not contains_wake_word(text):
-            try:
-                # The utterance arrived by ear — record the auditory
-                # channel the perception layer names for it.
-                from Self_World.Python.perception.core import SensoryModality
-
-                self.mind.world.hear_overheard(text, modality=SensoryModality.AUDIO.value)
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"[ambient] world record failed: {e}")
-            return
-        try:
-            self._queue.put_nowait(text)
-        except queue.Full:
-            # A deeper backlog of direct address than this means the
-            # worker is already behind — the newest address is the one
-            # worth answering, so the oldest yields its slot.
-            try:
-                self._queue.get_nowait()
-                self._queue.put_nowait(text)
-            except (queue.Empty, queue.Full) as e:
-                # Eviction raced with the worker draining — the
-                # queue state is fine either way.
-                logger.debug(f"[ambient] eviction raced: {e}")
-
-    def _drain(self) -> None:
-        """Worker: process queued utterances one at a time."""
-        while True:
-            try:
-                # Bounded wait — a blocking get() on an empty queue can
-                # never notice shutdown, which is how this thread
-                # outlived the autosave join and held it past its 5 s
-                # budget.
-                text = self._queue.get(timeout=0.5)
-            except queue.Empty:
-                if not self.mind.is_running:
-                    return
-                continue
-            # The mind is stopping — don't answer stale speech or
-            # start a respond() that races the state save.
-            if not self.mind.is_running:
-                return
-            # Re-check sleep at processing time — it may have fallen
-            # asleep between enqueue and now, and sleeping means no
-            # responses. Hypnagogia (N1) still responds in a session —
-            # behavioral responsiveness persists through sleep onset
-            # and only reliably ceases at N2.
-            if self.mind.thalamic_gate_closed:
-                continue
-            self._handle_addressed(text)
-
-    def _handle_addressed(self, text: str) -> None:
-        """Someone said 'genesis' — respond directly.
-
-        When someone addresses her by name, she answers, period. This
-        is only reached when she's awake or hypnagogic — the handle()
-        method gates established sleep.
-        """
-        # Strip the wake word for a clean query; when the utterance
-        # was only her name, she hears it as it was said — her name
-        # being called is itself the message, and what it means to
-        # answer is hers to decide.
-        query = strip_wake_word(text) or text
-
-        logger.info(f'[ambient] Addressed: "{text}" → responding to: "{query}"')
-        try:
-            response = self.mind.respond(query)
-            self._speak(response)
-            logger.info(f'[ambient] Replied: "{response[:120]}"')
-        except Exception as e:
-            logger.exception(f"[ambient] Failed to respond to direct address: {e}")
-
-    def _speak(self, text: str) -> None:
-        """Speak a response aloud, with emotional prosody."""
-        if not self.voice.is_available():
-            return
-        try:
-            state = self.mind.get_state()
-            if state and state.emotion:
-                emo = state.emotion
-                self.voice.speak(
-                    text,
-                    alertness=emo.alertness,
-                    valence=emo.valence,
-                    caution=emo.caution,
-                    creativity=emo.creativity,
-                    temp_c=_voice_temp_c(self.mind),
-                    blocking=False,
-                )
-            else:
-                self.voice.speak(text, blocking=False)
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"[ambient] voice speak failed: {e}")
-
-
 class AuditoryHandler:
     """Decides what Genesis does with perceived non-speech sounds.
 
@@ -883,7 +741,7 @@ def _resolve_episode(mind: Mind, ep_id: int, ep_cache: dict[int, str]) -> str:
         ep_cache[ep_id] = text
         return text
     except Exception as e:  # noqa: BLE001
-        logger.debug(f"[ambient] episode {ep_id} unavailable: {e}")
+        logger.debug(f"[cli] episode {ep_id} unavailable: {e}")
         ep_cache[ep_id] = "(unavailable)"
         return "(unavailable)"
 
@@ -1229,11 +1087,6 @@ def _cmd_thoughts(mind: Mind, rest: str) -> str:
 def _cmd_world(mind: Mind, rest: str) -> str:
     """Show Genesis's external world — presences, events."""
     out = f"\n  genesis> {mind.world_status()}\n"
-    listener = getattr(mind, "_ambient_listener", None)
-    if listener is not None:
-        recent = listener.recent_utterances()
-        if recent:
-            out += "\n  recently heard: " + " | ".join(recent[-5:]) + "\n"
     return out
 
 
@@ -3857,43 +3710,6 @@ class _Rebirth:
         return True
 
 
-def _setup_ambient_listener(
-    mind: Mind,
-    voice: Voice,
-) -> AmbientListener | None:
-    """Start the ambient microphone listener if available."""
-    handler = AmbientHandler(mind, voice)
-    listener = AmbientListener(callback=handler.handle, is_speaking=lambda: voice.is_speaking)
-    # The thalamic relay gates transcription, not capture: while the
-    # gate is closed (established sleep — N1 exempt in a session)
-    # Vosk inference is skipped; the handler's own gate remains the
-    # authority for anything that does get through.
-    listener.relay_open = lambda: not mind.thalamic_gate_closed
-    if listener.available:
-        if listener.start():
-            # Exposed for /world's "recently heard" readout.
-            mind._ambient_listener = listener
-            print(
-                '[genesis] Ambient listening ON — say "genesis" to address it',
-                file=sys.stderr,
-            )
-            print(
-                "[genesis] It may also chime in on topics it has context on",
-                file=sys.stderr,
-            )
-            return listener
-        print(
-            f"[genesis] Ambient listener failed to start: {listener.init_error}",
-            file=sys.stderr,
-        )
-    else:
-        print(
-            f"[genesis] Ambient listening unavailable: {listener.init_error}",
-            file=sys.stderr,
-        )
-    return None
-
-
 def _setup_auditory_cortex(
     mind: Mind,
     voice: Voice,
@@ -4333,7 +4149,6 @@ def _close_client_quietly(client: object) -> None:
 
 
 def _shutdown(
-    ambient_listener: AmbientListener | None,
     mind: Mind | None,
     daemon_proc: subprocess.Popen | _AdoptedDaemon | None,
     data_dir: str = "",
@@ -4353,8 +4168,6 @@ def _shutdown(
         print("[genesis] Stopping cognitive mind...", file=sys.stderr)
     if auditory_cortex:
         auditory_cortex.stop()
-    if ambient_listener:
-        ambient_listener.stop()
     if voice is not None:
         # In-flight and queued utterances outlive the urge that queued
         # them — she goes quiet with the teardown, not after it.
@@ -4590,7 +4403,6 @@ def main() -> int:
     retina_proc: subprocess.Popen | _AdoptedDaemon | None = None
     mind: Mind | None = None
     rebirth: _Rebirth | None = None
-    ambient_listener: AmbientListener | None = None
     auditory_cortex: AuditoryCortex | None = None
     voice: Voice | None = None
     exit_code = 0
@@ -4657,14 +4469,13 @@ def main() -> int:
                 rebirth.set_retina(retina_proc, lambda: _start_retina(data_dir))
                 rebirth.set_mind(mind)
                 rebirth.start()
-                (voice, ambient_listener, auditory_cortex) = _run_after_mind_start(
+                (voice, auditory_cortex) = _run_after_mind_start(
                     mind, args, shutting_down
                 )
     finally:
         exit_code = _teardown_session(
             shutting_down,
             rebirth,
-            ambient_listener,
             mind,
             daemon_proc,
             data_dir,
@@ -4683,7 +4494,6 @@ def main() -> int:
 def _teardown_session(
     shutting_down: Pulse,
     rebirth: _Rebirth | None,
-    ambient_listener: AmbientListener | None,
     mind: Mind | None,
     daemon_proc: subprocess.Popen | _AdoptedDaemon | None,
     data_dir: str,
@@ -4716,7 +4526,6 @@ def _teardown_session(
         daemon_proc = rebirth.handles()
         retina_proc = rebirth.retina_handle()
     if not _shutdown(
-        ambient_listener,
         mind,
         daemon_proc,
         data_dir,
@@ -4753,7 +4562,7 @@ def _teardown_session(
 
 def _run_after_mind_start(
     mind: Mind, args: argparse.Namespace, shutting_down: Pulse
-) -> tuple[Voice | None, AmbientListener | None, AuditoryCortex | None]:
+) -> tuple[Voice | None, AuditoryCortex | None]:
     """Wire voice/listeners, greet, then run headless or interactive.
 
     Returns the components that were started so the caller's
@@ -4761,9 +4570,6 @@ def _run_after_mind_start(
     """
     # ── Wire voice ──
     voice = _wire_voice(mind)
-
-    # ── Start ambient listener (microphone) ──
-    ambient_listener = _setup_ambient_listener(mind, voice)
 
     # ── Start auditory cortex (non-speech recognition) ──
     auditory_cortex = _setup_auditory_cortex(mind, voice)
@@ -4820,7 +4626,7 @@ def _run_after_mind_start(
             shutting_down,
             self_directed=getattr(args, "self_directed", False),
         )
-    return voice, ambient_listener, auditory_cortex
+    return voice, auditory_cortex
 
 
 def _wire_voice(mind: Mind) -> Voice:

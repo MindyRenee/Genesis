@@ -74,6 +74,21 @@ def _user_agent() -> str:
     return _ua()
 
 
+def _with_identity(headers: dict) -> dict:
+    """Attach her web identity to a request's headers.
+
+    The JSON string identity (``X-Genesis-Identity``) rides beside the
+    human User-Agent — the UA keeps sites treating her like a person,
+    the header says who is actually asking.
+    """
+    from Outer_World.Python.workstation.web_identity import identity_header
+
+    out = dict(headers)
+    name, value = identity_header()
+    out[name] = value
+    return out
+
+
 # Cap on bytes read from any single HTTP response. A hostile or
 # misbehaving endpoint could otherwise stream arbitrarily within the
 # request timeout. Generous for the JSON/HTML/text payloads these
@@ -362,7 +377,7 @@ def _wiki_get(url: str, max_bytes: int) -> bytes | None:
         time.sleep(wait)
     _wiki_last_call = time.monotonic()
 
-    headers = {"User-Agent": _WIKI_USER_AGENT}
+    headers = _with_identity({"User-Agent": _WIKI_USER_AGENT})
     try:
         req = urllib.request.Request(url, headers=headers)
         with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
@@ -1497,10 +1512,12 @@ class GitHubSource:
         try:
             req = urllib.request.Request(
                 url,
-                headers={
-                    "Accept": "application/vnd.github.v3+json",
-                    "User-Agent": _user_agent(),
-                },
+                headers=_with_identity(
+                    {
+                        "Accept": "application/vnd.github.v3+json",
+                        "User-Agent": _user_agent(),
+                    }
+                ),
             )
             with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                 data = json.loads(
@@ -1567,10 +1584,12 @@ class GitHubSource:
         try:
             req = urllib.request.Request(
                 url,
-                headers={
-                    "Accept": "application/vnd.github.v3.raw",
-                    "User-Agent": _user_agent(),
-                },
+                headers=_with_identity(
+                    {
+                        "Accept": "application/vnd.github.v3.raw",
+                        "User-Agent": _user_agent(),
+                    }
+                ),
             )
             with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                 raw = resp.read(_MAX_RESPONSE_BYTES + 1)
@@ -1605,10 +1624,12 @@ class GitHubSource:
         try:
             req = urllib.request.Request(
                 url,
-                headers={
-                    "Accept": "application/vnd.github.v3.raw",
-                    "User-Agent": _user_agent(),
-                },
+                headers=_with_identity(
+                    {
+                        "Accept": "application/vnd.github.v3.raw",
+                        "User-Agent": _user_agent(),
+                    }
+                ),
             )
             with urllib.request.urlopen(req, timeout=self._timeout) as resp:
                 raw = resp.read(_MAX_RESPONSE_BYTES + 1)

@@ -553,6 +553,10 @@ def _http_get(url: str) -> tuple[str, str, str] | None:
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
         "Accept-Language": "en-US,en;q=0.9",
     }
+    from Outer_World.Python.workstation.web_identity import identity_header
+
+    _name, _identity = identity_header()
+    headers[_name] = _identity
     try:
         from curl_cffi import requests as cffi_requests
 

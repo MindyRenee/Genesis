@@ -341,7 +341,8 @@ pub fn compute_compact_tag(full_tag: &[f32; LTM_TAG_SIZE]) -> [f32; 4] {
         crate::neurochemical::spec::spec(crate::neurochemical::serotonin::INDEX).baseline;
     let srt_excess = ((srt - srt_base) / (1.0 - srt_base)).clamp(0.0, 1.0);
     let valence = da * 0.25 + srt * 0.25 + oxy * 0.10 + end * 0.15 + ne * 0.10
-        - crate::state::neurochemical::cortisol_stress_fraction(cort) * 0.35
+        - crate::state::neurochemical::cortisol_stress_fraction(cort)
+            * 0.35
             * (1.0 - crate::state::neurochemical::SEROTONIN_STRESS_BUFFER * srt_excess)
         - glu_excess * 0.15
         + da_srt_synergy;

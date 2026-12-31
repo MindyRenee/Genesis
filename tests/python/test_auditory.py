@@ -324,28 +324,3 @@ class TestAuditoryCortex:
             zombie.join(timeout=5)
 
 
-def test_ambient_start_refuses_second_worker_while_predecessor_alive(
-    monkeypatch,
-) -> None:
-    """Same lifecycle guard on the ambient listener — a stop() join
-    that timed out must not let a fresh start() spawn beside the
-    still-living old loop."""
-    import threading
-
-    from Self_World.Python.temporal_lobe.ambient import AmbientListener
-
-    monkeypatch.setattr(AmbientListener, "_START_JOIN_TIMEOUT_S", 0.05)
-    listener = AmbientListener(callback=lambda t: None)
-    listener._initialized = True
-    listener._vosk_model = object()  # pretend Vosk loaded
-    hold = threading.Event()
-    zombie = threading.Thread(target=hold.wait, daemon=True)
-    zombie.start()
-    listener._thread = zombie
-    try:
-        assert listener.start() is False
-        assert listener._thread is zombie
-        assert not listener.running
-    finally:
-        hold.set()
-        zombie.join(timeout=5)

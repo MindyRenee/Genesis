@@ -10,8 +10,8 @@ Subsystems:
     perceive, compute_intent_probabilities — perception functions
     FaceRecognizer, DetectedFace, KnownFace — face recognition
 
-The auditory front end lives in ``temporal_lobe`` (``ambient.py``
-listener, ``auditory.py`` cortex, ``speech.py`` voice); the visual
+The auditory front end lives in ``temporal_lobe`` (``auditory.py``
+cortex, ``speech.py`` voice); the visual
 front end lives in ``occipital_lobe`` (``vision.py`` — the
 mathematical eye from ``genesis_body`` plus the afferent nerves —
 with object and face recognition, epipolar geometry, motion,
