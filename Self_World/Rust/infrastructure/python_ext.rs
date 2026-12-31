@@ -590,7 +590,7 @@ fn spatial_equal(a: Vec<Vec<i64>>, b: Vec<Vec<i64>>) -> PyResult<bool> {
 
 /// Lightweight face detection and identification — classical CV in
 /// the body: skin-chroma segmentation + connected components for
-/// detection, 16×16 patch-embedding cosine matching for identity,
+/// detection, 16×16 YCbCr patch-embedding cosine matching for identity,
 /// named faces plus anonymous "face:N" clusters persisted beside her
 /// data in the old registry's two files. `detect_faces` returns a
 /// list of dicts — the same fields the retired Python `DetectedFace`

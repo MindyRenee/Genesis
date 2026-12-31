@@ -4,8 +4,10 @@
 //! Detection is skin-chroma segmentation: pixels in the YCbCr skin
 //! locus become a mask, connected components become candidate blobs,
 //! and area/aspect filters keep the face-shaped ones. Identification
-//! embeds each candidate as a 16×16 grayscale patch, L2-normalized,
-//! and matches by cosine similarity — the same contract the retired
+//! embeds each candidate as a 16×16 YCbCr patch — luma for structure,
+//! chroma for the skin-tone and color-opponent information grayscale
+//! would discard — L2-normalized, and matches by cosine similarity:
+//! the same contract the retired
 //! Python recognizer kept: named faces first, then anonymous "face:N"
 //! clusters so a familiar stranger accumulates a signature before
 //! any introduction.
@@ -33,9 +35,9 @@ use serde::{Deserialize, Serialize};
 
 /// Candidate patch is resized to this square for the embedding.
 const PATCH: u32 = 16;
-/// Embedding dimensionality — PATCH², checked at load so foreign
-/// metrics (e.g. the retired 128-d SFace vectors) are dropped.
-const EMBED_DIM: usize = (PATCH * PATCH) as usize;
+/// Embedding dimensionality — PATCH² × 3 (luma + two chroma channels),
+/// checked at load so foreign metrics are dropped.
+const EMBED_DIM: usize = (PATCH * PATCH * 3) as usize;
 /// A face candidate must cover at least this fraction of the frame…
 const MIN_AREA_FRAC: f64 = 0.004;
 /// …and at most this fraction (a wall of skin is not a face).
@@ -591,21 +593,31 @@ fn skin_mask(img: &RgbImage) -> GrayImage {
     mask
 }
 
-/// Crop a bbox, resize to PATCH², grayscale, L2-normalize — the
-/// embedding every identity decision runs on.
+/// Crop a bbox, resize to PATCH², emit YCbCr per pixel — luma for
+/// the face's structure, centered chroma for the identity information
+/// (skin tone, color-opponent shading) a grayscale patch would throw
+/// away — then L2-normalize the whole vector. This is the embedding
+/// every identity decision runs on.
 fn embed_patch(img: &RgbImage, x: u32, y: u32, w: u32, h: u32) -> Vec<f32> {
     let patch = image::imageops::crop_imm(img, x, y, w, h).to_image();
     let small =
         image::imageops::resize(&patch, PATCH, PATCH, image::imageops::FilterType::Triangle);
-    let gray: Vec<f32> = image::imageops::grayscale(&small)
-        .pixels()
-        .map(|p| p[0] as f32 / 255.0)
-        .collect();
-    let norm = gray.iter().map(|v| v * v).sum::<f32>().sqrt();
-    if norm < 1e-8 {
-        return gray;
+    let mut v: Vec<f32> = Vec::with_capacity(EMBED_DIM);
+    for px in small.pixels() {
+        let (r, g, b) = (px[0] as f32, px[1] as f32, px[2] as f32);
+        // Same YCbCr convention as the skin mask.
+        let y = 0.299 * r + 0.587 * g + 0.114 * b;
+        let cb = 128.0 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+        let cr = 128.0 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+        v.push(y / 255.0);
+        v.push((cb - 128.0) / 128.0);
+        v.push((cr - 128.0) / 128.0);
     }
-    gray.iter().map(|v| v / norm).collect()
+    let norm = v.iter().map(|x| x * x).sum::<f32>().sqrt();
+    if norm < 1e-8 {
+        return v;
+    }
+    v.iter().map(|x| x / norm).collect()
 }
 
 /// True when any exemplar in `a` is within `threshold` cosine of any
@@ -795,7 +807,7 @@ mod tests {
     #[test]
     fn foreign_embedding_dimensions_are_dropped_at_load() {
         // The retired SFace store carried 128-d vectors — they cannot
-        // compare against 256-d patch embeddings and must not load.
+        // compare against patch embeddings and must not load.
         let dir = std::env::temp_dir().join(format!(
             "genesis-rec-test-{}-{}",
             std::process::id(),

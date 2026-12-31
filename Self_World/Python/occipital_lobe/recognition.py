@@ -16,7 +16,7 @@ The pipeline, as the Rust computes it:
     connected components   ->  candidate blobs (area/aspect filtered)
         |
         v
-    16x16 gray-patch embed ->  L2-normalized vector per candidate
+    16x16 YCbCr patch embed ->  L2-normalized vector per candidate
         |
         v
     cosine match           ->  named exemplar, familiar cluster, or new
@@ -24,7 +24,7 @@ The pipeline, as the Rust computes it:
         v
     "I see Mindy" / "I see someone I don't recognize"
 
-Identification is honest about its limits: a 256-d grayscale patch is
+Identification is honest about its limits: a 768-d patch embedding is
 a far weaker signature than the retired 128-d SFace embedding, so the
 match thresholds sit higher and same-person patches across lighting
 and pose will occasionally miss. That is the deliberate trade — the
@@ -86,5 +86,5 @@ class KnownFace:
     """
 
     name: str
-    embedding: list[float]  # 256-d gray-patch embedding
+    embedding: list[float]  # 768-d YCbCr patch embedding
     registered_at: float  # timestamp

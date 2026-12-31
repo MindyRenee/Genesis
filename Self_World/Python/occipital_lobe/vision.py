@@ -160,7 +160,7 @@ def face_recognizer(data_dir=None):
     """The body's face recognizer — ``genesis_body.FaceRecognizer``.
 
     Classical CV in Rust: skin-chroma segmentation for detection,
-    16×16 patch-embedding cosine matching for identity, named faces
+    16×16 YCbCr patch-embedding cosine matching for identity, named faces
     plus anonymous "face:N" clusters persisted beside her data. No
     model files, no cv2 — always available when the extension is.
     Returns None when the body is absent or too old to carry it.
