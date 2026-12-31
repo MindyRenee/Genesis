@@ -2,7 +2,8 @@
 # Wake Genesis
 #
 # This script and `cargo run` are the same act: build the Rust half
-# (src/main.rs — her body-side waking) and hand it the terminal. The
+# (Self_World/Rust/bin/genesis.rs — her body-side waking) and hand it
+# the terminal. The
 # Rust half raises the Python half (`Self_World.Python.genesis_cli` —
 # her mind-side waking), which spawns and owns the daemon and the
 # eye. Neither half functions alone: the body waits on the mind's

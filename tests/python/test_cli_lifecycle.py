@@ -139,7 +139,8 @@ def test_memory_records_staging_leaves_live_stores_shared():
 
 
 # The shell-helper stop/identity tests now live as Rust unit tests in
-# src/main.rs, beside the launcher code that replaced the shell helpers.
+# Self_World/Rust/bin/genesis.rs, beside the launcher code that replaced
+# the shell helpers.
 
 
 @pytest.mark.parametrize("raw", [b"{", b'{"version":2,"reflection":null}'])

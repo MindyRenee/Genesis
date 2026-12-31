@@ -2395,7 +2395,7 @@ impl FieldProbe {
         let mask = (has_power as u8) | ((has_volts as u8) << 1) | ((has_amps as u8) << 2);
 
         // Maxwell's equations evaluated on the measured carrier
-        // (src/daemon/maxwell.rs): the current swing is real, the
+        // (Self_World/Rust/daemon/maxwell.rs): the current swing is real, the
         // loop geometry is a documented assumption, and the outputs
         // are labeled estimates — the quasi-static B a ~10 Hz
         // current makes, its Faraday induction E, and the ω⁴-

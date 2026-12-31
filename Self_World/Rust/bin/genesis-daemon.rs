@@ -581,7 +581,7 @@ fn main() {
     // only lives in the test-only reference path.
     // Adaptive wall-clock gates, not fixed Instant periods: each gear
     // spins at the rate its own signal demands, bounded so nothing
-    // stalls or redlines (see src/daemon/adaptive.rs). Nominal
+    // stalls or redlines (see Self_World/Rust/daemon/adaptive.rs). Nominal
     // periods match the old constants; [min, max] is the operating
     // range the signal may move within.
     use genesis::daemon::AdaptiveGate;

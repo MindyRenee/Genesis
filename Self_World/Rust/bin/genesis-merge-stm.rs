@@ -49,7 +49,7 @@ fn main() -> ExitCode {
         eprintln!(
             "usage: genesis-merge-stm <live_path> [--capacity N] <source_path> [source_path...]"
         );
-        return ExitCode::FAILURE;
+        return ExitCode::from(2);
     }
     let args = paths;
 

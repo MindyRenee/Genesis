@@ -10,6 +10,16 @@ publish = false
 # `cargo run` with no --bin wakes her: her Rust half is the default.
 default-run = "genesis"
 
+[[bin]]
+# The launcher — her waking. With the `python` feature it embeds the
+# interpreter and runs the cognitive half in-process (see
+# Self_World/Rust/bin/genesis.rs); without, it spawns and supervises
+# it. Once any [[bin]] table exists, Cargo stops auto-discovering
+# src/main.rs, so this explicit entry is what keeps `cargo run` and
+# `--bin genesis` alive.
+name = "genesis"
+path = "Self_World/Rust/bin/genesis.rs"
+
 [package.metadata.genesis]
 # Provenance marker — one letter of the creator lattice.
 marker-g13 = "0x47530D4953F3310A"

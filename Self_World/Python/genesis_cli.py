@@ -209,10 +209,10 @@ DEFAULT_DAEMON_SOCKET = "genesis.sock"
 # might match unrelated user processes.
 _PID_FILE_CLI = "genesis_cli.pid"
 _PID_FILE_DAEMON = "genesis_daemon.pid"
-# The retina — the camera as its own process (Self_World/Rust/bin/
-# genesis-retina.rs), publishing /genesis_optic_nerve for every
-# reader. It is the only carrier of the eye: the daemon has no
-# capture limb of its own and only reads the nerve.
+# The retina — the camera as its own process (Self_World/Rust/
+# occipital_lobe/genesis-retina.rs), publishing /genesis_optic_nerve
+# for every reader. It is the only carrier of the eye: the daemon has
+# no capture limb of its own and only reads the nerve.
 _PID_FILE_RETINA = "genesis_retina.pid"
 
 # Maximum time to wait for the daemon's IPC socket (seconds).
@@ -2634,7 +2634,8 @@ def _read_cmdline(pid: int) -> list[str]:
 def _matches_pid(pid: int, role: str, data_dir: str) -> bool:
     """Whether *pid* is still the Genesis *role* bound to *data_dir*.
 
-    Mirrors matches_identity in src/main.rs: a pidfile number alone is
+    Mirrors matches_identity in Self_World/Rust/bin/genesis.rs: a pidfile
+    number alone is
     never trusted — stale files and recycled PIDs are common — so /proc
     argv decides identity. *role* is "cli", "daemon", or "retina".
     The CLI role accepts both a Python process and the embedded launcher

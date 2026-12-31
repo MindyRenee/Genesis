@@ -1,6 +1,6 @@
 //! Remeasure the field's standing disagreement under the
 //! stereographic-sphere geometry, to check the precision-attenuation
-//! calibration (`DISAGREEMENT_PRECISION_SCALE` in src/daemon/tick.rs).
+//! calibration (`DISAGREEMENT_PRECISION_SCALE` in Self_World/Rust/daemon/tick.rs).
 //!
 //! Drives `FieldRuntime::observe` — the real predict → correct →
 //! integrate path the tick loop uses — at the mind's ~1 Hz cadence
