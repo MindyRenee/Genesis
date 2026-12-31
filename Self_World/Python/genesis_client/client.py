@@ -1043,22 +1043,18 @@ class GenesisClient:
                 out[key] = value
         return out
 
-    def set_field_carrier(
-        self, depth: float, freq: float = 0.0, *, timeout: float | None = None
-    ) -> bool:
-        """Set the carrier's real-work modulation — the write side.
+    def set_field_carrier(self, depth: float, *, timeout: float | None = None) -> bool:
+        """Set the carrier's real-work modulation depth — the write side.
 
         ``depth`` 0..1 scales the work-slice modulation (0 =
-        unmodulated work, carrier silent). ``freq`` 0 hands the rhythm
-        back to the body's phase; positive overrides it (clamped
-        0.1..100 Hz) so evaluation can drive arbitrary bands —
-        including infraslow rates where the thermal field can
-        hold an oscillation.
+        unmodulated work, carrier silent). The rhythm is never
+        settable — it always derives from the body's phase; the
+        medulla pushes force, never tempo.
 
         Returns ``False`` when the probe isn't running or the daemon
         predates the command — an absent channel, never silent.
         """
-        payload = _F32.pack(depth) + _F32.pack(freq)
+        payload = _F32.pack(depth)
         try:
             resp = self._request(SET_FIELD_CARRIER, payload, timeout=timeout)
         except (ConnectionError, OSError, ProtocolError):

@@ -24,7 +24,7 @@ class _FakeClient:
     def __init__(self, *, probe=None, pulse_ack=True, carrier_ack=True):
         self._probe = probe
         self.pulse_calls: list[tuple[float, float, float]] = []
-        self.carrier_calls: list[tuple[float, float]] = []
+        self.carrier_calls: list[tuple[float]] = []
         self._pulse_ack = pulse_ack
         self._carrier_ack = carrier_ack
 
@@ -35,8 +35,8 @@ class _FakeClient:
         self.pulse_calls.append((base, mod_freq, mod_depth))
         return self._pulse_ack
 
-    def set_field_carrier(self, depth, freq):
-        self.carrier_calls.append((depth, freq))
+    def set_field_carrier(self, depth):
+        self.carrier_calls.append((depth,))
         return self._carrier_ack
 
 

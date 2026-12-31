@@ -194,9 +194,9 @@ class Heart:  # noqa: V102 — wired: instantiated in mind.py, ticked by brainst
         stale = now - self._depth_set_at > _DEPTH_KEEPALIVE_S
         if not (moved or stale):
             return
-        # freq 0 — the rhythm stays the body's; the medulla pushes
-        # force, never tempo.
-        if self._client.set_field_carrier(depth, 0.0):
+        # The medulla pushes force, never tempo — depth only; the
+        # carrier rhythm stays the body's own.
+        if self._client.set_field_carrier(depth):
             self._depth_set, self._depth_set_at = depth, now
             self.state.depth = depth
 

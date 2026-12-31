@@ -512,6 +512,13 @@ impl TickLoop {
                 if let Some(coupling) = self.field_runtime.coupling() {
                     let _ = writeln!(out, "field.coupling={:.6}", coupling);
                 }
+                // The consensus vector's own kinematics — its
+                // displacement speed and winding rate, read through the
+                // runtime's accessor.
+                if let (Some(speed), Some(omega)) = self.field_runtime.spectrum_kinematics() {
+                    let _ = writeln!(out, "field.consensus_speed={:.6}", speed);
+                    let _ = writeln!(out, "field.winding_rate={:.6}", omega);
+                }
             }
             // An unwarmed field is an absent channel, not a zero.
             None => {

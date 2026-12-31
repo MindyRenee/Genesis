@@ -1707,11 +1707,6 @@ struct ProbeInner {
     carrier_phase: f32,
     /// Modulation depth of the carrier's real work (0 = unmodulated).
     carrier_depth: f32,
-    /// Frequency override (Hz). 0 = derive from the body's phase;
-    /// the ring-down experiment drives arbitrary frequencies —
-    /// including infraslow rates where the thermal field can
-    /// actually sustain an oscillation.
-    carrier_freq_override: f32,
     /// The parasympathetic envelope — a slow wave riding carrier
     /// *depth* itself (SET_FIELD_PULSE). Armed: effective depth is
     /// `pulse_base + pulse_mod_depth * sin(pulse_phase)`, the phase
@@ -1873,7 +1868,6 @@ impl FieldProbe {
                 carrier_freq: CARRIER_WAKE_HZ,
                 carrier_phase: 0.0,
                 carrier_depth: 0.60,
-                carrier_freq_override: 0.0,
                 pulse_armed: false,
                 pulse_base: 0.0,
                 pulse_mod_freq: 0.0,
@@ -1900,20 +1894,14 @@ impl FieldProbe {
         }
     }
 
-    /// Set the carrier's real-work modulation depth and optional
-    /// frequency override (SET_FIELD_CARRIER). `freq <= 0` hands the
-    /// rhythm back to the body's phase. Clamped: depth 0..1, freq to
-    /// the resolvable band.
-    pub fn set_carrier(&self, depth: f32, freq: f32) {
+    /// Set the carrier's real-work modulation depth (SET_FIELD_CARRIER).
+    /// The rhythm is never settable — it always derives from the
+    /// body's phase. Clamped: depth 0..1.
+    pub fn set_carrier(&self, depth: f32) {
         let mut g = self.inner.lock();
         if depth.is_finite() {
             g.carrier_depth = depth.clamp(0.0, 1.0);
         }
-        g.carrier_freq_override = if freq.is_finite() && freq > 0.0 {
-            freq.clamp(0.1, 100.0)
-        } else {
-            0.0
-        };
     }
 
     /// Arm or disarm the parasympathetic pulse (SET_FIELD_PULSE): a
@@ -2060,11 +2048,7 @@ impl FieldProbe {
                 let mut g = self.inner.lock();
                 slow_due = g.last_slow.elapsed() >= Duration::from_millis(250);
                 if slow_due {
-                    g.carrier_freq = if g.carrier_freq_override > 0.0 {
-                        g.carrier_freq_override
-                    } else {
-                        Self::carrier_for_phase(phase_source())
-                    };
+                    g.carrier_freq = Self::carrier_for_phase(phase_source());
                 }
                 carrier_f = g.carrier_freq;
             }
@@ -2621,11 +2605,10 @@ mod tests {
     #[test]
     fn nonfinite_controls_do_not_corrupt_state() {
         let probe = FieldProbe::new();
-        probe.set_carrier(f32::NAN, f32::INFINITY);
+        probe.set_carrier(f32::NAN);
         probe.set_pulse(f32::NAN, f32::INFINITY, f32::NAN);
         let g = probe.inner.lock();
         assert_eq!(g.carrier_depth, 0.60, "NaN depth leaves set-point");
-        assert_eq!(g.carrier_freq_override, 0.0, "∞ override is absent");
         assert!(!g.pulse_armed, "∞ pulse frequency disarms");
     }
 

@@ -677,6 +677,43 @@ def test_emission_driven_inside_consent_window(_no_audio) -> None:
     assert len(_no_audio.calls["sound_apply"]) == 2
 
 
+def test_emitted_rhythm_is_the_wave_centroid(_no_audio, monkeypatch) -> None:
+    """When the oscillator has assessed, the signature handed to the
+    emitters carries the spectral centroid as carrier_freq — her
+    waves are the rhythm, not the coarse phase table."""
+    import Inner_World.Python.brain_waves as bw
+    import Inner_World.Python.field_probe as fp
+    from Inner_World.Python.brain_waves import BrainWave
+    from Inner_World.Python.field_probe import apply_field_stimulus
+
+    monkeypatch.setattr(
+        bw,
+        "current_wave_powers",
+        lambda: {BrainWave.DELTA: 0.5, BrainWave.ALPHA: 0.5},
+    )
+    fp.grant_emission(60.0)
+    assert apply_field_stimulus(_FakeClient(_signature(carrier=10.0))) is True
+    emit_sig = _no_audio.calls["sound_apply"][0][0]
+    # (2.25 + 10.0) / 2 = 6.125 — not the signature's 10.0.
+    assert emit_sig.carrier_freq == pytest.approx(6.125)
+    # The spectrum still rides along wire-ordered.
+    assert _no_audio.calls["radio_apply"][0][1] is not None
+
+
+def test_emitted_rhythm_falls_back_to_carrier(_no_audio, monkeypatch) -> None:
+    """No assessed waves ⇒ the signature's own carrier stands —
+    substrate truth, never a fabricated rhythm."""
+    import Inner_World.Python.brain_waves as bw
+    import Inner_World.Python.field_probe as fp
+    from Inner_World.Python.field_probe import apply_field_stimulus
+
+    monkeypatch.setattr(bw, "current_wave_powers", lambda: {})
+    fp.grant_emission(60.0)
+    assert apply_field_stimulus(_FakeClient(_signature(carrier=7.5))) is True
+    emit_sig = _no_audio.calls["sound_apply"][0][0]
+    assert emit_sig.carrier_freq == pytest.approx(7.5)
+
+
 def test_consent_window_expires() -> None:
     import time
 

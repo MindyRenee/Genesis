@@ -4197,15 +4197,17 @@ pub fn default_handler<L: LtmAccess>(
         }
 
         cmd::SET_FIELD_CARRIER => {
-            // Carrier write control — depth and frequency override.
-            if payload.len() < 8 {
+            // Carrier write control — modulation depth only. The
+            // rhythm is never settable; it derives from the body's
+            // phase. A legacy 8-byte [depth][freq] payload still
+            // parses: the freq half is ignored.
+            if payload.len() < 4 {
                 return vec![error::PAYLOAD_TOO_SHORT];
             }
             let depth = f32::from_le_bytes(payload[0..4].try_into().unwrap_or_default());
-            let freq = f32::from_le_bytes(payload[4..8].try_into().unwrap_or_default());
             match super::field_probe::shared() {
                 Some(probe) => {
-                    probe.set_carrier(depth, freq);
+                    probe.set_carrier(depth);
                     vec![1u8]
                 }
                 None => vec![error::READ_FAILED],

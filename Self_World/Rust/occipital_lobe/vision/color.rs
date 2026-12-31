@@ -3,6 +3,8 @@
 
 use ndarray::{Array2, Array3};
 
+use crate::outer_world::art::color as pigment;
+
 pub const WAVELENGTHS: (f64, f64, f64) = (380.0, 781.0, 5.0); // start, stop, step
 
 pub fn wavelength_grid() -> Vec<f64> {

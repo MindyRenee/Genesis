@@ -1386,3 +1386,27 @@ def test_monostable_means_no_flicker() -> None:
         osc._kramers_step(1.0, summary, None, dict.fromkeys(BrainWave, 0.2))
     assert osc._flicker == 0.0
     assert osc._flicker_state == 0
+
+
+def test_spectral_centroid_is_the_wave_rhythm() -> None:
+    """The emitted rhythm is the power-weighted band-center mean —
+    delta-heavy states centroid near 2 Hz, alert states near beta."""
+    from Inner_World.Python.brain_waves import BrainWave, spectral_centroid
+
+    assert spectral_centroid(None) is None
+    assert spectral_centroid({}) is None
+    assert spectral_centroid({BrainWave.DELTA: 0.0, BrainWave.THETA: 0.0}) is None
+
+    # Single-band states land exactly on the band center.
+    assert spectral_centroid({BrainWave.DELTA: 1.0}) == pytest.approx(2.25)
+    assert spectral_centroid({BrainWave.THETA: 0.5}) == pytest.approx(5.5)
+
+    # Mixed states weight by power: half delta, half alpha → midpoint.
+    c = spectral_centroid({BrainWave.DELTA: 0.5, BrainWave.ALPHA: 0.5})
+    assert c == pytest.approx((2.25 + 10.0) / 2)
+
+    # Non-finite and non-positive powers don't drag the centroid.
+    c = spectral_centroid(
+        {BrainWave.DELTA: 1.0, BrainWave.GAMMA: float("nan"), BrainWave.BETA1: -1.0}
+    )
+    assert c == pytest.approx(2.25)

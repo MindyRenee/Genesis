@@ -328,12 +328,10 @@ GET_FIELD_PROBE = 47
 # [u8 ack]. Additive: PROTOCOL_VERSION stays 3.
 SET_FIELD_PHASE = 48
 
-# Carrier write control — the modulation depth and frequency of the
-# probe's real-work carrier. Request: [f32 depth][f32 freq_hz].
-# Depth 0..1 (0 = unmodulated work); freq 0 hands the rhythm back to
-# the body's phase, positive overrides it (clamped 0.1..100 Hz) so
-# evaluation can drive arbitrary bands — including infraslow rates
-# where the thermal field can hold an oscillation.
+# Carrier write control — the modulation depth of the probe's
+# real-work carrier. Request: [f32 depth]. Depth 0..1 (0 =
+# unmodulated work). The rhythm is never settable — it always
+# derives from the body's phase.
 # Reply: [u8 ack]. Additive: PROTOCOL_VERSION stays 3.
 SET_FIELD_CARRIER = 49
 

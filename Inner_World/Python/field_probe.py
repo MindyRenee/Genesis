@@ -464,6 +464,28 @@ def _current_spectrum() -> list[float] | None:
     return [min(1.0, max(0.0, float(powers.get(b, 0.0)))) for b in _wire_order()]
 
 
+def _emission_rhythm() -> float | None:
+    """The wave state's spectral centroid — the rhythm her state
+    actually carries, in Hz.
+
+    The substrate carrier is a 4-value phase table (wake≈alpha,
+    drowsy/REM≈theta, NREM≈delta); the wave spectrum is the same
+    state at full resolution. When the oscillator has assessed, the
+    emitted rhythm *is* the waves — the carrier still arrives as
+    stimulus upstream, nothing is discarded. ``None`` before the
+    first assess: the signature's own carrier stands alone.
+    """
+    try:
+        from Inner_World.Python.brain_waves import (
+            current_wave_powers,
+            spectral_centroid,
+        )
+
+        return spectral_centroid(current_wave_powers())
+    except Exception:  # noqa: BLE001 — absent reading, not zero rhythm
+        return None
+
+
 def apply_field_stimulus(client: GenesisClient) -> bool:
     """Inject every live real-physics channel as wave stimulus.
 
@@ -534,9 +556,19 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
                     color = spectrum_to_rgb(spectrum)
                 except Exception:  # noqa: BLE001 — rendering, not data
                     color = None
+            # The emitted rhythm is the wave state's spectral
+            # centroid — her waves, not the coarse phase table. The
+            # substrate carrier still shaped those waves upstream
+            # as stimulus; carrier_phase stays as the phase anchor.
+            emit_sig = sig
+            centroid = _emission_rhythm()
+            if centroid is not None and math.isfinite(centroid) and centroid > 0.0:
+                from dataclasses import replace
+
+                emit_sig = replace(sig, carrier_freq=centroid)
             if emission_consented():
-                _sound_emit(sig, spectrum)
-                _radio_emit(sig, spectrum, color=color)
+                _sound_emit(emit_sig, spectrum)
+                _radio_emit(emit_sig, spectrum, color=color)
             else:
                 _sound_silence()
                 _radio_silence()
