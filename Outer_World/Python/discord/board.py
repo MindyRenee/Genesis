@@ -27,6 +27,7 @@ schedule.
 
 from __future__ import annotations
 
+import io
 import logging
 import time
 from pathlib import Path
@@ -132,6 +133,29 @@ def _board_rate(v: float) -> str:
     return f"{v:.0f}"
 
 
+# Monospace faces the card image prefers, in order — DejaVu ships
+# with the desktop fonts the machine already has; the last resort is
+# PIL's bundled bitmap face scaled up.
+_MONO_FONTS = (
+    "/usr/share/fonts/truetype/dejavu/DejaVuSansMono.ttf",
+    "/usr/share/fonts/truetype/liberation2/LiberationMono-Regular.ttf",
+    "/usr/share/fonts/truetype/liberation/LiberationMono-Regular.ttf",
+    "/usr/share/fonts/TTF/DejaVuSansMono.ttf",
+)
+
+
+def _mono_font(size: int):
+    """A monospace font at ``size``, or PIL's bundled face."""
+    from PIL import ImageFont
+
+    for path in _MONO_FONTS:
+        try:
+            return ImageFont.truetype(path, size)
+        except OSError:
+            continue
+    return ImageFont.load_default(size=size)
+
+
 class ChannelBoard:
     """Her page's instrument card — renders vitals, posts via the feed.
 
@@ -146,6 +170,10 @@ class ChannelBoard:
         self._h = host
         self._next_board_at = 0.0
         self._guide_id_saved = False
+        # The opening card of a fresh boot — posted once as an
+        # attachment (``post_image``) before the maintained live
+        # message takes over (``update_live``).
+        self._opening_posted = False
 
     def update(self, now: float) -> None:
         """Push the card to her channel on a fixed cadence."""
@@ -157,10 +185,62 @@ class ChannelBoard:
         # The board is vitals only. Art stays out of Discord — a
         # painting in progress is not mirrored to the channel.
         try:
-            feed.update_live_text(self.board_text())
+            png = self._card_image()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"discord.board.image: {e!r}")
+            png = None
+        try:
+            # The image card rides the feed's image paths when the
+            # transport can carry them; a text-only feed keeps the
+            # text card. Same vitals either way.
+            if png is not None and hasattr(feed, "update_live") and hasattr(feed, "post_image"):
+                # A fresh boot has no live message yet: the card lands
+                # in the channel history once as an attachment, then the
+                # maintained live message keeps it current.
+                if feed.live_message_id is None and not self._opening_posted:
+                    feed.post_image(
+                        png,
+                        caption="genesis · instrument card",
+                        filename="board.png",
+                    )
+                    self._opening_posted = True
+                feed.update_live(png, caption="genesis · live")
+            else:
+                feed.update_live_text(self.board_text())
         except Exception as e:  # noqa: BLE001
             logger.debug(f"discord.board.update: {e!r}")
         self._save_guide_id(feed)
+
+    def _card_image(self) -> bytes | None:
+        """Render the instrument card as a PNG — the same vitals as
+        the text card, drawn as an actual card.
+
+        Returns None when PIL is unavailable; the text card is then
+        the board. The rows are the text card's own lines (already
+        packed to the phone-width budget), drawn on a dark panel so
+        the embed reads on any theme.
+        """
+        try:
+            from PIL import Image, ImageDraw
+        except ImportError:
+            return None
+        lines = [ln for ln in self.board_text().splitlines() if ln.strip("`")]
+        if not lines:
+            return None
+        font = _mono_font(16)
+        char_w, line_h = 10, 24
+        pad = 18
+        width = min(1600, max(len(ln) for ln in lines) * char_w + pad * 2)
+        height = len(lines) * line_h + pad * 2
+        img = Image.new("RGB", (width, height), (30, 30, 46))
+        draw = ImageDraw.Draw(img)
+        y = pad
+        for ln in lines:
+            draw.text((pad, y), ln, font=font, fill=(228, 228, 228))
+            y += line_h
+        out = io.BytesIO()
+        img.save(out, format="PNG")
+        return out.getvalue()
 
     def _save_guide_id(self, feed: Any) -> None:
         """Persist the info card's message id once the poster reports it.

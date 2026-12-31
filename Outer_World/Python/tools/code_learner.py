@@ -141,7 +141,9 @@ class CodeSpacedRepetition:
         """Initialize per-file tracking dicts.
 
         Tracks last analysis time, review counts, and importance scores
-        for each analyzed source file.
+        for each analyzed source file, plus the last time each concept
+        was strengthened (concept-name keyed — the recency that damps
+        re-strengthening across files in one pass).
         """
         # file → timestamp of last analysis
         self.last_analyzed: dict[str, float] = {}
@@ -149,6 +151,8 @@ class CodeSpacedRepetition:
         self._review_counts: dict[str, int] = {}
         # file → importance score (0–1)
         self._importance: dict[str, float] = {}
+        # concept name → timestamp of last strengthen_concept call
+        self._last_strengthened: dict[str, float] = {}
 
     def schedule_reanalysis(self, file: str, importance: float) -> float:
         """Schedule the next re-analysis time for a file.
@@ -260,12 +264,17 @@ class CodeSpacedRepetition:
 
         Each re-analysis strengthens the concept's representation.
         The boost is proportional to the number of previous reviews
-        and the file's importance.
+        and the file's importance, dampened by the concept's own
+        recency: the same idea reached through several files in one
+        pass (a module and its callers both defining it) must not
+        compound its file-based boost, so a concept strengthened
+        moments ago gains little and a fresh one gains the full
+        amount.
 
         Args:
             file: The file containing the concept.
-            concept_name: The concept to strengthen (unused in
-                computation but included for interface completeness).
+            concept_name: The concept to strengthen — its recency
+                since the last strengthening scales the boost.
 
         Returns:
             A confidence boost value (0–0.1) to add to the concept's
@@ -277,6 +286,16 @@ class CodeSpacedRepetition:
         # Each review adds less boost than the last (diminishing returns)
         # but more important files get more boost
         boost = 0.02 * importance / (1 + review_count * 0.3)
+        # The concept's own recency dampens that file-based boost: the
+        # same concept strengthened within its stability window is
+        # already on its way up, so re-strengthening it through another
+        # file adds at most half the boost.
+        now = time.time()
+        stability = self._BASE_INTERVAL * (0.5 + importance) * (1 + review_count)
+        last = self._last_strengthened.get(concept_name, 0.0)
+        recency = math.exp(-(now - last) / max(stability, 1.0))
+        boost *= 1.0 - 0.5 * recency
+        self._last_strengthened[concept_name] = now
         return min(0.1, boost)
 
 
@@ -1062,6 +1081,12 @@ class CodeLearner:
             "code_concepts": len(code_concepts),
             "concept_names": code_concepts,
             "project_root": str(self.project_root),
+            # The spaced-repetition readout — how many analyzed files
+            # are due for re-analysis right now (the property is the
+            # canonical accessor, same object the learner schedules on).
+            "due_for_reanalysis": len(
+                self.spaced_repetition.get_due_files(list(self.explored_files))
+            ),
             # What her curiosity would pick up next — the same
             # information-value ranking investigate_code walks.
             "next_file": self.select_next_file(),

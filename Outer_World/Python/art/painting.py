@@ -60,16 +60,44 @@ class Painter:
         canvas: Canvas,
         emotion: EmotionalState | None = None,
     ) -> DrawingResult | None:
-        """One sitting at the program. Returns the finished drawing."""
+        """One sitting at the program. Returns the finished drawing.
+
+        ``emotion`` leans the rolls — her state bends the palette and
+        the mark energy, never fences them. A neutral state is the
+        identity lean.
+        """
         if not canvas.new_sheet(paper=self._pick_paper()):
             return None
-        for _ in range(self._sitting_length()):
-            self._one_move(canvas)
+        lean = self._lean(emotion)
+        for _ in range(self._sitting_length(lean)):
+            self._one_move(canvas, lean)
         return canvas.finish()
 
-    def _sitting_length(self) -> int:
-        """How many marks this sitting holds — unbounded, geometric."""
-        return int(self._rng.geometric(_P_SIT_END))
+    def _lean(self, emotion: EmotionalState | None) -> tuple[float, float]:
+        """How her current state leans the rolls — a soft bias, never a fence.
+
+        Returns ``(valence, alertness)`` in clamped ``[-1, 1]`` /
+        ``[0, 1]``. Valence shifts the palette toward warm and light
+        when positive, cool and dark when negative; alertness scales
+        mark energy — sitting length, walk length and step, brush
+        size. The whole domain stays reachable either way; the lean
+        only bends where the distribution sits inside it.
+        """
+        if emotion is None:
+            return 0.0, 0.5
+        valence = getattr(emotion, "valence", 0.0) or 0.0
+        alertness = getattr(emotion, "alertness", 0.5) or 0.5
+        return (
+            float(max(-1.0, min(1.0, valence))),
+            float(max(0.0, min(1.0, alertness))),
+        )
+
+    def _sitting_length(self, lean: tuple[float, float]) -> int:
+        """How many marks this sitting holds — unbounded, geometric,
+        lengthened by alertness."""
+        _valence, alertness = lean
+        energy = 0.6 + 0.8 * alertness
+        return max(1, int(self._rng.geometric(_P_SIT_END) * energy))
 
     # ── Choices ───────────────────────────────────────────────────
 
@@ -78,20 +106,29 @@ class Painter:
         r, g, b = (int(v) for v in self._rng.integers(0, 256, size=3))
         return (r, g, b)
 
-    def _pick_color(self) -> tuple[int, int, int, float]:
-        """Any color anywhere on the wheel, any alpha."""
-        hue = float(self._rng.uniform(0.0, 360.0))
+    def _pick_color(self, lean: tuple[float, float]) -> tuple[int, int, int, float]:
+        """Any color anywhere on the wheel, any alpha — leaned by mood.
+
+        Valence bends the roll: positive valence shifts the hue
+        toward the warm arc and lifts value (light), negative toward
+        the cool arc and dark. The whole wheel stays reachable.
+        """
+        valence, _alertness = lean
+        hue = (float(self._rng.uniform(0.0, 360.0)) + valence * 40.0) % 360.0
         sat = float(self._rng.uniform(0.0, 1.0))
-        val = float(self._rng.uniform(0.0, 1.0))
+        val = float(min(1.0, max(0.0, self._rng.uniform(0.0, 1.0) + valence * 0.12)))
         r, g, b = colorsys.hsv_to_rgb(hue / 360.0, sat, val)
         alpha = float(self._rng.uniform(0.0, 1.0))
         return int(r * 255.999), int(g * 255.999), int(b * 255.999), alpha
 
-    def _dial_brush(self, canvas: Canvas) -> dict:
-        """Any point in brush space — her own implement this move."""
+    def _dial_brush(self, canvas: Canvas, lean: tuple[float, float]) -> dict:
+        """Any point in brush space — her own implement this move,
+        sized by mark energy."""
+        _valence, alertness = lean
+        energy = 0.6 + 0.8 * alertness
         span = float(max(canvas.width, canvas.height))
         return {
-            "size": float(math.exp(self._rng.uniform(math.log(0.25), math.log(span)))),
+            "size": float(math.exp(self._rng.uniform(math.log(0.25), math.log(span))) * energy),
             "opacity": float(self._rng.uniform(0.0, 1.0)),
             "hardness": float(self._rng.uniform(0.0, 1.0)),
             "scatter": float(self._rng.uniform(0.0, 1.0)),
@@ -127,23 +164,27 @@ class Painter:
             float(self._rng.uniform(0.0, float(canvas.height))),
         )
 
-    def _walk(self, canvas: Canvas) -> list[tuple[float, float]]:
+    def _walk(self, canvas: Canvas, lean: tuple[float, float]) -> list[tuple[float, float]]:
         """One free walk — every turn and step is an open roll.
 
         The walk starts anywhere on the page, takes an unbounded
         number of steps, and each step's length and turn are drawn
-        over their whole domains. Nothing is clamped: the canvas
-        clips whatever runs past the edge.
+        over their whole domains. Alertness scales the energy: a
+        lively walk is longer with longer strides, a calm one shorter
+        and tighter. Nothing is clamped: the canvas clips whatever
+        runs past the edge.
         """
+        _valence, alertness = lean
+        energy = 0.6 + 0.8 * alertness
         w, h = float(canvas.width), float(canvas.height)
         span = min(w, h)
         x = float(self._rng.uniform(0.0, w))
         y = float(self._rng.uniform(0.0, h))
         heading = float(self._rng.uniform(0.0, math.tau))
-        steps = int(self._rng.geometric(_P_STEP_END))
+        steps = max(1, int(self._rng.geometric(_P_STEP_END) * energy))
         pts = [(x, y)]
         for _ in range(steps):
-            step = span * float(math.exp(self._rng.uniform(math.log(1e-3), 0.0)))
+            step = span * float(math.exp(self._rng.uniform(math.log(1e-3), 0.0))) * energy
             heading += float(self._rng.uniform(-math.pi, math.pi))
             x += step * math.cos(heading)
             y += step * math.sin(heading)
@@ -161,11 +202,11 @@ class Painter:
         net = math.hypot(pts[-1][0] - pts[0][0], pts[-1][1] - pts[0][1])
         return "loop" if net < 0.15 * length else "walk"
 
-    def _one_move(self, canvas: Canvas) -> None:
+    def _one_move(self, canvas: Canvas, lean: tuple[float, float]) -> None:
         """One mark: pick up an implement, dip a color, move."""
         kind = float(self._rng.uniform())
-        brush = self._dial_brush(canvas)
-        r, g, b, a = self._pick_color()
+        brush = self._dial_brush(canvas, lean)
+        r, g, b, a = self._pick_color(lean)
         hue = colorsys.rgb_to_hsv(r / 255.0, g / 255.0, b / 255.0)[0] * 360.0
         canvas._tag(hue=hue)
 
@@ -189,7 +230,7 @@ class Painter:
             blend=brush["blend"],
         )
         canvas.set_color(r, g, b, a)
-        pts = self._walk(canvas)
+        pts = self._walk(canvas, lean)
         canvas._tag(gesture=self._walk_label(pts))
         canvas.stroke(pts)
 

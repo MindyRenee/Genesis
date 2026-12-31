@@ -333,7 +333,12 @@ class PaintSheet:
         if operator is not None:
             ctx.set_operator(operator)
         ctx.set_source_rgba(r, g, b, a * alpha)
-        ctx.set_line_width(width)
+        # A brush is any point in parameter space — including negative
+        # sizes and zero. The mark width is the magnitude, floored at a
+        # hairline: Cairo's set_line_width silently renders nothing for
+        # a non-positive width, so a dialed "0" or "-5" would otherwise
+        # vanish without a mark and without an error.
+        ctx.set_line_width(max(0.25, abs(width)))
         ctx.set_line_cap(cairo.LINE_CAP_ROUND)
         ctx.set_line_join(cairo.LINE_JOIN_ROUND)
         if jitter > 0:
@@ -356,7 +361,7 @@ class PaintSheet:
         if b.erase:
             self._stroke_line(
                 points,
-                b.size * 2.0,
+                abs(b.size) * 2.0,
                 1.0,
                 operator=cairo.OPERATOR_DEST_OUT,
             )
@@ -387,7 +392,9 @@ class PaintSheet:
         r, g, b, a = self._color
         self._ctx.set_source_rgba(r, g, b, a * self._brush.opacity)
         if not fill:
-            self._ctx.set_line_width(self._brush.size * 0.5)
+            # Same magnitude + hairline floor as the stroke path — a
+            # negative or zero brush size must outline, not vanish.
+            self._ctx.set_line_width(max(0.25, abs(self._brush.size * 0.5)))
 
     def ellipse(self, x: float, y: float, w: float, h: float, fill: bool = False) -> None:
         """An ellipse (or circle) inscribed in the given rect."""

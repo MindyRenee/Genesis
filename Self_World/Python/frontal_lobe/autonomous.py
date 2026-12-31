@@ -1896,6 +1896,16 @@ class AutonomousLearner:
             self.meta_learner.adapt_rate()
             return True
 
+        # 0. WordNet — the local lexical layer (NLTK, no network, always
+        #    available): word senses and relations for single words. A
+        #    dictionary, not an encyclopedia — consulted before the
+        #    system manuals, matching source_registry's own tier order.
+        if " " not in query.strip():
+            wn_result = self._sources.wordnet.lookup(query)
+            if wn_result is not None:
+                if _absorb_local(wn_result, "wordnet"):
+                    return True
+
         # 1. Local man pages — instant, offline, authoritative for
         #    system commands and locally-documented software (python3,
         #    pip, rustc, rustdoc, genesis, ...).

@@ -1469,6 +1469,10 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
                 # her own last act — the "when I'm active, who
                 # answers" row.
                 "expected_activity": {k: round(v, 3) for k, v in world.expected_activity().items()},
+                # The world's measured inbound event rate, beside the
+                # expected/learned rows — the observed counterpart to
+                # the predicted activity.
+                "activity_level": round(world.activity_level(), 3),
                 # Her own recent outbound acts — the symmetric read to
                 # the world's inbound-driven activity level.
                 "recent_outbound": sum(1 for e in world.recent_events(50) if e.outbound),
@@ -3145,4 +3149,9 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
             "drawings": len(history),
             "last_mood": history[-1].get("mood") if history else None,
             "tools": canvas.tool_recency(),
+            # The gestures she named and the hues she dipped — the
+            # art-history readouts beside tool recency, so her status
+            # can see what she has been reaching for and in what colors.
+            "gestures": canvas.gesture_recency(),
+            "hues": canvas.recent_hues(),
         }
