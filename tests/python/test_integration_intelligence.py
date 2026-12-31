@@ -560,24 +560,32 @@ def test_compose_about_definition_only_concept() -> None:
 # ─── Natural relation phrasing ────────────────────────────────
 
 
-def test_compose_natural_fact_uses_seeded_verb() -> None:
-    """With relation verbs seeded, facts are phrased with a natural verb.
+def test_weave_relationship_facts_serializes_message_fragments() -> None:
+    """Facts serialize as 'subject relation target' fragments — the
+    preverbal message, not sentences.
 
-    The seeder was never called, so ``find_relation_verbs`` returned []
-    and the composer emitted the raw semantic triple
-    ("makes related to emotion"). With the verbs seeded it says
-    "makes relates to emotion".
+    The composer is the Conceptualizer: it decides *what* the message
+    contains. Verb selection, agreement, and sentence syntax are the
+    Formulator's job and live in the language engine
+    (``Vocabulary``/``find_relation_verbs``), not here. Every word in
+    the fragment comes from the data — subject, relation label,
+    target — never from a template.
     """
     net = ConceptNetwork()
     net.add_concept("makes", confidence=0.9)
     net.add_concept("emotion", confidence=1.0)
-    net.seed_relation_verbs()
+    net.add_edge("makes", "emotion", RelationType.RELATED_TO, 0.8)
     composer = ThoughtComposer(net, Reasoner(net), seed=42)
+    emotion = _make_emotion()
 
-    fact = composer._compose_natural_fact("makes", "related_to", "emotion")
-    # Any of the seeded verbs is fine; the raw triple is not.
-    assert any(v in fact for v in ("relates to", "connects to", "has to do with"))
-    assert "related to" not in fact
+    thought = composer.compose_about("makes", emotion)
+    assert thought is not None
+    # The serialized message carries the triple as data.
+    assert "makes related to emotion" in thought.content
+    # And the structured knowledge for the Formulator is present.
+    assert ("related to", "emotion", 0.8) in [
+        (r, t, w) for r, t, w in thought.metadata["knowledge"]
+    ]
 
 
 # ─── Test runner ──────────────────────────────────────────────

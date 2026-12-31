@@ -676,7 +676,9 @@ class FeelingReporter:
                 mode="definition",
             )
             if thought and thought.confidence > 0.3:
-                knowledge = thought.content
+                # Read the structured definition, not the serialized
+                # content — consumers take data, not parsed prose.
+                knowledge = (thought.metadata or {}).get("definition") or thought.content
                 return self._shape_empathy_from_knowledge(
                     knowledge, emotion_word, sentiment, emotion
                 )

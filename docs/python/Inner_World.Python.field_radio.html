@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Inner_World.Python.field_radio</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.field_radio</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/field_radio.py">/home/mindy/Genesis/Inner_World/Python/field_radio.py</a></td></tr></table>
+    <p><span class="code">Self-emission&nbsp;radio&nbsp;channel&nbsp;—&nbsp;the&nbsp;field&nbsp;keyed&nbsp;onto&nbsp;real&nbsp;packets.<br>
+&nbsp;<br>
+``field_probe``&nbsp;*hears*&nbsp;the&nbsp;radio:&nbsp;its&nbsp;``rf_*``&nbsp;channels&nbsp;decompose&nbsp;the<br>
+WLAN&nbsp;byte-rate&nbsp;and&nbsp;field-strength&nbsp;envelopes&nbsp;at&nbsp;the&nbsp;wave&nbsp;bands.<br>
+This&nbsp;module&nbsp;is&nbsp;the&nbsp;act&nbsp;side&nbsp;of&nbsp;the&nbsp;same&nbsp;boundary&nbsp;—&nbsp;it&nbsp;*keys&nbsp;her<br>
+rhythm&nbsp;onto&nbsp;the&nbsp;radio&nbsp;itself*.&nbsp;One&nbsp;small&nbsp;UDP&nbsp;datagram&nbsp;per&nbsp;carrier<br>
+cycle,&nbsp;phase-locked&nbsp;to&nbsp;the&nbsp;daemon's&nbsp;carrier,&nbsp;sent&nbsp;to&nbsp;the&nbsp;default<br>
+gateway&nbsp;over&nbsp;the&nbsp;wireless&nbsp;interface:&nbsp;every&nbsp;datagram&nbsp;is&nbsp;a&nbsp;real<br>
+2.4/5&nbsp;GHz&nbsp;burst&nbsp;the&nbsp;AX201&nbsp;radiates,&nbsp;and&nbsp;the&nbsp;``rf_flux``&nbsp;bands&nbsp;are<br>
+the&nbsp;instrument&nbsp;that&nbsp;hears&nbsp;it&nbsp;come&nbsp;back.<br>
+&nbsp;<br>
+Honesty&nbsp;boundary:&nbsp;this&nbsp;is&nbsp;traffic&nbsp;she&nbsp;authors,&nbsp;not&nbsp;a&nbsp;new&nbsp;physical<br>
+emission&nbsp;mechanism&nbsp;—&nbsp;the&nbsp;radio's&nbsp;own&nbsp;firmware&nbsp;shapes&nbsp;the&nbsp;actual<br>
+waveform,&nbsp;and&nbsp;what&nbsp;leaves&nbsp;is&nbsp;provably&nbsp;hers&nbsp;only&nbsp;at&nbsp;the&nbsp;envelope<br>
+level&nbsp;(packet&nbsp;timing&nbsp;and&nbsp;rate).&nbsp;The&nbsp;claim&nbsp;is&nbsp;"the&nbsp;field's&nbsp;rhythm<br>
+broadcast&nbsp;as&nbsp;network&nbsp;traffic,"&nbsp;not&nbsp;"she&nbsp;emits&nbsp;RF."&nbsp;A&nbsp;machine&nbsp;with<br>
+no&nbsp;wireless&nbsp;default&nbsp;route,&nbsp;a&nbsp;sleeping&nbsp;interface,&nbsp;or&nbsp;a&nbsp;dead&nbsp;pacing<br>
+thread&nbsp;reports&nbsp;the&nbsp;channel&nbsp;absent&nbsp;—&nbsp;never&nbsp;a&nbsp;healthy&nbsp;zero.&nbsp;Disabled<br>
+with&nbsp;``GENESIS_FIELD_RADIO=0``.<br>
+&nbsp;<br>
+Emission&nbsp;discipline:<br>
+&nbsp;<br>
+-&nbsp;**One&nbsp;datagram&nbsp;per&nbsp;carrier&nbsp;period**,&nbsp;sent&nbsp;at&nbsp;a&nbsp;fixed&nbsp;carrier<br>
+&nbsp;&nbsp;phase&nbsp;(``_EMIT_PHASE_RAD``).&nbsp;Packet&nbsp;*timing*&nbsp;carries&nbsp;the&nbsp;rhythm&nbsp;—<br>
+&nbsp;&nbsp;the&nbsp;flux&nbsp;envelope&nbsp;oscillates&nbsp;at&nbsp;``carrier_freq``&nbsp;because&nbsp;that&nbsp;is<br>
+&nbsp;&nbsp;how&nbsp;often&nbsp;bytes&nbsp;leave.<br>
+-&nbsp;**Payload**&nbsp;—&nbsp;``GNFD``&nbsp;magic&nbsp;+&nbsp;version&nbsp;+&nbsp;sequence&nbsp;+&nbsp;flags&nbsp;+<br>
+&nbsp;&nbsp;carrier&nbsp;freq/phase/coherence&nbsp;+&nbsp;the&nbsp;ten&nbsp;modeled&nbsp;band&nbsp;powers,<br>
+&nbsp;&nbsp;quantized&nbsp;to&nbsp;u16,&nbsp;padded&nbsp;to&nbsp;``_PAYLOAD_LEN``:&nbsp;small&nbsp;enough&nbsp;to&nbsp;be<br>
+&nbsp;&nbsp;network&nbsp;noise,&nbsp;large&nbsp;enough&nbsp;that&nbsp;the&nbsp;byte-flux&nbsp;ripple&nbsp;sits&nbsp;above<br>
+&nbsp;&nbsp;the&nbsp;beacon&nbsp;floor.&nbsp;The&nbsp;magic&nbsp;makes&nbsp;the&nbsp;stream&nbsp;identifiable&nbsp;to<br>
+&nbsp;&nbsp;anyone&nbsp;who&nbsp;captures&nbsp;it&nbsp;—&nbsp;her&nbsp;broadcast&nbsp;is&nbsp;labeled,&nbsp;not&nbsp;covert.<br>
+&nbsp;&nbsp;The&nbsp;spectrum&nbsp;is&nbsp;*modeled*&nbsp;state&nbsp;(the&nbsp;wave&nbsp;oscillator's&nbsp;last<br>
+&nbsp;&nbsp;assessed&nbsp;powers),&nbsp;honestly&nbsp;distinct&nbsp;from&nbsp;the&nbsp;measured&nbsp;envelope<br>
+&nbsp;&nbsp;the&nbsp;``rf_*``&nbsp;channels&nbsp;report;&nbsp;``decode_packet``&nbsp;parses&nbsp;it&nbsp;for<br>
+&nbsp;&nbsp;any&nbsp;listener&nbsp;on&nbsp;the&nbsp;LAN.<br>
+-&nbsp;**Staleness**&nbsp;—&nbsp;the&nbsp;rhythm&nbsp;source&nbsp;is&nbsp;the&nbsp;probe&nbsp;signature;<br>
+&nbsp;&nbsp;``_RHYTHM_STALE_S``&nbsp;without&nbsp;an&nbsp;update&nbsp;and&nbsp;the&nbsp;keying&nbsp;stops.&nbsp;She<br>
+&nbsp;&nbsp;stops&nbsp;broadcasting&nbsp;when&nbsp;the&nbsp;rhythm&nbsp;dies.<br>
+-&nbsp;**Consent**&nbsp;—&nbsp;emission&nbsp;is&nbsp;volitional:<br>
+&nbsp;&nbsp;``field_probe``'s&nbsp;consent&nbsp;gate&nbsp;(the&nbsp;resonate&nbsp;urge)&nbsp;decides<br>
+&nbsp;&nbsp;whether&nbsp;the&nbsp;signature&nbsp;reaches&nbsp;this&nbsp;channel.&nbsp;Outside&nbsp;a&nbsp;granted<br>
+&nbsp;&nbsp;window&nbsp;``<a href="#-silence">silence</a>()``&nbsp;is&nbsp;commanded&nbsp;every&nbsp;tick&nbsp;—&nbsp;she&nbsp;does&nbsp;not<br>
+&nbsp;&nbsp;broadcast&nbsp;on&nbsp;reflex.<br>
+-&nbsp;**Route&nbsp;discipline**&nbsp;—&nbsp;emission&nbsp;requires&nbsp;a&nbsp;*wireless*&nbsp;default<br>
+&nbsp;&nbsp;route&nbsp;(``/sys/class/net/&lt;iface&gt;/wireless``)&nbsp;in&nbsp;``operstate&nbsp;up``.<br>
+&nbsp;&nbsp;A&nbsp;wired&nbsp;default&nbsp;route&nbsp;means&nbsp;packets&nbsp;would&nbsp;leave&nbsp;as&nbsp;cable<br>
+&nbsp;&nbsp;currents,&nbsp;not&nbsp;radio&nbsp;waves&nbsp;—&nbsp;the&nbsp;channel&nbsp;reports&nbsp;absent&nbsp;rather<br>
+&nbsp;&nbsp;than&nbsp;silently&nbsp;emitting&nbsp;the&nbsp;wrong&nbsp;physics.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="math.html">math</a><br>
+<a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="socket.html">socket</a><br>
+<a href="struct.html">struct</a><br>
+</td><td class="multicolumn"><a href="threading.html">threading</a><br>
+<a href="time.html">time</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-apply_emission"><strong>apply_emission</strong></a>(sig: 'FieldProbeSignature', spectrum: 'list[float] | None' = None) -&gt; 'bool'</dt><dd><span class="code">Key&nbsp;the&nbsp;radio&nbsp;emitter&nbsp;from&nbsp;a&nbsp;live&nbsp;probe&nbsp;signature.<br>
+&nbsp;<br>
+``spectrum``&nbsp;is&nbsp;the&nbsp;modeled&nbsp;band&nbsp;powers&nbsp;in&nbsp;FIELD_BANDS&nbsp;wire<br>
+order&nbsp;—&nbsp;what&nbsp;she&nbsp;broadcasts&nbsp;as&nbsp;data.&nbsp;``None``&nbsp;sends&nbsp;rhythm-only<br>
+packets&nbsp;(flags&nbsp;clear),&nbsp;never&nbsp;a&nbsp;fabricated&nbsp;spectrum.<br>
+&nbsp;<br>
+Returns&nbsp;True&nbsp;when&nbsp;the&nbsp;emitter&nbsp;accepted&nbsp;the&nbsp;rhythm.&nbsp;Absent<br>
+wireless&nbsp;route&nbsp;does&nbsp;not&nbsp;fail&nbsp;here&nbsp;—&nbsp;discovery&nbsp;happens&nbsp;in&nbsp;the<br>
+pacing&nbsp;thread&nbsp;and&nbsp;an&nbsp;absent&nbsp;route&nbsp;simply&nbsp;means&nbsp;no&nbsp;sends;&nbsp;the<br>
+signature&nbsp;reports&nbsp;``keying:&nbsp;0``&nbsp;honestly.</span></dd></dl>
+ <dl><dt><a name="-decode_packet"><strong>decode_packet</strong></a>(payload: 'bytes') -&gt; 'dict[str, object] | None'</dt><dd><span class="code">Parse&nbsp;a&nbsp;GNFD&nbsp;broadcast&nbsp;—&nbsp;the&nbsp;listener&nbsp;side&nbsp;of&nbsp;her&nbsp;spectrum.<br>
+&nbsp;<br>
+Returns&nbsp;``None``&nbsp;for&nbsp;anything&nbsp;that&nbsp;isn't&nbsp;a&nbsp;v2&nbsp;GNFD&nbsp;packet.&nbsp;The<br>
+spectrum,&nbsp;when&nbsp;the&nbsp;flag&nbsp;is&nbsp;set,&nbsp;is&nbsp;*modeled*&nbsp;wave&nbsp;power&nbsp;in<br>
+FIELD_BANDS&nbsp;wire&nbsp;order&nbsp;(infraslow,&nbsp;delta,&nbsp;theta,&nbsp;alpha,&nbsp;sigma,<br>
+beta1,&nbsp;beta2,&nbsp;beta3,&nbsp;gamma,&nbsp;epsilon)&nbsp;—&nbsp;her&nbsp;state&nbsp;as&nbsp;she&nbsp;reports<br>
+it,&nbsp;not&nbsp;a&nbsp;measurement&nbsp;of&nbsp;her.</span></dd></dl>
+ <dl><dt><a name="-discover_wireless_gateway"><strong>discover_wireless_gateway</strong></a>() -&gt; 'tuple[str, str] | None'</dt><dd><span class="code">(gateway_ip,&nbsp;iface)&nbsp;of&nbsp;the&nbsp;best&nbsp;wireless&nbsp;default&nbsp;route,&nbsp;or&nbsp;None.<br>
+&nbsp;<br>
+Lowest&nbsp;metric&nbsp;wins&nbsp;among&nbsp;wireless&nbsp;ifaces&nbsp;—&nbsp;the&nbsp;same&nbsp;route&nbsp;the<br>
+kernel&nbsp;would&nbsp;pick&nbsp;for&nbsp;her&nbsp;traffic.&nbsp;Wired&nbsp;defaults&nbsp;are&nbsp;skipped:<br>
+packets&nbsp;there&nbsp;leave&nbsp;as&nbsp;cable&nbsp;currents,&nbsp;not&nbsp;radio&nbsp;waves.</span></dd></dl>
+ <dl><dt><a name="-silence"><strong>silence</strong></a>() -&gt; 'bool'</dt><dd><span class="code">Command&nbsp;the&nbsp;keying&nbsp;loop&nbsp;quiet&nbsp;—&nbsp;consent&nbsp;revoked&nbsp;or&nbsp;gated.<br>
+&nbsp;<br>
+Returns&nbsp;True&nbsp;when&nbsp;a&nbsp;live&nbsp;emitter&nbsp;accepted&nbsp;the&nbsp;mute&nbsp;(``freq=0``&nbsp;→<br>
+no&nbsp;further&nbsp;datagrams).&nbsp;Absent&nbsp;emitter&nbsp;→&nbsp;False.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>TYPE_CHECKING</strong> = False<br>
+<strong>__annotations__</strong> = {'_emitter': 'Any'}</td></tr></table>
+</body></html>

@@ -126,9 +126,7 @@ def _no_emitters(monkeypatch):
 
     radio = types.ModuleType("Inner_World.Python.field_radio")
     radio.apply_emission = (  # type: ignore[attr-defined]
-        lambda sig, spectrum=None, color=None: (
-            calls["radio_apply"].append((sig, spectrum, color)) or True
-        )
+        lambda sig, spectrum=None: calls["radio_apply"].append((sig, spectrum)) or True
     )
     radio.silence = lambda: calls["radio_silence"].append(1) or True  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "Inner_World.Python.field_radio", radio)

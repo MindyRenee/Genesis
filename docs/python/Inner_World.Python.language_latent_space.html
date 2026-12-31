@@ -65,7 +65,12 @@ it&nbsp;is&nbsp;not&nbsp;asserted&nbsp;to&nbsp;be&nbsp;invariant&nbsp;under&nbsp
 
 <dl><dt><a name="LanguageLatentSpace-decode_last"><strong>decode_last</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Reversible&nbsp;ASCII&nbsp;round-trip&nbsp;of&nbsp;the&nbsp;most&nbsp;recently&nbsp;observed&nbsp;text.</span></dd></dl>
 
-<dl><dt><a name="LanguageLatentSpace-observe"><strong>observe</strong></a>(self, text: 'str', comprehension: 'Any', *, direction: 'str' = 'inbound') -&gt; 'dict[str, Any]'</dt></dl>
+<dl><dt><a name="LanguageLatentSpace-observe"><strong>observe</strong></a>(self, text: 'str', comprehension: 'Any', *, direction: 'str' = 'inbound') -&gt; 'dict[str, Any]'</dt><dd><span class="code">Observe.<br>
+&nbsp;<br>
+Args:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;text:&nbsp;The&nbsp;text&nbsp;to&nbsp;process.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;comprehension:&nbsp;The&nbsp;comprehension.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;direction:&nbsp;The&nbsp;direction.</span></dd></dl>
 
 <dl><dt><a name="LanguageLatentSpace-restore"><strong>restore</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Validate&nbsp;the&nbsp;entire&nbsp;checkpoint&nbsp;before&nbsp;mutating&nbsp;the&nbsp;live&nbsp;space.</span></dd></dl>
 

@@ -15,6 +15,8 @@ information unless a probability model and likelihood are supplied.
 from __future__ import annotations
 
 import hashlib
+import math
+import threading
 from copy import deepcopy
 from dataclasses import dataclass, field
 from typing import Any
@@ -258,7 +260,14 @@ class AutopoieticSymplecticFlow:
 
 
 class SelfLatentSpaceArchitecture:
-    """Compose the geometric self-state modules into one explicit pipeline."""
+    """Compose the geometric self-state modules into one explicit pipeline.
+
+    Each observed signal is encoded into the agency fiber; the symplectic
+    flow then evolves the previous self-state forward as the prior
+    prediction, so the consistency residual is surprise relative to the
+    self-model's own dynamics (predictive processing). Welford statistics
+    accumulate a distribution over self-states over time.
+    """
 
     def __init__(
         self,
@@ -295,6 +304,16 @@ class SelfLatentSpaceArchitecture:
         )
         self._personal_self_domain = PersonalLatentDomain.SELF
         self._latent_time = 0.0
+        # Online sufficient statistics over observed self-states (Welford
+        # mean/M2), matching the language latent space: the self model
+        # tracks a distribution of states, not only the latest point.
+        self_dim = self.agency_bundle.output_dim
+        self._mean = np.zeros(self_dim, dtype=np.float64)
+        self._m2 = np.zeros((self_dim, self_dim), dtype=np.float64)
+        # observe_signal() runs from the think path and from inner-life
+        # world-event paths on different threads — one lock, same
+        # discipline as the language latent space.
+        self._lock = threading.RLock()
         # Typed latent-domain boundaries (E/I/S/L) — explicit flows only.
         self.domain_graph = LatentSpaceGraph()
         self._last_state: FloatArray | None = None
@@ -304,7 +323,8 @@ class SelfLatentSpaceArchitecture:
     @property
     def observations(self) -> int:
         """Number of real signals integrated by observe_signal()."""
-        return self._observations
+        with self._lock:
+            return self._observations
 
     def observe_signal(
         self,
@@ -320,17 +340,43 @@ class SelfLatentSpaceArchitecture:
         """Integrate a real thought or world event into the self-state.
 
         A stable digest turns actual content into bounded, reproducible
-        features. The previous latent state serves as the transition
-        observation for residual geometry; the first observation uses its
-        own state as the baseline, avoiding fabricated initial surprise.
+        features. The symplectic flow evolves the previous observation
+        forward by ``dt`` to form the prior prediction; the consistency
+        residual is surprise relative to the self-model's own dynamics —
+        predictive processing, not a copy of the last state. The first
+        observation predicts itself, avoiding fabricated initial surprise.
         This is deterministic feature coding, not semantic understanding.
         """
+        with self._lock:
+            return self._observe_signal(
+                content,
+                kind=kind,
+                salience=salience,
+                inbound=inbound,
+                addressed=addressed,
+                metadata=metadata,
+                dt=dt,
+            )
+
+    def _observe_signal(
+        self,
+        content: str,
+        *,
+        kind: str,
+        salience: float = 0.4,
+        inbound: bool = True,
+        addressed: bool = False,
+        metadata: dict[str, Any] | None = None,
+        dt: float = 0.01,
+    ) -> dict[str, Any]:
         if not isinstance(content, str):
             raise TypeError("content must be a string")
         if not isinstance(kind, str) or not kind:
             raise ValueError("kind must be a non-empty string")
         if not np.isfinite(salience) or not 0.0 <= salience <= 1.0:
             raise ValueError("salience must be finite and in [0, 1]")
+        if not np.isfinite(dt) or dt <= 0.0:
+            raise ValueError("dt must be finite and positive")
         payload = (kind + "\\0" + content[:4096]).encode("utf-8", errors="replace")
         digest = hashlib.sha256(payload).digest()
         ego = (np.frombuffer(digest[:8], dtype=np.uint8).astype(np.float64) / 127.5) - 1.0
@@ -355,22 +401,39 @@ class SelfLatentSpaceArchitecture:
             dtype=np.float64,
         )
         fiber = self.agency_bundle.forward(ego.reshape(1, -1))
-        previous = (
-            fiber.copy() if self._last_state is None else self._last_state.reshape(1, -1).copy()
-        )
         metric, efficacy_weight = self.base_manifold.forward(
             narrative, np.array([[efficacy_value]], dtype=np.float64)
         )
+        # The symplectic flow is the self's autonomous dynamics: evolving the
+        # previous observation forward by dt yields the prior prediction for
+        # this one, so the consistency residual measures surprise relative
+        # to the self-model's own evolution rather than to a copied last
+        # state. The first observation predicts itself — no fabricated
+        # initial surprise.
+        predicted = (
+            fiber.copy()
+            if self._last_state is None
+            else self.autopoietic_flow.forward(self._last_state.reshape(1, -1), dt=dt)
+        )
         subspace, projector = self.grassmannian.forward(fiber)
         subspace_coords = self.grassmannian.coordinates(subspace)
-        consistency_metric, coherence_loss, predicted = self.consistency_geometry.forward(
-            previous, fiber
-        )
-        evolved = self.autopoietic_flow.forward(fiber, dt=dt)
-        self._last_state = fiber[0].copy()
+        consistency_metric, coherence_loss, _ = self.consistency_geometry.forward(predicted, fiber)
+        transition_residual = float(np.sqrt(max(0.0, float(coherence_loss[0]))))
+        # Welford update over observed self-states — the self model keeps a
+        # distribution (mean/M2), not only the most recent point.
         self._observations += 1
-        dt_value = float(dt)
-        self._latent_time += dt_value if np.isfinite(dt_value) and dt_value > 0.0 else 0.0
+        observation = fiber[0]
+        delta = observation - self._mean
+        self._mean += delta / self._observations
+        centered = observation - self._mean
+        self._m2 += np.outer(delta, centered)
+        covariance = (
+            self._m2 / (self._observations - 1)
+            if self._observations > 1
+            else np.zeros_like(self._m2)
+        )
+        self._last_state = observation.copy()
+        self._latent_time += float(dt)
         self.personal_spacetime.record(
             self._personal_self_domain,
             fiber[0],
@@ -391,13 +454,20 @@ class SelfLatentSpaceArchitecture:
             "consistency_information_metric": consistency_metric[0].tolist(),
             "coherence_loss": float(coherence_loss[0]),
             "predicted_transition_state": predicted[0].tolist(),
-            "autopoietic_evolved_states": evolved[0].tolist(),
+            # The flow output IS the transition prediction now — the
+            # symplectic evolution of the previous self-state is what the
+            # consistency residual was measured against.
+            "autopoietic_evolved_states": predicted[0].tolist(),
+            "transition_residual": transition_residual,
+            "state_mean": self._mean.tolist(),
+            "state_covariance_diagonal": np.diag(covariance).tolist(),
         }
         return deepcopy(self._last_snapshot)
 
     def snapshot(self) -> dict[str, Any]:
         """Return a detached snapshot of the most recent integrated signal."""
-        return deepcopy(self._last_snapshot)
+        with self._lock:
+            return deepcopy(self._last_snapshot)
 
     def personal_spacetime_snapshot(self):
         """Independent self/inner/outer latent-spacetime diagnostics."""
@@ -409,15 +479,23 @@ class SelfLatentSpaceArchitecture:
 
     def to_dict(self) -> dict[str, Any]:
         """Serialize only bounded, JSON-compatible dynamic state."""
-        return {
-            "version": 1,
-            "observations": self._observations,
-            "last_state": None if self._last_state is None else self._last_state.tolist(),
-            "last_snapshot": deepcopy(self._last_snapshot),
-        }
+        with self._lock:
+            return {
+                "version": 1,
+                "observations": self._observations,
+                "last_state": None if self._last_state is None else self._last_state.tolist(),
+                "latent_time": self._latent_time,
+                "mean": self._mean.tolist(),
+                "m2": self._m2.tolist(),
+                "last_snapshot": deepcopy(self._last_snapshot),
+            }
 
     def restore(self, data: dict[str, Any]) -> None:
         """Validate a saved state fully before mutating the live instance."""
+        with self._lock:
+            self._restore(data)
+
+    def _restore(self, data: dict[str, Any]) -> None:
         if not isinstance(data, dict) or data.get("version") != 1:
             raise ValueError("unsupported self latent state")
         observations = data.get("observations")
@@ -463,8 +541,38 @@ class SelfLatentSpaceArchitecture:
             efficacy = float(snapshot.get("efficacy_weight", float("nan")))
             if not np.isfinite(loss) or loss < 0.0 or not np.isfinite(efficacy) or efficacy <= 0.0:
                 raise ValueError("invalid self latent scalar state")
+        # Cumulative latent time and the Welford statistics are optional in
+        # older checkpoints; when absent they restart from zero, which is
+        # the honest degraded state rather than a fabricated history.
+        raw_time = data.get("latent_time", 0.0)
+        try:
+            latent_time = 0.0 if raw_time is None else float(raw_time)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("invalid self latent time") from exc
+        if isinstance(raw_time, bool) or not math.isfinite(latent_time) or latent_time < 0.0:
+            raise ValueError("invalid self latent time")
+        dim = self.agency_bundle.output_dim
+        raw_mean = data.get("mean")
+        mean = (
+            np.zeros(dim, dtype=np.float64)
+            if raw_mean is None
+            else np.asarray(raw_mean, dtype=np.float64)
+        )
+        if mean.shape != (dim,) or not np.isfinite(mean).all():
+            raise ValueError("invalid self latent mean")
+        raw_m2 = data.get("m2")
+        m2 = (
+            np.zeros((dim, dim), dtype=np.float64)
+            if raw_m2 is None
+            else np.asarray(raw_m2, dtype=np.float64)
+        )
+        if m2.shape != (dim, dim) or not np.isfinite(m2).all():
+            raise ValueError("invalid self latent second moment")
         self._observations = observations
         self._last_state = None if state is None else state.copy()
+        self._latent_time = latent_time
+        self._mean = mean
+        self._m2 = m2
         self._last_snapshot = deepcopy(snapshot)
 
     def forward(

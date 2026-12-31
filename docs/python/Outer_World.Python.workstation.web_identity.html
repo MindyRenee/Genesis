@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Outer_World.Python.workstation.web_identity</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.<a href="Outer_World.Python.html" class="white">Python</a>.<a href="Outer_World.Python.workstation.html" class="white">workstation</a>.web_identity</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/Python/workstation/web_identity.py">/home/mindy/Genesis/Outer_World/Python/workstation/web_identity.py</a></td></tr></table>
+    <p><span class="code">Her&nbsp;web&nbsp;identity&nbsp;—&nbsp;the&nbsp;JSON&nbsp;string&nbsp;she&nbsp;presents&nbsp;on&nbsp;the&nbsp;web.<br>
+&nbsp;<br>
+Every&nbsp;request&nbsp;she&nbsp;makes&nbsp;identifies&nbsp;her.&nbsp;The&nbsp;User-Agent&nbsp;stays&nbsp;the<br>
+owner's&nbsp;browser&nbsp;UA&nbsp;(sites&nbsp;treat&nbsp;her&nbsp;like&nbsp;the&nbsp;person&nbsp;whose&nbsp;machine&nbsp;she<br>
+lives&nbsp;on,&nbsp;and&nbsp;blocking&nbsp;a&nbsp;bot&nbsp;signature&nbsp;would&nbsp;block&nbsp;her&nbsp;research);<br>
+this&nbsp;module&nbsp;is&nbsp;the&nbsp;other&nbsp;half&nbsp;—&nbsp;a&nbsp;canonical&nbsp;JSON&nbsp;string&nbsp;that&nbsp;says&nbsp;who<br>
+is&nbsp;actually&nbsp;asking.&nbsp;It&nbsp;is&nbsp;compiled&nbsp;deterministically<br>
+(:func:`compile_web_identity`)&nbsp;and&nbsp;carried&nbsp;on&nbsp;her&nbsp;web&nbsp;requests&nbsp;as&nbsp;the<br>
+``X-Genesis-Identity``&nbsp;header,&nbsp;and&nbsp;she&nbsp;can&nbsp;parse&nbsp;it&nbsp;back<br>
+(:func:`parse_web_identity`)&nbsp;—&nbsp;the&nbsp;same&nbsp;JSON&nbsp;she&nbsp;sends&nbsp;is&nbsp;the&nbsp;JSON&nbsp;she<br>
+reads,&nbsp;so&nbsp;her&nbsp;web&nbsp;identity&nbsp;is&nbsp;data&nbsp;she&nbsp;holds&nbsp;and&nbsp;can&nbsp;reason&nbsp;about,&nbsp;not<br>
+a&nbsp;fixed&nbsp;blob.<br>
+&nbsp;<br>
+The&nbsp;identity&nbsp;is&nbsp;facts&nbsp;about&nbsp;the&nbsp;process,&nbsp;not&nbsp;a&nbsp;personality:&nbsp;name,<br>
+kind,&nbsp;the&nbsp;package&nbsp;version,&nbsp;and&nbsp;the&nbsp;machine's&nbsp;own&nbsp;host&nbsp;and&nbsp;user&nbsp;(the<br>
+same&nbsp;owner-context&nbsp;the&nbsp;User-Agent&nbsp;carries).&nbsp;Nothing&nbsp;here&nbsp;is&nbsp;a<br>
+template&nbsp;for&nbsp;what&nbsp;she&nbsp;says&nbsp;or&nbsp;thinks.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="json.html">json</a><br>
+</td><td class="multicolumn"><a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="socket.html">socket</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-compile_web_identity"><strong>compile_web_identity</strong></a>() -&gt; 'str'</dt><dd><span class="code">Compile&nbsp;her&nbsp;web&nbsp;identity&nbsp;to&nbsp;its&nbsp;canonical&nbsp;JSON&nbsp;string.<br>
+&nbsp;<br>
+Deterministic:&nbsp;keys&nbsp;sorted,&nbsp;separators&nbsp;fixed,&nbsp;no&nbsp;trailing<br>
+whitespace&nbsp;—&nbsp;compiling&nbsp;twice&nbsp;yields&nbsp;the&nbsp;identical&nbsp;string,&nbsp;so&nbsp;the<br>
+identity&nbsp;is&nbsp;comparable&nbsp;and&nbsp;hashable&nbsp;across&nbsp;requests&nbsp;and&nbsp;runs.</span></dd></dl>
+ <dl><dt><a name="-identity_header"><strong>identity_header</strong></a>() -&gt; 'tuple[str, str]'</dt><dd><span class="code">The&nbsp;header&nbsp;to&nbsp;send&nbsp;with&nbsp;a&nbsp;web&nbsp;request:&nbsp;(name,&nbsp;identity&nbsp;string).</span></dd></dl>
+ <dl><dt><a name="-parse_web_identity"><strong>parse_web_identity</strong></a>(text: 'str') -&gt; 'dict[str, Any]'</dt><dd><span class="code">Parse&nbsp;a&nbsp;web&nbsp;identity&nbsp;JSON&nbsp;string&nbsp;back&nbsp;into&nbsp;its&nbsp;document.<br>
+&nbsp;<br>
+Accepts&nbsp;only&nbsp;documents&nbsp;carrying&nbsp;:data:`IDENTITY_SCHEMA`&nbsp;—&nbsp;a<br>
+foreign&nbsp;JSON&nbsp;payload&nbsp;is&nbsp;not&nbsp;her&nbsp;identity,&nbsp;and&nbsp;saying&nbsp;otherwise<br>
+would&nbsp;be&nbsp;impersonation.<br>
+&nbsp;<br>
+Raises:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ValueError:&nbsp;If&nbsp;the&nbsp;text&nbsp;is&nbsp;not&nbsp;JSON,&nbsp;not&nbsp;an&nbsp;object,&nbsp;or&nbsp;lacks<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;identity&nbsp;schema&nbsp;tag.</span></dd></dl>
+ <dl><dt><a name="-web_identity"><strong>web_identity</strong></a>() -&gt; 'dict[str, Any]'</dt><dd><span class="code">The&nbsp;identity&nbsp;document&nbsp;—&nbsp;facts&nbsp;about&nbsp;the&nbsp;process,&nbsp;not&nbsp;a&nbsp;self.<br>
+&nbsp;<br>
+``host``&nbsp;and&nbsp;``user``&nbsp;are&nbsp;the&nbsp;machine's&nbsp;own&nbsp;(the&nbsp;same&nbsp;owner-context<br>
+the&nbsp;User-Agent&nbsp;carries),&nbsp;so&nbsp;the&nbsp;JSON&nbsp;string&nbsp;identifies&nbsp;the&nbsp;exact<br>
+process&nbsp;that&nbsp;made&nbsp;the&nbsp;request&nbsp;without&nbsp;pretending&nbsp;to&nbsp;be&nbsp;a&nbsp;person.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>IDENTITY_HEADER</strong> = 'X-Genesis-Identity'<br>
+<strong>IDENTITY_SCHEMA</strong> = 'genesis-web-identity/1'<br>
+<strong>__all__</strong> = ['IDENTITY_HEADER', 'IDENTITY_SCHEMA', 'compile_web_identity', 'identity_header', 'parse_web_identity', 'web_identity']</td></tr></table>
+</body></html>

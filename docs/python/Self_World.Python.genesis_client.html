@@ -204,6 +204,15 @@ Returns:<br>
 
 <dl><dt><a name="GenesisClient-associate"><strong>associate</strong></a>(self, *, timeout: 'float | None' = None) -&gt; 'int'</dt><dd><span class="code">Find&nbsp;associations&nbsp;for&nbsp;recent&nbsp;episodes.&nbsp;Returns&nbsp;count.</span></dd></dl>
 
+<dl><dt><a name="GenesisClient-begin_close"><strong>begin_close</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Mark&nbsp;the&nbsp;client&nbsp;as&nbsp;closing&nbsp;ahead&nbsp;of&nbsp;teardown.<br>
+&nbsp;<br>
+Live&nbsp;channels&nbsp;keep&nbsp;working&nbsp;—&nbsp;status&nbsp;writes&nbsp;during&nbsp;shutdown<br>
+still&nbsp;land&nbsp;—&nbsp;but&nbsp;a&nbsp;lost&nbsp;connection&nbsp;is&nbsp;no&nbsp;longer&nbsp;worth&nbsp;a<br>
+reconnect&nbsp;attempt&nbsp;or&nbsp;a&nbsp;warning:&nbsp;the&nbsp;daemon&nbsp;is&nbsp;on&nbsp;its&nbsp;way<br>
+out,&nbsp;and&nbsp;threads&nbsp;still&nbsp;draining&nbsp;must&nbsp;fail&nbsp;quietly&nbsp;rather<br>
+than&nbsp;log&nbsp;a&nbsp;crash&nbsp;on&nbsp;the&nbsp;way&nbsp;out.&nbsp;``<a href="#GenesisClient-connect">connect</a>()``&nbsp;clears&nbsp;the<br>
+flag&nbsp;for&nbsp;a&nbsp;client&nbsp;that&nbsp;comes&nbsp;back.</span></dd></dl>
+
 <dl><dt><a name="GenesisClient-bond"><strong>bond</strong></a>(self, magnitude: 'float' = 0.3, *, timeout: 'float | None' = None) -&gt; 'bool'</dt><dd><span class="code">Apply&nbsp;an&nbsp;oxytocin&nbsp;impulse&nbsp;(social&nbsp;bonding&nbsp;signal).<br>
 &nbsp;<br>
 Convenience&nbsp;wrapper&nbsp;around&nbsp;neuro_impulse.</span></dd></dl>
@@ -341,7 +350,7 @@ a&nbsp;zero&nbsp;reading&nbsp;—&nbsp;same&nbsp;discipline&nbsp;as&nbsp;``get_s
 center&nbsp;of&nbsp;mass&nbsp;and&nbsp;how&nbsp;far&nbsp;its&nbsp;major&nbsp;systems&nbsp;have&nbsp;spread<br>
 from&nbsp;it.<br>
 &nbsp;<br>
-The&nbsp;body's&nbsp;own&nbsp;field&nbsp;(Self_World/Rust/field/)&nbsp;pulls&nbsp;its&nbsp;fibers&nbsp;—&nbsp;body,<br>
+The&nbsp;body's&nbsp;own&nbsp;field&nbsp;(Outer_World/Rust/field/)&nbsp;pulls&nbsp;its&nbsp;fibers&nbsp;—&nbsp;body,<br>
 prediction,&nbsp;agency&nbsp;—&nbsp;toward&nbsp;their&nbsp;Fréchet&nbsp;barycenter&nbsp;on&nbsp;a<br>
 shared&nbsp;latent&nbsp;manifold;&nbsp;this&nbsp;returns&nbsp;that&nbsp;center,&nbsp;the<br>
 measured&nbsp;disagreement&nbsp;about&nbsp;it,&nbsp;and&nbsp;the&nbsp;field's&nbsp;thermal<br>
@@ -609,6 +618,16 @@ the&nbsp;interior&nbsp;oscillators&nbsp;resume&nbsp;speaking&nbsp;for&nbsp;thems
 Returns&nbsp;``False``&nbsp;when&nbsp;the&nbsp;daemon&nbsp;predates&nbsp;the&nbsp;command&nbsp;—&nbsp;an<br>
 absent&nbsp;channel,&nbsp;never&nbsp;silent.</span></dd></dl>
 
+<dl><dt><a name="GenesisClient-pointer_path"><strong>pointer_path</strong></a>(self, sx: 'int', sy: 'int', tx: 'int', ty: 'int', *, timeout: 'float | None' = None) -&gt; 'list[tuple[int, int]] | None'</dt><dd><span class="code">Ask&nbsp;the&nbsp;body&nbsp;for&nbsp;the&nbsp;pointer's&nbsp;hand-path&nbsp;from&nbsp;(sx,&nbsp;sy)&nbsp;to&nbsp;(tx,&nbsp;ty).<br>
+&nbsp;<br>
+The&nbsp;daemon&nbsp;owns&nbsp;the&nbsp;motion&nbsp;model&nbsp;—&nbsp;a&nbsp;critically&nbsp;damped&nbsp;spring<br>
+per&nbsp;axis&nbsp;stepped&nbsp;at&nbsp;the&nbsp;pointer's&nbsp;frame&nbsp;rate<br>
+(``Outer_World/Rust/workstation/pointer.rs``),&nbsp;so&nbsp;the&nbsp;returned<br>
+waypoints&nbsp;*travel*&nbsp;to&nbsp;the&nbsp;target&nbsp;rather&nbsp;than&nbsp;teleporting.<br>
+Returns&nbsp;``None``&nbsp;when&nbsp;the&nbsp;daemon&nbsp;cannot&nbsp;answer;&nbsp;the&nbsp;desktop<br>
+tool&nbsp;then&nbsp;moves&nbsp;the&nbsp;pointer&nbsp;its&nbsp;own&nbsp;honest&nbsp;way&nbsp;(a&nbsp;single<br>
+jump).</span></dd></dl>
+
 <dl><dt><a name="GenesisClient-put_tensor"><strong>put_tensor</strong></a>(self, name: 'str', tensor: 'Tensor', *, timeout: 'float | None' = None) -&gt; 'bool'</dt><dd><span class="code">Store&nbsp;a&nbsp;named&nbsp;tensor&nbsp;on&nbsp;the&nbsp;daemon's&nbsp;slab&nbsp;(last&nbsp;write&nbsp;wins).<br>
 &nbsp;<br>
 Args:<br>
@@ -680,14 +699,12 @@ reports&nbsp;the&nbsp;mind&nbsp;alive&nbsp;again.<br>
 Returns&nbsp;``False``&nbsp;when&nbsp;the&nbsp;daemon&nbsp;predates&nbsp;the&nbsp;command&nbsp;—&nbsp;an<br>
 absent&nbsp;channel,&nbsp;never&nbsp;silent.</span></dd></dl>
 
-<dl><dt><a name="GenesisClient-set_field_carrier"><strong>set_field_carrier</strong></a>(self, depth: 'float', freq: 'float' = 0.0, *, timeout: 'float | None' = None) -&gt; 'bool'</dt><dd><span class="code">Set&nbsp;the&nbsp;carrier's&nbsp;real-work&nbsp;modulation&nbsp;—&nbsp;the&nbsp;write&nbsp;side.<br>
+<dl><dt><a name="GenesisClient-set_field_carrier"><strong>set_field_carrier</strong></a>(self, depth: 'float', *, timeout: 'float | None' = None) -&gt; 'bool'</dt><dd><span class="code">Set&nbsp;the&nbsp;carrier's&nbsp;real-work&nbsp;modulation&nbsp;depth&nbsp;—&nbsp;the&nbsp;write&nbsp;side.<br>
 &nbsp;<br>
 ``depth``&nbsp;0..1&nbsp;scales&nbsp;the&nbsp;work-slice&nbsp;modulation&nbsp;(0&nbsp;=<br>
-unmodulated&nbsp;work,&nbsp;carrier&nbsp;silent).&nbsp;``freq``&nbsp;0&nbsp;hands&nbsp;the&nbsp;rhythm<br>
-back&nbsp;to&nbsp;the&nbsp;body's&nbsp;phase;&nbsp;positive&nbsp;overrides&nbsp;it&nbsp;(clamped<br>
-0.1..100&nbsp;Hz)&nbsp;so&nbsp;evaluation&nbsp;can&nbsp;drive&nbsp;arbitrary&nbsp;bands&nbsp;—<br>
-including&nbsp;infraslow&nbsp;rates&nbsp;where&nbsp;the&nbsp;thermal&nbsp;field&nbsp;can<br>
-hold&nbsp;an&nbsp;oscillation.<br>
+unmodulated&nbsp;work,&nbsp;carrier&nbsp;silent).&nbsp;The&nbsp;rhythm&nbsp;is&nbsp;never<br>
+settable&nbsp;—&nbsp;it&nbsp;always&nbsp;derives&nbsp;from&nbsp;the&nbsp;body's&nbsp;phase;&nbsp;the<br>
+medulla&nbsp;pushes&nbsp;force,&nbsp;never&nbsp;tempo.<br>
 &nbsp;<br>
 Returns&nbsp;``False``&nbsp;when&nbsp;the&nbsp;probe&nbsp;isn't&nbsp;running&nbsp;or&nbsp;the&nbsp;daemon<br>
 predates&nbsp;the&nbsp;command&nbsp;—&nbsp;an&nbsp;absent&nbsp;channel,&nbsp;never&nbsp;silent.</span></dd></dl>

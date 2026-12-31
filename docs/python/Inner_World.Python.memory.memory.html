@@ -458,11 +458,11 @@ filtering.</span></dd></dl>
 
 <dl><dt><a name="MemorySystem-get_memory_record"><strong>get_memory_record</strong></a>(self, episode_id: 'int') -&gt; 'MemoryRecord | None'</dt><dd><span class="code">Return&nbsp;the&nbsp;Python-side&nbsp;metadata&nbsp;record&nbsp;for&nbsp;an&nbsp;episode.</span></dd></dl>
 
-<dl><dt><a name="MemorySystem-get_recent_episodes"><strong>get_recent_episodes</strong></a>(self, limit: 'int' = 20, source_module: 'int | None' = None) -&gt; 'list[RecentEpisode]'</dt><dd><span class="code">Recent&nbsp;LTM&nbsp;episodes&nbsp;via&nbsp;the&nbsp;daemon&nbsp;client.<br>
+<dl><dt><a name="MemorySystem-get_recent_episodes"><strong>get_recent_episodes</strong></a>(self, limit: 'int' = 20, source_module: 'int | None' = None) -&gt; 'list[RecentEpisode]'</dt><dd><span class="code">Recent&nbsp;episodes&nbsp;—&nbsp;the&nbsp;horn&nbsp;first,&nbsp;daemon&nbsp;LTM&nbsp;for&nbsp;stragglers.<br>
 &nbsp;<br>
-Exposes&nbsp;the&nbsp;client's&nbsp;episode&nbsp;listing&nbsp;under&nbsp;the&nbsp;memory&nbsp;facade&nbsp;so<br>
-duck-typed&nbsp;consumers&nbsp;(metamemory&nbsp;checks,&nbsp;self-study&nbsp;replay)&nbsp;can<br>
-read&nbsp;episodic&nbsp;recency&nbsp;without&nbsp;reaching&nbsp;through&nbsp;``.client``.</span></dd></dl>
+The&nbsp;horn&nbsp;is&nbsp;the&nbsp;store&nbsp;of&nbsp;record;&nbsp;the&nbsp;daemon's&nbsp;active&nbsp;list&nbsp;only<br>
+holds&nbsp;promotions&nbsp;the&nbsp;mirror&nbsp;hasn't&nbsp;swept&nbsp;yet&nbsp;(or&nbsp;episodes<br>
+stored&nbsp;while&nbsp;no&nbsp;horn&nbsp;was&nbsp;wired).&nbsp;Merged&nbsp;by&nbsp;id,&nbsp;newest&nbsp;first.</span></dd></dl>
 
 <dl><dt><a name="MemorySystem-get_recent_topics"><strong>get_recent_topics</strong></a>(self, n: 'int' = 5) -&gt; 'list[str]'</dt><dd><span class="code">Get&nbsp;topics&nbsp;from&nbsp;the&nbsp;last&nbsp;N&nbsp;conversation&nbsp;turns.</span></dd></dl>
 
@@ -633,14 +633,16 @@ Useful&nbsp;for&nbsp;introspection&nbsp;and&nbsp;for&nbsp;the&nbsp;Damasio&nbsp;
 Useful&nbsp;for&nbsp;introspection&nbsp;and&nbsp;metacognitive&nbsp;awareness&nbsp;of&nbsp;where<br>
 knowledge&nbsp;came&nbsp;from.</span></dd></dl>
 
-<dl><dt><a name="MemorySystem-store_memory"><strong>store_memory</strong></a>(self, text: 'str', salience: 'float' = 0.5, emotional_tag: 'list[float] | None' = None, event_type: 'int' = 0, source_module: 'int' = 4, source: 'str' = 'unknown', source_confidence: 'float' = 0.8, memory_mode: 'str' = 'balanced', somatic: 'dict[str, float] | None' = None) -&gt; 'bool'</dt><dd><span class="code">Store&nbsp;a&nbsp;deliberate&nbsp;memory&nbsp;directly&nbsp;in&nbsp;LTM.<br>
+<dl><dt><a name="MemorySystem-store_memory"><strong>store_memory</strong></a>(self, text: 'str', salience: 'float' = 0.5, emotional_tag: 'list[float] | None' = None, event_type: 'int' = 0, source_module: 'int' = 4, source: 'str' = 'unknown', source_confidence: 'float' = 0.8, memory_mode: 'str' = 'balanced', somatic: 'dict[str, float] | None' = None) -&gt; 'bool'</dt><dd><span class="code">Store&nbsp;a&nbsp;deliberate&nbsp;memory&nbsp;—&nbsp;the&nbsp;Gabriel's&nbsp;horn&nbsp;is&nbsp;the&nbsp;store.<br>
 &nbsp;<br>
 Deliberate&nbsp;memory&nbsp;stores&nbsp;(conversation&nbsp;turns,&nbsp;learning&nbsp;events)<br>
-bypass&nbsp;STM&nbsp;and&nbsp;go&nbsp;straight&nbsp;to&nbsp;LTM&nbsp;via&nbsp;``store_episode``,&nbsp;which<br>
-returns&nbsp;the&nbsp;real&nbsp;LTM&nbsp;episode&nbsp;ID&nbsp;synchronously.&nbsp;This&nbsp;is&nbsp;distinct<br>
-from&nbsp;raw&nbsp;pre-cognitive&nbsp;events&nbsp;(visual&nbsp;observations,&nbsp;spontaneous<br>
-thoughts)&nbsp;which&nbsp;use&nbsp;``store_event``&nbsp;(the&nbsp;STM&nbsp;path)&nbsp;and&nbsp;are<br>
-filtered&nbsp;by&nbsp;salience&nbsp;during&nbsp;consolidation.<br>
+encode&nbsp;directly&nbsp;into&nbsp;the&nbsp;horn&nbsp;under&nbsp;a&nbsp;horn-native&nbsp;episode&nbsp;id.<br>
+This&nbsp;is&nbsp;distinct&nbsp;from&nbsp;raw&nbsp;pre-cognitive&nbsp;events&nbsp;(visual<br>
+observations,&nbsp;spontaneous&nbsp;thoughts)&nbsp;which&nbsp;use&nbsp;``store_event``<br>
+(the&nbsp;STM&nbsp;path):&nbsp;the&nbsp;daemon&nbsp;still&nbsp;scores&nbsp;those&nbsp;during&nbsp;sleep<br>
+consolidation,&nbsp;and&nbsp;:meth:`sync_promoted_episodes`&nbsp;mirrors&nbsp;the<br>
+survivors&nbsp;into&nbsp;the&nbsp;horn&nbsp;before&nbsp;deleting&nbsp;them&nbsp;from&nbsp;the&nbsp;daemon<br>
+store&nbsp;—&nbsp;the&nbsp;horn&nbsp;ends&nbsp;up&nbsp;holding&nbsp;every&nbsp;episode&nbsp;either&nbsp;way.<br>
 &nbsp;<br>
 After&nbsp;storing,&nbsp;registers&nbsp;a&nbsp;:class:`<a href="#MemoryRecord">MemoryRecord</a>`&nbsp;for&nbsp;Python-side<br>
 consolidation&nbsp;tracking&nbsp;and&nbsp;immediately&nbsp;applies&nbsp;*synaptic<br>
@@ -691,6 +693,21 @@ Args:<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;``True``&nbsp;if&nbsp;applied,&nbsp;``False``&nbsp;if&nbsp;the&nbsp;memory&nbsp;was&nbsp;not&nbsp;found.</span></dd></dl>
+
+<dl><dt><a name="MemorySystem-sync_promoted_episodes"><strong>sync_promoted_episodes</strong></a>(self, *, force: 'bool' = False) -&gt; 'int'</dt><dd><span class="code">Mirror&nbsp;daemon-LTM&nbsp;promotions&nbsp;into&nbsp;the&nbsp;horn,&nbsp;then&nbsp;delete&nbsp;them.<br>
+&nbsp;<br>
+The&nbsp;daemon's&nbsp;STM→LTM&nbsp;consolidation&nbsp;remains&nbsp;the&nbsp;salience&nbsp;scorer<br>
+for&nbsp;raw&nbsp;events,&nbsp;but&nbsp;the&nbsp;horn&nbsp;is&nbsp;the&nbsp;only&nbsp;durable&nbsp;episode&nbsp;store:<br>
+each&nbsp;active&nbsp;LTM&nbsp;episode&nbsp;the&nbsp;horn&nbsp;doesn't&nbsp;already&nbsp;hold&nbsp;is&nbsp;fetched<br>
+with&nbsp;its&nbsp;full&nbsp;encode-time&nbsp;tag,&nbsp;stored&nbsp;into&nbsp;the&nbsp;horn&nbsp;under&nbsp;the<br>
+same&nbsp;id,&nbsp;and&nbsp;deleted&nbsp;from&nbsp;the&nbsp;daemon&nbsp;store.&nbsp;A&nbsp;failed&nbsp;horn&nbsp;write<br>
+skips&nbsp;the&nbsp;delete&nbsp;(nothing&nbsp;is&nbsp;lost);&nbsp;a&nbsp;failed&nbsp;delete&nbsp;leaves&nbsp;a<br>
+harmless&nbsp;duplicate&nbsp;the&nbsp;recall&nbsp;path&nbsp;ignores.<br>
+&nbsp;<br>
+Throttled&nbsp;to&nbsp;``_STM_SYNC_INTERVAL_S``&nbsp;unless&nbsp;``force``&nbsp;—&nbsp;callers<br>
+may&nbsp;invoke&nbsp;it&nbsp;after&nbsp;every&nbsp;``client.consolidate()``.<br>
+&nbsp;<br>
+Returns&nbsp;the&nbsp;number&nbsp;of&nbsp;episodes&nbsp;mirrored&nbsp;this&nbsp;pass.</span></dd></dl>
 
 <dl><dt><a name="MemorySystem-systems_consolidate"><strong>systems_consolidate</strong></a>(self, strength_scale: 'float' = 1.0) -&gt; 'int'</dt><dd><span class="code">Redistribute&nbsp;memories&nbsp;from&nbsp;hippocampal&nbsp;to&nbsp;neocortical&nbsp;storage.<br>
 &nbsp;<br>
@@ -782,7 +799,7 @@ Data descriptors defined here:<br>
 </dl>
 <hr>
 Data and other attributes defined here:<br>
-<dl><dt><strong>__annotations__</strong> = {'_ARCHIVED_GIST_CORTICAL': 'float', '_CAPTURE_DA_THRESHOLD': 'float', '_CAPTURE_GAIN': 'float', '_CAPTURE_NE_THRESHOLD': 'float', '_DEEP_RECALL_DISTANCE_GATE': 'int', '_FORGETTING_TAU': 'float', '_FORGETTING_THRESHOLD': 'float', '_FORGOTTEN_EVICTION_GRACE_MS': 'int', '_HIPPOCAMPAL_DECAY': 'float', '_PROTEIN_POOL_CAP': 'float', ...}</dl>
+<dl><dt><strong>__annotations__</strong> = {'_ARCHIVED_GIST_CORTICAL': 'float', '_CAPTURE_DA_THRESHOLD': 'float', '_CAPTURE_GAIN': 'float', '_CAPTURE_NE_THRESHOLD': 'float', '_DEEP_RECALL_DISTANCE_GATE': 'int', '_FORGETTING_TAU': 'float', '_FORGETTING_THRESHOLD': 'float', '_FORGOTTEN_EVICTION_GRACE_MS': 'int', '_HIPPOCAMPAL_DECAY': 'float', '_HORN_DIST_INTERCEPT': 'float', ...}</dl>
 
 </td></tr></table> <p>
 <table class="section">

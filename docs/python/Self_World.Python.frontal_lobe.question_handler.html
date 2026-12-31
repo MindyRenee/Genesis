@@ -101,6 +101,15 @@ structure&nbsp;mapping,&nbsp;not&nbsp;surface&nbsp;similarity).&nbsp;Candidates&
 half&nbsp;the&nbsp;atoms&nbsp;satisfied&nbsp;are&nbsp;coincidence,&nbsp;not&nbsp;analogy,&nbsp;and<br>
 the&nbsp;question&nbsp;falls&nbsp;through.</span></dd></dl>
 
+<dl><dt><a name="QuestionHandler-question_common_structure"><strong>question_common_structure</strong></a>(self, perception: 'Perception', emotion: 'EmotionalState') -&gt; 'Thought | None'</dt><dd><span class="code">Answer&nbsp;"what&nbsp;do&nbsp;X&nbsp;and&nbsp;Y&nbsp;have&nbsp;in&nbsp;common?"&nbsp;by&nbsp;schema&nbsp;induction.<br>
+&nbsp;<br>
+The&nbsp;parietal&nbsp;abstract&nbsp;reasoner&nbsp;anti-unifies&nbsp;the&nbsp;instances'<br>
+relational&nbsp;skeletons&nbsp;—&nbsp;the&nbsp;relations&nbsp;every&nbsp;instance&nbsp;has&nbsp;in<br>
+common&nbsp;survive,&nbsp;while&nbsp;the&nbsp;things&nbsp;they&nbsp;connect&nbsp;to&nbsp;generalize<br>
+to&nbsp;variables.&nbsp;This&nbsp;is&nbsp;the&nbsp;least-general&nbsp;generalization&nbsp;that<br>
+turns&nbsp;two&nbsp;concrete&nbsp;concepts&nbsp;into&nbsp;the&nbsp;abstract&nbsp;pattern&nbsp;they<br>
+jointly&nbsp;instantiate.</span></dd></dl>
+
 <dl><dt><a name="QuestionHandler-question_compose_reasoning"><strong>question_compose_reasoning</strong></a>(self, perception: 'Perception', emotion: 'EmotionalState', reasoning_results: 'list[ReasoningResult] | None') -&gt; 'Thought | None'</dt><dd><span class="code">Try&nbsp;the&nbsp;thought&nbsp;composer&nbsp;and&nbsp;reasoning&nbsp;results&nbsp;to&nbsp;answer&nbsp;the&nbsp;question.</span></dd></dl>
 
 <dl><dt><a name="QuestionHandler-question_creator_personal"><strong>question_creator_personal</strong></a>(self, lower: 'str', emotion: 'EmotionalState') -&gt; 'Thought | None'</dt><dd><span class="code">Handle&nbsp;creator-related&nbsp;and&nbsp;personal&nbsp;fact&nbsp;lookup&nbsp;questions.</span></dd></dl>

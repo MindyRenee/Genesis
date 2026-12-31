@@ -1,11 +1,26 @@
 """Machine-native language latent geometry using reversible 7-bit ASCII notation.
 
 Text is represented as ASCII character codes (0..127); non-ASCII input is
-escaped reversibly rather than transliterated or UTF-8 encoded. The latent
-vector combines parsed structure with deterministic hashed lexical features.
+escaped reversibly rather than transliterated or UTF-8 encoded. The 32 latent
+coordinates are organized by linguistic level, mirroring the functional
+segregation of language cortex without claiming biological equivalence:
+
+- channels 0-7: utterance-level parse scalars (confidence, coverage,
+  negation, interrogative/imperative force, length, grounding, unresolved
+  material) — the sentence-level pragmatic frame;
+- channels 8-15: thematic-role counts grouped into proto-roles (agent;
+  patient/theme/experiencer; goal; source; beneficiary; instrument;
+  location; time) — predicate-argument structure;
+- channels 16-31: hashed distributional evidence (content terms, grounded
+  concept identities, lexical tokens, speech-act label), normalized by the
+  number of hashed contributions — a deterministic lexical code, not a
+  learned embedding.
+
 A Sinkhorn coupling compares the observed ASCII-code distribution with an
 explicit latent-feature codebook using normalized 7-bit Hamming cost. This is
-an optimal-transport summary, not a learned semantic map or isometry.
+an optimal-transport summary of surface form, not a learned semantic map or
+isometry, and ASCII Hamming distance is a machine-native form metric, not a
+model of human orthographic or phonological similarity.
 
 NumPy only; no LLM, Torch, pretrained weights, or network access.
 """
@@ -24,16 +39,26 @@ import numpy as np
 _LATENT_DIM = 32
 _ASCII_COUNT = 128
 _EPS = 1e-10
-_ROLE_CHANNELS = (
-    "AGENT",
-    "PATIENT",
-    "LOCATION",
-    "SOURCE",
-    "DESTINATION",
-    "INSTRUMENT",
-    "TIME",
-    "CAUSE",
-)
+# Thematic-role channels 8-15. The parser's SemanticRole inventory has
+# eleven members; they are grouped into eight channels following the
+# proto-role analysis (Dowty 1991): PATIENT, THEME, and EXPERIENCER are
+# all proto-patient roles — the entity affected, described, or experiencing
+# — while AGENT is the volitional proto-agent. GOAL is the destination of
+# transfer ("gave X to Y"), distinct from SOURCE. Roles with no dedicated
+# channel (ATTRIBUTE, CAUSE, or future additions) fall back to hashed
+# distributional evidence rather than being silently dropped.
+_ROLE_CHANNELS = {
+    "AGENT": 0,
+    "PATIENT": 1,
+    "THEME": 1,
+    "EXPERIENCER": 1,
+    "GOAL": 2,
+    "SOURCE": 3,
+    "BENEFICIARY": 4,
+    "INSTRUMENT": 5,
+    "LOCATION": 6,
+    "TIME": 7,
+}
 _TOKEN_RE = re.compile(r"\w+|[^\w\s]", re.UNICODE)
 
 
@@ -154,7 +179,8 @@ class LanguageLatentSpace:
     transition residuals, categorical Fisher information over a softmax
     distribution, and entropy-regularized OT between observed cell mass and
     latent-feature mass. The Fisher matrix is for the categorical-logit model;
-    it is not asserted to be invariant under the discrete transcoding.
+    it is not asserted to be invariant under the discrete transcoding, and
+    the feature vector is a deterministic code, not a learned representation.
     """
 
     def __init__(self) -> None:
@@ -182,12 +208,19 @@ class LanguageLatentSpace:
     def observe(
         self, text: str, comprehension: Any, *, direction: str = "inbound"
     ) -> dict[str, Any]:
-        """Observe.
+        """Update geometry from one utterance and return its diagnostic snapshot.
 
         Args:
-            text: The text to process.
-            comprehension: The comprehension.
-            direction: The direction.
+            text: The utterance text; arbitrary Unicode is ASCII-escaped.
+            comprehension: The parse result (a Comprehension output, or None
+                for outbound text that bypassed parsing).
+            direction: "inbound", "outbound", or "internal" — records the
+                direction of travel without judging semantic correctness.
+
+        Returns:
+            A detached snapshot of the post-update geometry: latent state,
+            ASCII distribution, OT coupling diagnostics, transition
+            residual, covariance diagonal, and Fisher volume.
         """
         with self._lock:
             return self._observe(text, comprehension, direction=direction)
@@ -205,8 +238,9 @@ class LanguageLatentSpace:
         if direction not in {"inbound", "outbound", "internal"}:
             raise ValueError("direction must be inbound, outbound, or internal")
         codes, bit_length = encode_ascii(text)
-        self._last_codes = codes
-        self._last_bit_length = bit_length
+        # ASCII NUL (index 0) doubles as the explicit empty-utterance
+        # symbol; a literal NUL byte in text is pathological and its
+        # collision with the blank cell is accepted.
         features = self._features(text, comprehension)
         histogram = _ascii_histogram(codes if codes else (0,))
         # Each signed latent coordinate maps to a pair of ASCII-indexed
@@ -250,6 +284,11 @@ class LanguageLatentSpace:
             else np.zeros_like(self._m2)
         )
         self._last_state = features.copy()
+        # The reversible transcript is committed only after every update
+        # step has succeeded, so decode_last() never echoes an utterance
+        # that failed to be observed.
+        self._last_codes = codes
+        self._last_bit_length = bit_length
         snapshot = {
             "version": 1,
             "observations": self._observations,
@@ -286,7 +325,17 @@ class LanguageLatentSpace:
 
     @staticmethod
     def _features(text: str, result: Any) -> np.ndarray:
+        """Encode one utterance into the 32 coordinate channels.
+
+        Channels 0-7 hold utterance-level parse scalars, 8-15 hold
+        thematic-role counts, and 16-31 hold hashed distributional
+        evidence normalized by the number of hashed contributions.
+        Blake2b bucketing is a deterministic code, not a learned
+        embedding; equal payloads always land in the same channel.
+        """
         tokens = _TOKEN_RE.findall(text.casefold())
+        grounded = getattr(result, "grounded", ()) or ()
+        propositions = getattr(result, "propositions", ()) or ()
         vector = np.zeros(_LATENT_DIM, dtype=np.float64)
         vector[:8] = (
             LanguageLatentSpace._parse_number(result, "confidence", 0.0),
@@ -298,59 +347,61 @@ class LanguageLatentSpace:
             min(
                 1.0,
                 (
-                    sum(bool(getattr(item, "fully_grounded", False)) for item in result.grounded)
-                    / len(result.grounded)
+                    sum(bool(getattr(item, "fully_grounded", False)) for item in grounded)
+                    / len(grounded)
                 )
-                if getattr(result, "grounded", None)
-                else len(getattr(result, "propositions", ()) or ()) / 8.0,
+                if grounded
+                else len(propositions) / 8.0,
             ),
             min(1.0, len(getattr(result, "unresolved_tokens", ()) or ()) / max(1, len(tokens))),
         )
-        speech_act = getattr(getattr(result, "speech_act", None), "name", "")
-        if not speech_act:
-            speech_act = str(getattr(result, "speech_act", ""))
-        digest = hashlib.blake2b(
-            speech_act.casefold().encode("ascii", errors="backslashreplace"),
-            digest_size=8,
-        ).digest()
-        vector[8 + digest[0] % 8] += 1.0
-
-        propositions = getattr(result, "propositions", ()) or ()
+        # Thematic-role structure occupies channels 8-15 exclusively —
+        # predicate-argument structure must not share channels with the
+        # pragmatic speech-act signal. Roles outside the eight proto-role
+        # channels are preserved as hashed evidence instead of dropped.
+        unmapped_roles: list[str] = []
         for proposition in propositions:
             roles = getattr(proposition, "roles", {}) or {}
             for role in roles:
                 role_name = getattr(role, "name", str(role)).upper()
-                if role_name in _ROLE_CHANNELS:
-                    vector[8 + _ROLE_CHANNELS.index(role_name)] += 1.0
+                channel = _ROLE_CHANNELS.get(role_name)
+                if channel is None:
+                    unmapped_roles.append("role:" + role_name.casefold())
+                else:
+                    vector[8 + channel] += 1.0
+        # Hashed distributional evidence: content terms, grounded concept
+        # identities, the speech-act label, and lexical tokens all compete
+        # for channels 16-31. Every contribution is counted so the
+        # normalization reflects the actual evidence mass.
+        hashed: list[str] = []
+        for proposition in propositions:
             for slot in ("subject", "predicate", "object"):
                 term = str(getattr(proposition, slot, "") or "").casefold().strip()
                 if term:
-                    token_digest = hashlib.blake2b(
-                        term.encode("ascii", errors="backslashreplace"), digest_size=8
-                    ).digest()
-                    vector[16 + token_digest[0] % 16] += -1.0 if token_digest[1] & 1 else 1.0
-        grounded = getattr(result, "grounded", ()) or ()
+                    hashed.append(term)
+        speech_act = getattr(getattr(result, "speech_act", None), "name", "")
+        if not speech_act:
+            speech_act = str(getattr(result, "speech_act", ""))
+        if speech_act:
+            hashed.append("speech_act:" + speech_act.casefold())
         for proposition in grounded:
             arguments = [
                 getattr(proposition, "subject", None),
                 getattr(proposition, "object", None),
-                *getattr(proposition, "roles", {}).values(),
+                *(getattr(proposition, "roles", None) or {}).values(),
             ]
             for argument in arguments:
                 concept_id = getattr(argument, "concept_id", None)
-                if not isinstance(concept_id, str) or not concept_id:
-                    continue
-                concept_digest = hashlib.blake2b(
-                    ("concept:" + concept_id).encode("ascii", errors="backslashreplace"),
-                    digest_size=8,
-                ).digest()
-                vector[16 + concept_digest[0] % 16] += -1.0 if concept_digest[1] & 1 else 1.0
-        for token in tokens:
-            token_digest = hashlib.blake2b(
-                token.encode("ascii", errors="backslashreplace"), digest_size=8
+                if isinstance(concept_id, str) and concept_id:
+                    hashed.append("concept:" + concept_id)
+        hashed.extend(unmapped_roles)
+        hashed.extend(tokens)
+        for payload in hashed:
+            digest = hashlib.blake2b(
+                payload.encode("ascii", errors="backslashreplace"), digest_size=8
             ).digest()
-            vector[16 + token_digest[0] % 16] += -1.0 if token_digest[1] & 1 else 1.0
-        vector[16:] /= max(1.0, math.sqrt(len(tokens) + 3 * len(propositions)))
+            vector[16 + digest[0] % 16] += -1.0 if digest[1] & 1 else 1.0
+        vector[16:] /= max(1.0, math.sqrt(len(hashed)))
         if not np.all(np.isfinite(vector)):
             raise ValueError("language latent features must be finite")
         return vector
@@ -372,6 +423,8 @@ class LanguageLatentSpace:
                 "mean": self._mean.tolist(),
                 "m2": self._m2.tolist(),
                 "last_state": self._last_state.tolist(),
+                "last_codes": list(self._last_codes),
+                "last_bit_length": self._last_bit_length,
                 "last_snapshot": deepcopy(self._last_snapshot),
             }
 
@@ -398,8 +451,23 @@ class LanguageLatentSpace:
         last_snapshot = data.get("last_snapshot", {})
         if not isinstance(last_snapshot, dict):
             raise ValueError("invalid language latent snapshot")
+        raw_codes = data.get("last_codes", [])
+        if not isinstance(raw_codes, list) or any(
+            isinstance(code, bool) or not isinstance(code, int) or not 0 <= code < 128
+            for code in raw_codes
+        ):
+            raise ValueError("invalid language latent ASCII transcript")
+        last_bit_length = data.get("last_bit_length", 7 * len(raw_codes))
+        if (
+            isinstance(last_bit_length, bool)
+            or not isinstance(last_bit_length, int)
+            or last_bit_length != 7 * len(raw_codes)
+        ):
+            raise ValueError("invalid language latent bit length")
         self._observations = observations
         self._mean = mean.copy()
         self._m2 = m2.copy()
         self._last_state = last_state.copy()
+        self._last_codes = tuple(raw_codes)
+        self._last_bit_length = last_bit_length
         self._last_snapshot = deepcopy(last_snapshot)

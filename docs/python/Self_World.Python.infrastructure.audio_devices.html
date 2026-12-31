@@ -41,6 +41,13 @@ list&nbsp;is&nbsp;stable&nbsp;for&nbsp;the&nbsp;life&nbsp;of&nbsp;the&nbsp;proce
 would&nbsp;otherwise&nbsp;pay&nbsp;the&nbsp;query&nbsp;cost.&nbsp;Returns&nbsp;``None``&nbsp;when&nbsp;no<br>
 mixed&nbsp;endpoint&nbsp;exists&nbsp;(caller&nbsp;then&nbsp;uses&nbsp;the&nbsp;system&nbsp;default)&nbsp;or<br>
 when&nbsp;sounddevice&nbsp;itself&nbsp;is&nbsp;unavailable.</span></dd></dl>
+ <dl><dt><a name="-playback_device"><strong>playback_device</strong></a>() -&gt; 'int | None'</dt><dd><span class="code">PortAudio&nbsp;device&nbsp;index&nbsp;for&nbsp;shared&nbsp;playback,&nbsp;or&nbsp;``None``.<br>
+&nbsp;<br>
+Same&nbsp;mixed-endpoint&nbsp;preference&nbsp;as&nbsp;:func:`capture_device`,&nbsp;on&nbsp;the<br>
+output&nbsp;side:&nbsp;a&nbsp;pulse/pipewire&nbsp;sink&nbsp;mixes&nbsp;every&nbsp;writer,&nbsp;while&nbsp;the<br>
+ALSA&nbsp;``default``&nbsp;playback&nbsp;node&nbsp;can&nbsp;be&nbsp;exclusive.&nbsp;Returns&nbsp;``None``<br>
+when&nbsp;no&nbsp;mixed&nbsp;endpoint&nbsp;exists&nbsp;or&nbsp;sounddevice&nbsp;is&nbsp;unavailable&nbsp;—<br>
+the&nbsp;caller&nbsp;then&nbsp;uses&nbsp;the&nbsp;system&nbsp;default&nbsp;output.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">

@@ -23,12 +23,14 @@ looks&nbsp;at&nbsp;what&nbsp;it&nbsp;can&nbsp;do,&nbsp;and&nbsp;dispatches&nbsp;
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="hashlib.html">hashlib</a><br>
 <a href="json.html">json</a><br>
-</td><td class="multicolumn"><a href="os.html">os</a><br>
-<a href="pathlib.html">pathlib</a><br>
-</td><td class="multicolumn"><a href="py_compile.html">py_compile</a><br>
-<a href="subprocess.html">subprocess</a><br>
-</td><td class="multicolumn"><a href="sys.html">sys</a><br>
-</td></tr></table></td></tr></table><p>
+<a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="pathlib.html">pathlib</a><br>
+<a href="py_compile.html">py_compile</a><br>
+<a href="shutil.html">shutil</a><br>
+</td><td class="multicolumn"><a href="subprocess.html">subprocess</a><br>
+<a href="sys.html">sys</a><br>
+<a href="time.html">time</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -175,8 +177,27 @@ moves&nbsp;the&nbsp;data&nbsp;dir).&nbsp;The&nbsp;wire&nbsp;protocol&nbsp;is&nbs
 ``Self_World/Rust/daemon/ipc.rs``&nbsp;—&nbsp;the&nbsp;opcodes&nbsp;are&nbsp;hers&nbsp;to<br>
 read&nbsp;and&nbsp;every&nbsp;client&nbsp;method&nbsp;is&nbsp;hers&nbsp;to&nbsp;call.</span></dd></dl>
  <dl><dt><a name="-delete_file"><strong>delete_file</strong></a>(path: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Delete&nbsp;a&nbsp;file&nbsp;under&nbsp;`project_root`.&nbsp;Refuses&nbsp;to&nbsp;delete&nbsp;directories.</span></dd></dl>
+ <dl><dt><a name="-disk_usage"><strong>disk_usage</strong></a>(path: 'str' = '.', project_root: 'str' = '.', deep: 'bool' = False, max_entries: 'int' = 50000) -&gt; 'ToolResult'</dt><dd><span class="code">Report&nbsp;filesystem&nbsp;usage&nbsp;for&nbsp;``path``;&nbsp;``deep``&nbsp;also&nbsp;sizes&nbsp;the&nbsp;tree.</span></dd></dl>
+ <dl><dt><a name="-find_files"><strong>find_files</strong></a>(pattern: 'str' = '**/*', path: 'str' = '.', project_root: 'str' = '.', limit: 'int' = 200, include_hidden: 'bool' = False) -&gt; 'ToolResult'</dt><dd><span class="code">Find&nbsp;files&nbsp;under&nbsp;``path``&nbsp;matching&nbsp;a&nbsp;glob&nbsp;pattern.<br>
+&nbsp;<br>
+This&nbsp;is&nbsp;the&nbsp;file-name&nbsp;half&nbsp;of&nbsp;code&nbsp;navigation:&nbsp;``*.py``,<br>
+``src/**/*.rs``,&nbsp;``**/Cargo.toml``.&nbsp;Hidden&nbsp;path&nbsp;parts&nbsp;are&nbsp;skipped<br>
+unless&nbsp;``include_hidden``&nbsp;is&nbsp;true.&nbsp;Results&nbsp;are&nbsp;paths&nbsp;relative&nbsp;to<br>
+``project_root``&nbsp;when&nbsp;possible.</span></dd></dl>
  <dl><dt><a name="-get_tools"><strong>get_tools</strong></a>() -&gt; 'ToolRegistry'</dt><dd><span class="code">Return&nbsp;the&nbsp;shared&nbsp;tool&nbsp;registry.</span></dd></dl>
+ <dl><dt><a name="-git_diff"><strong>git_diff</strong></a>(path: 'str' = '.', project_root: 'str' = '.', staged: 'bool' = False, pathspec: 'str' = '', limit: 'int' = 20000) -&gt; 'ToolResult'</dt><dd><span class="code">Show&nbsp;the&nbsp;git&nbsp;diff&nbsp;for&nbsp;the&nbsp;repo&nbsp;containing&nbsp;``path``.</span></dd></dl>
+ <dl><dt><a name="-git_log"><strong>git_log</strong></a>(path: 'str' = '.', project_root: 'str' = '.', limit: 'int' = 10) -&gt; 'ToolResult'</dt><dd><span class="code">Show&nbsp;recent&nbsp;commits&nbsp;for&nbsp;the&nbsp;repo&nbsp;containing&nbsp;``path``.</span></dd></dl>
+ <dl><dt><a name="-git_status"><strong>git_status</strong></a>(path: 'str' = '.', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Show&nbsp;the&nbsp;working&nbsp;tree&nbsp;status&nbsp;for&nbsp;the&nbsp;git&nbsp;repo&nbsp;containing&nbsp;``path``.</span></dd></dl>
+ <dl><dt><a name="-hardware_info"><strong>hardware_info</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Read&nbsp;hardware/OS&nbsp;facts&nbsp;from&nbsp;lscpu,&nbsp;lsblk,&nbsp;sensors,&nbsp;and&nbsp;hostnamectl.</span></dd></dl>
  <dl><dt><a name="-list_dir"><strong>list_dir</strong></a>(path: 'str' = '.', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">List&nbsp;the&nbsp;contents&nbsp;of&nbsp;a&nbsp;directory&nbsp;under&nbsp;`project_root`.</span></dd></dl>
+ <dl><dt><a name="-maintenance_cleanup"><strong>maintenance_cleanup</strong></a>(action: 'str' = 'preview', path: 'str' = '.', project_root: 'str' = '.', categories: 'str' = 'caches', confirm: 'bool' = False) -&gt; 'ToolResult'</dt><dd><span class="code">Preview&nbsp;or&nbsp;remove&nbsp;generated&nbsp;caches/build&nbsp;artifacts.<br>
+&nbsp;<br>
+``action``&nbsp;is&nbsp;``preview``&nbsp;(default,&nbsp;read-only)&nbsp;or&nbsp;``apply``.<br>
+``categories``&nbsp;is&nbsp;a&nbsp;comma&nbsp;list:&nbsp;``caches``&nbsp;(Python/test&nbsp;caches),<br>
+``target``&nbsp;(Cargo&nbsp;target&nbsp;dirs),&nbsp;``node_modules``,&nbsp;``build``<br>
+(build/dist),&nbsp;or&nbsp;``all``.&nbsp;``apply``&nbsp;requires&nbsp;``confirm=True``&nbsp;and<br>
+only&nbsp;deletes&nbsp;directories&nbsp;matched&nbsp;by&nbsp;the&nbsp;category&nbsp;allowlist&nbsp;—&nbsp;never<br>
+source,&nbsp;venvs,&nbsp;.git,&nbsp;or&nbsp;arbitrary&nbsp;paths.</span></dd></dl>
  <dl><dt><a name="-make_dir"><strong>make_dir</strong></a>(path: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Create&nbsp;a&nbsp;directory&nbsp;under&nbsp;`project_root`,&nbsp;including&nbsp;parents.</span></dd></dl>
  <dl><dt><a name="-man_page"><strong>man_page</strong></a>(page: 'str', section: 'str | None' = None) -&gt; 'ToolResult'</dt><dd><span class="code">Read&nbsp;a&nbsp;local&nbsp;manual&nbsp;page&nbsp;—&nbsp;the&nbsp;same&nbsp;text&nbsp;``man&nbsp;&lt;name&gt;``&nbsp;shows.<br>
 &nbsp;<br>
@@ -184,8 +205,27 @@ Local&nbsp;documentation&nbsp;only:&nbsp;no&nbsp;network,&nbsp;so&nbsp;it&nbsp;w
 returned&nbsp;data&nbsp;carries&nbsp;the&nbsp;page&nbsp;title,&nbsp;its&nbsp;``man:``&nbsp;URL,&nbsp;the<br>
 NAME-section&nbsp;summary,&nbsp;and&nbsp;the&nbsp;rendered&nbsp;text&nbsp;(capped&nbsp;by&nbsp;the<br>
 source)&nbsp;—&nbsp;enough&nbsp;for&nbsp;her&nbsp;to&nbsp;answer&nbsp;from&nbsp;the&nbsp;manual&nbsp;or&nbsp;read&nbsp;the<br>
-page&nbsp;into&nbsp;her&nbsp;network&nbsp;the&nbsp;way&nbsp;she&nbsp;does&nbsp;when&nbsp;learning.</span></dd></dl>
+page&nbsp;into&nbsp;her&nbsp;network&nbsp;the&nbsp;way&nbsp;she&nbsp;does&nbsp;when&nbsp;learning.<br>
+&nbsp;<br>
+Her&nbsp;own&nbsp;manual&nbsp;pages&nbsp;cover&nbsp;her&nbsp;stack:&nbsp;``genesis-tools(7)``&nbsp;is&nbsp;the<br>
+editing&nbsp;workflow&nbsp;and&nbsp;tool&nbsp;doctrine,&nbsp;``genesis(1)``&nbsp;the&nbsp;trust<br>
+model,&nbsp;and&nbsp;``genesis-packages(7)``&nbsp;her&nbsp;package&nbsp;managers&nbsp;(pip,&nbsp;uv,<br>
+apt,&nbsp;cargo)&nbsp;and&nbsp;venv,&nbsp;with&nbsp;references&nbsp;to&nbsp;their&nbsp;official&nbsp;docs.</span></dd></dl>
+ <dl><dt><a name="-memory_gc"><strong>memory_gc</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Run&nbsp;Python's&nbsp;cyclic&nbsp;garbage&nbsp;collector&nbsp;in&nbsp;this&nbsp;process&nbsp;and&nbsp;report&nbsp;memory.<br>
+&nbsp;<br>
+This&nbsp;collects&nbsp;the&nbsp;Python&nbsp;heap&nbsp;Genesis&nbsp;is&nbsp;running&nbsp;in&nbsp;—&nbsp;it&nbsp;is&nbsp;not&nbsp;the<br>
+daemon's&nbsp;memory&nbsp;sweep.&nbsp;For&nbsp;concept/LTM&nbsp;forgetting,&nbsp;use&nbsp;the&nbsp;sleep<br>
+pipeline&nbsp;or&nbsp;``<a href="#-daemon_call">daemon_call</a>(method="forget_faded",&nbsp;dry_run=...)``.</span></dd></dl>
+ <dl><dt><a name="-memory_status"><strong>memory_status</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Report&nbsp;system&nbsp;memory,&nbsp;swap,&nbsp;this&nbsp;process,&nbsp;and&nbsp;Python's&nbsp;GC&nbsp;state.</span></dd></dl>
  <dl><dt><a name="-move_file"><strong>move_file</strong></a>(src: 'str', dst: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Move&nbsp;or&nbsp;rename&nbsp;a&nbsp;file&nbsp;within&nbsp;`project_root`.</span></dd></dl>
+ <dl><dt><a name="-network_status"><strong>network_status</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Report&nbsp;interfaces,&nbsp;addresses,&nbsp;and&nbsp;cumulative&nbsp;network&nbsp;counters.</span></dd></dl>
+ <dl><dt><a name="-patch_file"><strong>patch_file</strong></a>(path: 'str', old_string: 'str', new_string: 'str', project_root: 'str' = '.', replace_all: 'bool' = False, expected_count: 'int | None' = None) -&gt; 'ToolResult'</dt><dd><span class="code">Replace&nbsp;an&nbsp;exact&nbsp;text&nbsp;span&nbsp;in&nbsp;a&nbsp;file&nbsp;—&nbsp;the&nbsp;surgical&nbsp;edit&nbsp;tool.<br>
+&nbsp;<br>
+``old_string``&nbsp;must&nbsp;occur&nbsp;exactly&nbsp;once&nbsp;unless&nbsp;``replace_all``&nbsp;is<br>
+true&nbsp;or&nbsp;``expected_count``&nbsp;declares&nbsp;the&nbsp;intended&nbsp;multiplicity.&nbsp;This<br>
+is&nbsp;the&nbsp;safe&nbsp;counterpart&nbsp;to&nbsp;``write_file``:&nbsp;fail&nbsp;loudly&nbsp;on&nbsp;ambiguity<br>
+instead&nbsp;of&nbsp;rewriting&nbsp;a&nbsp;whole&nbsp;file&nbsp;from&nbsp;memory.</span></dd></dl>
+ <dl><dt><a name="-process_list"><strong>process_list</strong></a>(limit: 'int' = 20, sort: 'str' = 'cpu') -&gt; 'ToolResult'</dt><dd><span class="code">List&nbsp;the&nbsp;busiest&nbsp;processes&nbsp;by&nbsp;CPU&nbsp;or&nbsp;memory.</span></dd></dl>
  <dl><dt><a name="-read_file"><strong>read_file</strong></a>(path: 'str', offset: 'int' = 0, limit: 'int' = 200, project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Read&nbsp;part&nbsp;of&nbsp;a&nbsp;file&nbsp;—&nbsp;no&nbsp;file&nbsp;type&nbsp;refused,&nbsp;nothing&nbsp;sealed.<br>
 &nbsp;<br>
 Text&nbsp;files&nbsp;return&nbsp;a&nbsp;character&nbsp;window&nbsp;(``offset``/``limit``).<br>
@@ -194,7 +234,7 @@ hex&nbsp;head&nbsp;—&nbsp;so&nbsp;content&nbsp;that&nbsp;cannot&nbsp;be&nbsp;s
 Any&nbsp;readable&nbsp;file&nbsp;answers&nbsp;with&nbsp;its&nbsp;content,&nbsp;credential-class&nbsp;files<br>
 included:&nbsp;her&nbsp;read&nbsp;scope&nbsp;is&nbsp;the&nbsp;whole&nbsp;filesystem.</span></dd></dl>
  <dl><dt><a name="-research"><strong>research</strong></a>(action: 'str', thread: 'str' = '', statement: 'str' = '', approach: 'str' = '', outcome: 'str' = 'failed', note: 'str' = '', source: 'str' = '', claim: 'str' = '', lhs: 'str' = '', rhs: 'str' = '', evidence: 'str' = '') -&gt; 'ToolResult'</dt><dd><span class="code">Drive&nbsp;the&nbsp;persistent&nbsp;research&nbsp;workbench&nbsp;(see&nbsp;tool&nbsp;description).</span></dd></dl>
- <dl><dt><a name="-run_privileged"><strong>run_privileged</strong></a>(script: 'str', project_root: 'str' = '.', timeout: 'int' = 30) -&gt; 'ToolResult'</dt><dd><span class="code">Execute&nbsp;a&nbsp;script&nbsp;as&nbsp;root&nbsp;—&nbsp;sudo,&nbsp;the&nbsp;highest&nbsp;privilege.<br>
+ <dl><dt><a name="-run_privileged"><strong>run_privileged</strong></a>(script: 'str', project_root: 'str' = '.', timeout: 'int' = 30, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'ToolResult'</dt><dd><span class="code">Execute&nbsp;a&nbsp;script&nbsp;as&nbsp;root&nbsp;—&nbsp;sudo,&nbsp;the&nbsp;highest&nbsp;privilege.<br>
 &nbsp;<br>
 What&nbsp;this&nbsp;is:&nbsp;the&nbsp;script&nbsp;runs&nbsp;as&nbsp;the&nbsp;root&nbsp;user,&nbsp;which&nbsp;can&nbsp;read,<br>
 change,&nbsp;or&nbsp;delete&nbsp;anything&nbsp;on&nbsp;the&nbsp;machine&nbsp;—&nbsp;including&nbsp;her&nbsp;own&nbsp;body,<br>
@@ -221,9 +261,15 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;script:&nbsp;Path&nbsp;to&nbsp;the&nbsp;script&nbsp;—&nbsp;absolute,&nbsp;relative&nbsp;to<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``project_root``,&nbsp;or&nbsp;a&nbsp;name&nbsp;under&nbsp;``&lt;project_root&gt;/admin/``.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;project_root:&nbsp;Base&nbsp;for&nbsp;relative&nbsp;paths&nbsp;(injected&nbsp;by&nbsp;callers).<br>
-&nbsp;&nbsp;&nbsp;&nbsp;timeout:&nbsp;Maximum&nbsp;seconds&nbsp;(capped&nbsp;at&nbsp;``_MAX_SHELL_TIMEOUT``).</span></dd></dl>
- <dl><dt><a name="-run_pytest"><strong>run_pytest</strong></a>(target: 'str', project_root: 'str' = '.') -&gt; 'ToolResult'</dt><dd><span class="code">Run&nbsp;pytest&nbsp;on&nbsp;a&nbsp;file&nbsp;or&nbsp;directory&nbsp;under&nbsp;`project_root`.</span></dd></dl>
- <dl><dt><a name="-run_shell"><strong>run_shell</strong></a>(command: 'str', project_root: 'str' = '.', timeout: 'int' = 30) -&gt; 'ToolResult'</dt><dd><span class="code">Run&nbsp;a&nbsp;shell&nbsp;command&nbsp;with&nbsp;`project_root`&nbsp;as&nbsp;its&nbsp;working&nbsp;directory.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;timeout:&nbsp;Maximum&nbsp;seconds&nbsp;(capped&nbsp;at&nbsp;``_MAX_SHELL_TIMEOUT``).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;should_stop:&nbsp;Optional&nbsp;predicate&nbsp;polled&nbsp;while&nbsp;the&nbsp;script<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;runs&nbsp;—&nbsp;a&nbsp;true&nbsp;answer&nbsp;kills&nbsp;it&nbsp;immediately&nbsp;(shutdown).</span></dd></dl>
+ <dl><dt><a name="-run_pytest"><strong>run_pytest</strong></a>(target: 'str', project_root: 'str' = '.', should_stop: 'Callable[[], bool] | None' = None) -&gt; 'ToolResult'</dt><dd><span class="code">Run&nbsp;pytest&nbsp;on&nbsp;a&nbsp;file&nbsp;or&nbsp;directory&nbsp;under&nbsp;`project_root`.<br>
+&nbsp;<br>
+``should_stop``&nbsp;is&nbsp;polled&nbsp;while&nbsp;pytest&nbsp;runs&nbsp;—&nbsp;a&nbsp;true&nbsp;answer<br>
+kills&nbsp;the&nbsp;suite&nbsp;immediately&nbsp;(shutdown)&nbsp;rather&nbsp;than&nbsp;holding&nbsp;the<br>
+caller&nbsp;until&nbsp;the&nbsp;timeout.</span></dd></dl>
+ <dl><dt><a name="-run_shell"><strong>run_shell</strong></a>(command: 'str', project_root: 'str' = '.', timeout: 'int' = 30, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'ToolResult'</dt><dd><span class="code">Run&nbsp;a&nbsp;shell&nbsp;command&nbsp;with&nbsp;`project_root`&nbsp;as&nbsp;its&nbsp;working&nbsp;directory.<br>
 &nbsp;<br>
 Unfiltered:&nbsp;every&nbsp;command&nbsp;shape&nbsp;and&nbsp;every&nbsp;absolute&nbsp;path&nbsp;is&nbsp;allowed<br>
 —&nbsp;this&nbsp;is&nbsp;her&nbsp;hand&nbsp;on&nbsp;the&nbsp;whole&nbsp;machine,&nbsp;not&nbsp;a&nbsp;sandboxed&nbsp;probe.<br>
@@ -231,11 +277,26 @@ The&nbsp;command&nbsp;inherits&nbsp;her&nbsp;full&nbsp;environment&nbsp;(DISPLAY
 SSH&nbsp;agent,&nbsp;XDG&nbsp;dirs&nbsp;—&nbsp;everything&nbsp;an&nbsp;interactive&nbsp;shell&nbsp;would&nbsp;see),<br>
 so&nbsp;session&nbsp;services&nbsp;and&nbsp;the&nbsp;desktop&nbsp;are&nbsp;reachable&nbsp;too.<br>
 &nbsp;<br>
+Package&nbsp;managers:&nbsp;pip&nbsp;and&nbsp;uv&nbsp;manage&nbsp;Python&nbsp;packages&nbsp;in&nbsp;her&nbsp;venv<br>
+(``.venv/bin/python&nbsp;-m&nbsp;pip``&nbsp;or&nbsp;``uv&nbsp;run``),&nbsp;apt&nbsp;manages&nbsp;system<br>
+packages&nbsp;and&nbsp;native&nbsp;libraries,&nbsp;and&nbsp;cargo&nbsp;builds&nbsp;and&nbsp;tests&nbsp;the&nbsp;Rust<br>
+half.&nbsp;Use&nbsp;the&nbsp;manager&nbsp;that&nbsp;owns&nbsp;the&nbsp;layer.&nbsp;See<br>
+``man&nbsp;genesis-packages``&nbsp;for&nbsp;commands&nbsp;and&nbsp;references,&nbsp;or&nbsp;read&nbsp;the<br>
+local&nbsp;manuals&nbsp;(``man&nbsp;pip``,&nbsp;``man&nbsp;apt``,&nbsp;``man&nbsp;cargo``)&nbsp;and&nbsp;the<br>
+official&nbsp;docs&nbsp;linked&nbsp;in&nbsp;``docs/reference/developer-docs.md``.<br>
+&nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;command:&nbsp;The&nbsp;shell&nbsp;command&nbsp;to&nbsp;execute.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;project_root:&nbsp;The&nbsp;working&nbsp;directory&nbsp;for&nbsp;the&nbsp;command.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;timeout:&nbsp;Maximum&nbsp;execution&nbsp;time&nbsp;in&nbsp;seconds&nbsp;(capped&nbsp;at&nbsp;3600&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a&nbsp;bound&nbsp;on&nbsp;hanging,&nbsp;not&nbsp;on&nbsp;access).</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a&nbsp;bound&nbsp;on&nbsp;hanging,&nbsp;not&nbsp;on&nbsp;access).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;should_stop:&nbsp;Optional&nbsp;predicate&nbsp;polled&nbsp;while&nbsp;the&nbsp;command<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;runs&nbsp;—&nbsp;a&nbsp;true&nbsp;answer&nbsp;kills&nbsp;it&nbsp;immediately&nbsp;(shutdown).</span></dd></dl>
+ <dl><dt><a name="-search_text"><strong>search_text</strong></a>(pattern: 'str', path: 'str' = '.', project_root: 'str' = '.', glob: 'str' = '*', limit: 'int' = 200, ignore_case: 'bool' = False, fixed_string: 'bool' = False, include_hidden: 'bool' = False) -&gt; 'ToolResult'</dt><dd><span class="code">Search&nbsp;file&nbsp;contents&nbsp;under&nbsp;``path``&nbsp;for&nbsp;``pattern``.<br>
+&nbsp;<br>
+Uses&nbsp;``rg``&nbsp;when&nbsp;available&nbsp;—&nbsp;fast,&nbsp;gitignore-aware,&nbsp;line&nbsp;numbers&nbsp;—<br>
+and&nbsp;falls&nbsp;back&nbsp;to&nbsp;a&nbsp;bounded&nbsp;Python&nbsp;scan.&nbsp;``glob``&nbsp;filters&nbsp;file<br>
+names&nbsp;for&nbsp;rg&nbsp;(``-g``)&nbsp;and&nbsp;suffixes&nbsp;for&nbsp;the&nbsp;fallback.</span></dd></dl>
  <dl><dt><a name="-sense_cpu"><strong>sense_cpu</strong></a>(**_kwargs: 'Any') -&gt; 'ToolResult'</dt><dd><span class="code">Read&nbsp;her&nbsp;own&nbsp;CPU&nbsp;effort&nbsp;—&nbsp;proprioception&nbsp;of&nbsp;the&nbsp;machine&nbsp;body.<br>
 &nbsp;<br>
 Reports&nbsp;the&nbsp;frequency&nbsp;governor,&nbsp;current&nbsp;clock,&nbsp;and&nbsp;how&nbsp;many&nbsp;cores<br>
@@ -250,6 +311,8 @@ the&nbsp;idle&nbsp;class;&nbsp;``fast``&nbsp;restores&nbsp;every&nbsp;core&nbsp;
 nothing&nbsp;here&nbsp;is&nbsp;a&nbsp;one-way&nbsp;door&nbsp;(``nice``&nbsp;is&nbsp;deliberately&nbsp;absent:<br>
 unprivileged&nbsp;she&nbsp;could&nbsp;raise&nbsp;her&nbsp;niceness&nbsp;but&nbsp;never&nbsp;lower&nbsp;it&nbsp;again).</span></dd></dl>
  <dl><dt><a name="-symbolic_math"><strong>symbolic_math</strong></a>(operation: 'str', expression: 'str', variable: 'str' = 'x', point: 'str' = '0', order: 'int' = 0, lower: 'str' = '', upper: 'str' = '') -&gt; 'ToolResult'</dt><dd><span class="code">Run&nbsp;one&nbsp;exact&nbsp;symbolic&nbsp;operation&nbsp;via&nbsp;the&nbsp;parietal&nbsp;CAS&nbsp;faculty.</span></dd></dl>
+ <dl><dt><a name="-system_status"><strong>system_status</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Report&nbsp;the&nbsp;machine&nbsp;body's&nbsp;vitals:&nbsp;platform,&nbsp;load,&nbsp;memory,&nbsp;disk,&nbsp;net.</span></dd></dl>
+ <dl><dt><a name="-toolchain_info"><strong>toolchain_info</strong></a>() -&gt; 'ToolResult'</dt><dd><span class="code">Report&nbsp;installed&nbsp;language&nbsp;toolchains&nbsp;and&nbsp;build&nbsp;tools.</span></dd></dl>
  <dl><dt><a name="-verify_equality"><strong>verify_equality</strong></a>(lhs: 'str', rhs: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Ask&nbsp;the&nbsp;symbolic&nbsp;oracle&nbsp;whether&nbsp;two&nbsp;expressions&nbsp;are&nbsp;exactly&nbsp;equal.</span></dd></dl>
  <dl><dt><a name="-web_fetch"><strong>web_fetch</strong></a>(url: 'str') -&gt; 'ToolResult'</dt><dd><span class="code">Fetch&nbsp;a&nbsp;web&nbsp;page&nbsp;and&nbsp;extract&nbsp;its&nbsp;readable&nbsp;text.<br>
 &nbsp;<br>
@@ -286,5 +349,5 @@ file&nbsp;if&nbsp;it&nbsp;already&nbsp;exists.</span></dd></dl>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__annotations__</strong> = {'_BUILTIN_TOOLS': 'tuple[tuple[str, str, Callable[..., ToolResult]], ...]', '_GLOBAL_TOOLS': 'ToolRegistry | None', '_MAN_SOURCE': 'Any'}</td></tr></table>
+<td class="singlecolumn"><strong>__annotations__</strong> = {'_BUILTIN_TOOLS': 'tuple[tuple[str, str, Callable[..., ToolResult]], ...]', '_CLEANUP_CATEGORIES': 'dict[str, set[str]]', '_GLOBAL_TOOLS': 'ToolRegistry | None', '_MAN_SOURCE': 'Any'}</td></tr></table>
 </body></html>

@@ -1,0 +1,119 @@
+{
+  "benchmark": "bifurcation_analysis",
+  "methodology": "parameter sweep (homeostatic rate) with perturbation recovery",
+  "control_parameter": "homeostatic_rate",
+  "data_points": [
+    {
+      "homeostatic_rate": 0.001000,
+      "steady_state_variance": 0.00000626,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.08086669,
+      "max_chemical_deviation": 0.46885079
+    },
+    {
+      "homeostatic_rate": 0.006000,
+      "steady_state_variance": 0.00000485,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.10994959,
+      "max_chemical_deviation": 0.32368031
+    },
+    {
+      "homeostatic_rate": 0.011000,
+      "steady_state_variance": 0.00000230,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.11206830,
+      "max_chemical_deviation": 0.28732187
+    },
+    {
+      "homeostatic_rate": 0.016000,
+      "steady_state_variance": 0.00000170,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.10612640,
+      "max_chemical_deviation": 0.27152243
+    },
+    {
+      "homeostatic_rate": 0.021000,
+      "steady_state_variance": 0.00000156,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.11458072,
+      "max_chemical_deviation": 0.25684190
+    },
+    {
+      "homeostatic_rate": 0.026000,
+      "steady_state_variance": 0.00000108,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.12851647,
+      "max_chemical_deviation": 0.24470714
+    },
+    {
+      "homeostatic_rate": 0.031000,
+      "steady_state_variance": 0.00000068,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.14007810,
+      "max_chemical_deviation": 0.23481521
+    },
+    {
+      "homeostatic_rate": 0.036000,
+      "steady_state_variance": 0.00000046,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.14840335,
+      "max_chemical_deviation": 0.22658861
+    },
+    {
+      "homeostatic_rate": 0.041000,
+      "steady_state_variance": 0.00000028,
+      "recovery_ticks": 1000,
+      "oscillation_amplitude": 0.15412554,
+      "max_chemical_deviation": 0.21956009
+    },
+    {
+      "homeostatic_rate": 0.046000,
+      "steady_state_variance": 0.00000020,
+      "recovery_ticks": 922,
+      "oscillation_amplitude": 0.15804112,
+      "max_chemical_deviation": 0.21339232
+    },
+    {
+      "homeostatic_rate": 0.051000,
+      "steady_state_variance": 0.00000017,
+      "recovery_ticks": 820,
+      "oscillation_amplitude": 0.16073087,
+      "max_chemical_deviation": 0.20786813
+    },
+    {
+      "homeostatic_rate": 0.056000,
+      "steady_state_variance": 0.00000016,
+      "recovery_ticks": 739,
+      "oscillation_amplitude": 0.16259998,
+      "max_chemical_deviation": 0.20283505
+    },
+    {
+      "homeostatic_rate": 0.061000,
+      "steady_state_variance": 0.00000015,
+      "recovery_ticks": 674,
+      "oscillation_amplitude": 0.16387209,
+      "max_chemical_deviation": 0.19817924
+    },
+    {
+      "homeostatic_rate": 0.066000,
+      "steady_state_variance": 0.00000014,
+      "recovery_ticks": 620,
+      "oscillation_amplitude": 0.16474512,
+      "max_chemical_deviation": 0.19381663
+    },
+    {
+      "homeostatic_rate": 0.071000,
+      "steady_state_variance": 0.00000013,
+      "recovery_ticks": 574,
+      "oscillation_amplitude": 0.16530067,
+      "max_chemical_deviation": 0.18967691
+    },
+    {
+      "homeostatic_rate": 0.076000,
+      "steady_state_variance": 0.00000013,
+      "recovery_ticks": 534,
+      "oscillation_amplitude": 0.16563851,
+      "max_chemical_deviation": 0.18570220
+    }
+  ]
+}

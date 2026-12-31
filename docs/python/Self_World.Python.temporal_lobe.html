@@ -572,8 +572,9 @@ Modules&nbsp;homed&nbsp;in&nbsp;or&nbsp;used&nbsp;by&nbsp;this&nbsp;subsystem:<b
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Intent&nbsp;/&nbsp;QuestionType&nbsp;—&nbsp;input-side&nbsp;comprehension<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;classification&nbsp;(what&nbsp;kind&nbsp;of&nbsp;speech&nbsp;act,&nbsp;what&nbsp;kind&nbsp;of<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;question)&nbsp;—&nbsp;Wernicke's-side&nbsp;parsing.&nbsp;FaceRecognizer&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;YuNet&nbsp;detection&nbsp;+&nbsp;SFace&nbsp;128-d&nbsp;embeddings;&nbsp;the&nbsp;fusiform&nbsp;face<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;area&nbsp;(occipitotemporal;&nbsp;also&nbsp;used&nbsp;by&nbsp;vision).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;fusiform&nbsp;face&nbsp;area&nbsp;(occipitotemporal;&nbsp;also&nbsp;used&nbsp;by<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;vision):&nbsp;skin-chroma&nbsp;detection&nbsp;+&nbsp;patch-embedding&nbsp;matching<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;in&nbsp;``genesis_body``,&nbsp;words&nbsp;in&nbsp;``occipital_lobe/recognition.py``.<br>
 &nbsp;<br>
 &nbsp;&nbsp;&nbsp;&nbsp;(Wernicke's&nbsp;side&nbsp;of&nbsp;language)&nbsp;figurative.py,&nbsp;statistical_learner.py,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;semantic_grounding.py,&nbsp;base.py,&nbsp;morphology.py<br>

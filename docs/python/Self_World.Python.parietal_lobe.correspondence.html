@@ -224,7 +224,11 @@ accumulates&nbsp;per&nbsp;*claim*&nbsp;across&nbsp;the&nbsp;paraphrases&nbsp;tha
 a&nbsp;read-only&nbsp;check&nbsp;that&nbsp;reports&nbsp;the&nbsp;running&nbsp;degree.</span></dd></dl>
 
 <dl><dt><a name="CorrespondenceLedger-check"><strong>check</strong></a>(self, prop: 'Proposition') -&gt; 'Correspondence'</dt><dd><span class="code">Evaluate&nbsp;a&nbsp;proposition&nbsp;and&nbsp;fold&nbsp;its&nbsp;bearing&nbsp;into&nbsp;the<br>
-claim's&nbsp;correspondence&nbsp;posterior.</span></dd></dl>
+claim's&nbsp;correspondence&nbsp;posterior.<br>
+&nbsp;<br>
+The&nbsp;read-only&nbsp;assessment&nbsp;(:meth:`assess`)&nbsp;is&nbsp;the&nbsp;core;&nbsp;this&nbsp;is<br>
+that&nbsp;assessment&nbsp;plus&nbsp;the&nbsp;evidence&nbsp;fold&nbsp;—&nbsp;the&nbsp;posterior&nbsp;is<br>
+updated&nbsp;with&nbsp;the&nbsp;bearing&nbsp;the&nbsp;assessment&nbsp;just&nbsp;read.</span></dd></dl>
 
 <dl><dt><a name="CorrespondenceLedger-degree_of"><strong>degree_of</strong></a>(self, prop: 'Proposition') -&gt; 'float | None'</dt><dd><span class="code">The&nbsp;recorded&nbsp;correspondence&nbsp;degree&nbsp;for&nbsp;a&nbsp;proposition's<br>
 claim&nbsp;—&nbsp;None&nbsp;when&nbsp;no&nbsp;check&nbsp;has&nbsp;ever&nbsp;borne&nbsp;on&nbsp;it.</span></dd></dl>

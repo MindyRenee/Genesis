@@ -81,7 +81,18 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-lookup_definition"><strong>lookup_definition</strong></a>(word: 'str') -&gt; 'str | None'</dt><dd><span class="code">Look&nbsp;up&nbsp;just&nbsp;the&nbsp;primary&nbsp;definition&nbsp;for&nbsp;a&nbsp;word.<br>
+<td class="singlecolumn"><dl><dt><a name="-is_property_complement"><strong>is_property_complement</strong></a>(word: 'str') -&gt; 'bool'</dt><dd><span class="code">True&nbsp;when&nbsp;a&nbsp;bare&nbsp;copula&nbsp;complement&nbsp;is&nbsp;adjectival/adverbial.<br>
+&nbsp;<br>
+Used&nbsp;to&nbsp;keep&nbsp;"X&nbsp;are&nbsp;sensitive"&nbsp;out&nbsp;of&nbsp;IS_A&nbsp;—&nbsp;it&nbsp;is&nbsp;a&nbsp;property<br>
+attribution&nbsp;(``has_property``),&nbsp;not&nbsp;a&nbsp;category&nbsp;claim.&nbsp;The&nbsp;check<br>
+is&nbsp;deliberately&nbsp;conservative:&nbsp;unknown&nbsp;words&nbsp;and&nbsp;noun-dominant<br>
+words&nbsp;(``manual``,&nbsp;``present``,&nbsp;``animal``,&nbsp;``liquid``,<br>
+``mammals``,&nbsp;``generals``)&nbsp;keep&nbsp;IS_A,&nbsp;so&nbsp;a&nbsp;real&nbsp;category&nbsp;is<br>
+never&nbsp;demoted&nbsp;by&nbsp;a&nbsp;lexical&nbsp;guess.&nbsp;Plural-looking&nbsp;targets&nbsp;are<br>
+left&nbsp;alone&nbsp;too&nbsp;—&nbsp;"X&nbsp;are&nbsp;mammals"&nbsp;is&nbsp;a&nbsp;category&nbsp;claim&nbsp;even&nbsp;when<br>
+the&nbsp;singular&nbsp;lemmatizes&nbsp;to&nbsp;an&nbsp;adjective-dominant&nbsp;word&nbsp;("means"<br>
+→&nbsp;"mean").</span></dd></dl>
+ <dl><dt><a name="-lookup_definition"><strong>lookup_definition</strong></a>(word: 'str') -&gt; 'str | None'</dt><dd><span class="code">Look&nbsp;up&nbsp;just&nbsp;the&nbsp;primary&nbsp;definition&nbsp;for&nbsp;a&nbsp;word.<br>
 &nbsp;<br>
 Returns&nbsp;the&nbsp;first&nbsp;noun&nbsp;sense&nbsp;definition,&nbsp;or&nbsp;the&nbsp;first&nbsp;sense<br>
 if&nbsp;no&nbsp;noun&nbsp;sense&nbsp;exists.&nbsp;Returns&nbsp;None&nbsp;if&nbsp;not&nbsp;in&nbsp;WordNet.</span></dd></dl>

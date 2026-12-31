@@ -140,7 +140,7 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-archive_project"><strong>archive_project</strong></a>(name: 'str', data_dir: 'str') -&gt; 'bool'</dt><dd><span class="code">Archive&nbsp;a&nbsp;project&nbsp;to&nbsp;``.tar.zst``&nbsp;and&nbsp;remove&nbsp;the&nbsp;expanded&nbsp;directory.<br>
+<td class="singlecolumn"><dl><dt><a name="-archive_project"><strong>archive_project</strong></a>(name: 'str', data_dir: 'str', should_stop: 'Callable[[], bool] | None' = None) -&gt; 'bool'</dt><dd><span class="code">Archive&nbsp;a&nbsp;project&nbsp;to&nbsp;``.tar.zst``&nbsp;and&nbsp;remove&nbsp;the&nbsp;expanded&nbsp;directory.<br>
 &nbsp;<br>
 Compresses&nbsp;``&lt;data_dir&gt;/projects/&lt;name&gt;/``&nbsp;into<br>
 ``&lt;data_dir&gt;/projects/.archive/&lt;name&gt;.tar.zst``&nbsp;using&nbsp;zstd,&nbsp;then<br>
@@ -153,7 +153,7 @@ archiving&nbsp;failed.</span></dd></dl>
 &nbsp;<br>
 Returns&nbsp;True&nbsp;if&nbsp;notes&nbsp;were&nbsp;cleared,&nbsp;False&nbsp;if&nbsp;there&nbsp;were&nbsp;no&nbsp;notes<br>
 or&nbsp;the&nbsp;project&nbsp;doesn't&nbsp;exist.</span></dd></dl>
- <dl><dt><a name="-create_project"><strong>create_project</strong></a>(description: 'str', data_dir: 'str', network: 'ConceptNetwork | None' = None, program: 'str' = 'Visual Studio Code', max_entries: 'int' = 40, max_relations: 'int' = 40) -&gt; 'ProjectResult'</dt><dd><span class="code">Create&nbsp;a&nbsp;Python&nbsp;project&nbsp;from&nbsp;a&nbsp;description.<br>
+ <dl><dt><a name="-create_project"><strong>create_project</strong></a>(description: 'str', data_dir: 'str', network: 'ConceptNetwork | None' = None, program: 'str' = 'Visual Studio Code', max_entries: 'int' = 40, max_relations: 'int' = 40, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'ProjectResult'</dt><dd><span class="code">Create&nbsp;a&nbsp;Python&nbsp;project&nbsp;from&nbsp;a&nbsp;description.<br>
 &nbsp;<br>
 Composes&nbsp;a&nbsp;real,&nbsp;queryable&nbsp;knowledge-base&nbsp;module&nbsp;from&nbsp;its&nbsp;concept<br>
 network&nbsp;—&nbsp;not&nbsp;a&nbsp;``print()``&nbsp;scaffold.&nbsp;It&nbsp;gathers&nbsp;what&nbsp;it&nbsp;knows<br>
@@ -193,6 +193,9 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;any&nbsp;other&nbsp;program&nbsp;gets&nbsp;generic&nbsp;open-and-run&nbsp;steps.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;max_entries:&nbsp;Maximum&nbsp;knowledge&nbsp;entries&nbsp;to&nbsp;embed&nbsp;in&nbsp;the&nbsp;project.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;max_relations:&nbsp;Maximum&nbsp;typed&nbsp;relations&nbsp;to&nbsp;embed&nbsp;in&nbsp;the&nbsp;project.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;should_stop:&nbsp;Optional&nbsp;predicate&nbsp;polled&nbsp;between&nbsp;steps&nbsp;—&nbsp;a&nbsp;true<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;answer&nbsp;abandons&nbsp;the&nbsp;build&nbsp;(and&nbsp;kills&nbsp;a&nbsp;running&nbsp;pytest)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;rather&nbsp;than&nbsp;holding&nbsp;a&nbsp;shutdown&nbsp;open&nbsp;through&nbsp;verification.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;<a href="#ProjectResult">ProjectResult</a>&nbsp;describing&nbsp;what&nbsp;was&nbsp;created.</span></dd></dl>
@@ -222,7 +225,7 @@ Returns&nbsp;a&nbsp;list&nbsp;of&nbsp;dicts&nbsp;with&nbsp;name,&nbsp;path,&nbsp
 bytes,&nbsp;and&nbsp;status&nbsp;("active"&nbsp;or&nbsp;"archived")&nbsp;for&nbsp;each&nbsp;project.<br>
 Active&nbsp;projects&nbsp;are&nbsp;expanded&nbsp;directories;&nbsp;archived&nbsp;projects&nbsp;are<br>
 ``.tar.zst``&nbsp;files&nbsp;in&nbsp;the&nbsp;archive&nbsp;directory.</span></dd></dl>
- <dl><dt><a name="-manage_project_lifecycle"><strong>manage_project_lifecycle</strong></a>(data_dir: 'str', max_size_bytes: 'int' = 52428800, max_active: 'int' = 20, max_archives: 'int' = 20) -&gt; 'list[str]'</dt><dd><span class="code">Autonomously&nbsp;manage&nbsp;project&nbsp;storage&nbsp;to&nbsp;stay&nbsp;within&nbsp;bounds.<br>
+ <dl><dt><a name="-manage_project_lifecycle"><strong>manage_project_lifecycle</strong></a>(data_dir: 'str', max_size_bytes: 'int' = 52428800, max_active: 'int' = 20, max_archives: 'int' = 20, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'list[str]'</dt><dd><span class="code">Autonomously&nbsp;manage&nbsp;project&nbsp;storage&nbsp;to&nbsp;stay&nbsp;within&nbsp;bounds.<br>
 &nbsp;<br>
 Genesis&nbsp;reviews&nbsp;its&nbsp;own&nbsp;projects&nbsp;and&nbsp;archives&nbsp;ones&nbsp;that&nbsp;are&nbsp;too<br>
 large&nbsp;or&nbsp;too&nbsp;numerous.&nbsp;It&nbsp;has&nbsp;full&nbsp;autonomy&nbsp;over&nbsp;this&nbsp;—&nbsp;it<br>
@@ -258,7 +261,7 @@ Args:<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;notes&nbsp;text,&nbsp;or&nbsp;None.</span></dd></dl>
- <dl><dt><a name="-restore_project"><strong>restore_project</strong></a>(name: 'str', data_dir: 'str') -&gt; 'bool'</dt><dd><span class="code">Restore&nbsp;an&nbsp;archived&nbsp;project&nbsp;from&nbsp;its&nbsp;``.tar.zst``&nbsp;archive.<br>
+ <dl><dt><a name="-restore_project"><strong>restore_project</strong></a>(name: 'str', data_dir: 'str', should_stop: 'Callable[[], bool] | None' = None) -&gt; 'bool'</dt><dd><span class="code">Restore&nbsp;an&nbsp;archived&nbsp;project&nbsp;from&nbsp;its&nbsp;``.tar.zst``&nbsp;archive.<br>
 &nbsp;<br>
 Extracts&nbsp;``&lt;data_dir&gt;/projects/.archive/&lt;name&gt;.tar.zst``&nbsp;back&nbsp;into<br>
 ``&lt;data_dir&gt;/projects/&lt;name&gt;/``.&nbsp;Does&nbsp;not&nbsp;remove&nbsp;the&nbsp;archive&nbsp;—&nbsp;it<br>

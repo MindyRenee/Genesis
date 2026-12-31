@@ -48,7 +48,7 @@ interprets&nbsp;pixels.</span></p>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-register_desktop_tools"><strong>register_desktop_tools</strong></a>(registry: 'ToolRegistry', *, shot_dir: 'Path | None' = None, on_perceive: 'Callable[[str], Any] | None' = None, on_act: 'Callable[[str, str], Any] | None' = None, look: 'Callable[[], str | None] | None' = None, feedback: 'Any | None' = None, cerebellum: 'Any | None' = None) -&gt; 'None'</dt><dd><span class="code">Register&nbsp;the&nbsp;desktop&nbsp;efferent&nbsp;tools.<br>
+<td class="singlecolumn"><dl><dt><a name="-register_desktop_tools"><strong>register_desktop_tools</strong></a>(registry: 'ToolRegistry', *, shot_dir: 'Path | None' = None, on_perceive: 'Callable[[str], Any] | None' = None, on_act: 'Callable[[str, str], Any] | None' = None, look: 'Callable[[], str | None] | None' = None, feedback: 'Any | None' = None, cerebellum: 'Any | None' = None, client: 'Any | None' = None) -&gt; 'None'</dt><dd><span class="code">Register&nbsp;the&nbsp;desktop&nbsp;efferent&nbsp;tools.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;registry:&nbsp;The&nbsp;shared&nbsp;tool&nbsp;registry.<br>
@@ -63,7 +63,10 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;reafference&nbsp;read,&nbsp;the&nbsp;efference-copy&nbsp;loop.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;cerebellum:&nbsp;Optional&nbsp;cerebellar&nbsp;forward&nbsp;model&nbsp;—&nbsp;pointer<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;acts&nbsp;report&nbsp;commanded&nbsp;vs.&nbsp;measured&nbsp;displacement&nbsp;so&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sensorimotor&nbsp;layer&nbsp;can&nbsp;grade&nbsp;its&nbsp;calibration.</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;sensorimotor&nbsp;layer&nbsp;can&nbsp;grade&nbsp;its&nbsp;calibration.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;client:&nbsp;Optional&nbsp;daemon&nbsp;client&nbsp;—&nbsp;when&nbsp;present,&nbsp;pointer&nbsp;moves<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;travel&nbsp;the&nbsp;body's&nbsp;damped-spring&nbsp;hand-path<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(``genesis_client.pointer_path``)&nbsp;instead&nbsp;of&nbsp;teleporting.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">

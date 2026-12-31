@@ -603,16 +603,6 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
             from Inner_World.Python.field_radio import silence as _radio_silence
 
             spectrum, centroid = _emission_reading()
-            color = None
-            if spectrum is not None:
-                try:
-                    from Inner_World.Python.field_color import (
-                        spectrum_to_rgb,
-                    )
-
-                    color = spectrum_to_rgb(spectrum)
-                except Exception:  # noqa: BLE001 — rendering, not data
-                    color = None
             # The emitted rhythm is the wave state's spectral
             # centroid — her waves, not the coarse phase table. The
             # substrate carrier still shaped those waves upstream
@@ -631,7 +621,7 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
                         f"field emission open — carrier {emit_sig.carrier_freq:.2f} Hz, "
                         f"{lit} bands lit",
                     )
-                _radio_emit(emit_sig, spectrum, color=color)
+                _radio_emit(emit_sig, spectrum)
             else:
                 if gate_changed:
                     _emit_field_event("field", "field emission closed — emitter silenced")

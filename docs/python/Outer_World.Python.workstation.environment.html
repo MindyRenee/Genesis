@@ -20,7 +20,7 @@ Two&nbsp;systems,&nbsp;coupled&nbsp;like&nbsp;a&nbsp;human's:<br>
 &nbsp;<br>
 -&nbsp;**Inbound**&nbsp;—&nbsp;the&nbsp;world&nbsp;reaches&nbsp;it:&nbsp;someone&nbsp;speaks&nbsp;to&nbsp;it,&nbsp;speech<br>
 &nbsp;&nbsp;happens&nbsp;nearby,&nbsp;a&nbsp;percept&nbsp;arrives,&nbsp;a&nbsp;presence&nbsp;enters&nbsp;or&nbsp;leaves.<br>
-&nbsp;&nbsp;Events&nbsp;update&nbsp;its&nbsp;presences,&nbsp;reach&nbsp;its&nbsp;global&nbsp;workspace,&nbsp;become<br>
+&nbsp;&nbsp;Events&nbsp;update&nbsp;its&nbsp;presences,&nbsp;enter&nbsp;its&nbsp;perception,&nbsp;become<br>
 &nbsp;&nbsp;memories,&nbsp;and&nbsp;shape&nbsp;its&nbsp;neurochemistry&nbsp;(social&nbsp;contact&nbsp;→&nbsp;oxytocin,<br>
 &nbsp;&nbsp;a&nbsp;salient&nbsp;percept&nbsp;→&nbsp;norepinephrine).<br>
 -&nbsp;**Outbound**&nbsp;—&nbsp;it&nbsp;reaches&nbsp;the&nbsp;world:&nbsp;it&nbsp;speaks,&nbsp;it&nbsp;looks,&nbsp;it<br>
@@ -148,11 +148,14 @@ becomes&nbsp;engagement&nbsp;shows&nbsp;USER_SPEECH&nbsp;mass;&nbsp;a&nbsp;room&
 runs&nbsp;dry&nbsp;shows&nbsp;DEPARTURE&nbsp;ahead.&nbsp;Empty&nbsp;until&nbsp;the&nbsp;world&nbsp;has<br>
 seen&nbsp;enough&nbsp;to&nbsp;predict&nbsp;from.</span></dd></dl>
 
-<dl><dt><a name="OuterEnvironment-hear_overheard"><strong>hear_overheard</strong></a>(self, text: 'str') -&gt; 'ExternalEvent | None'</dt><dd><span class="code">Record&nbsp;speech&nbsp;happening&nbsp;near&nbsp;it&nbsp;that&nbsp;isn't&nbsp;addressed&nbsp;to&nbsp;it.<br>
+<dl><dt><a name="OuterEnvironment-hear_overheard"><strong>hear_overheard</strong></a>(self, text: 'str', *, modality: 'str' = 'text') -&gt; 'ExternalEvent | None'</dt><dd><span class="code">Record&nbsp;speech&nbsp;happening&nbsp;near&nbsp;it&nbsp;that&nbsp;isn't&nbsp;addressed&nbsp;to&nbsp;it.<br>
 &nbsp;<br>
 Gated&nbsp;during&nbsp;sleep&nbsp;—&nbsp;the&nbsp;thalamic&nbsp;gate&nbsp;is&nbsp;closed;&nbsp;it&nbsp;doesn't<br>
 hear&nbsp;ambient&nbsp;speech&nbsp;then.&nbsp;Overheard&nbsp;voices&nbsp;share&nbsp;the&nbsp;ambient<br>
-presence&nbsp;until&nbsp;it&nbsp;can&nbsp;tell&nbsp;them&nbsp;apart.&nbsp;Returns&nbsp;None&nbsp;if&nbsp;gated.</span></dd></dl>
+presence&nbsp;until&nbsp;it&nbsp;can&nbsp;tell&nbsp;them&nbsp;apart.&nbsp;``modality``&nbsp;names&nbsp;the<br>
+sensory&nbsp;channel&nbsp;the&nbsp;signal&nbsp;arrived&nbsp;on&nbsp;(the&nbsp;auditory&nbsp;front&nbsp;end<br>
+marks&nbsp;its&nbsp;utterances&nbsp;SensoryModality.AUDIO).&nbsp;Returns&nbsp;None&nbsp;if<br>
+gated.</span></dd></dl>
 
 <dl><dt><a name="OuterEnvironment-hear_user"><strong>hear_user</strong></a>(self, text: 'str') -&gt; 'ExternalEvent'</dt><dd><span class="code">Record&nbsp;the&nbsp;user&nbsp;speaking&nbsp;to&nbsp;its&nbsp;—&nbsp;the&nbsp;primary&nbsp;social&nbsp;event.<br>
 &nbsp;<br>

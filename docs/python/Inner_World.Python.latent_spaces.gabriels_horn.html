@@ -34,45 +34,74 @@ along&nbsp;the&nbsp;horn&nbsp;axis:<br>
 &nbsp;&nbsp;buckets,&nbsp;full&nbsp;payloads).&nbsp;``consolidate``&nbsp;drifts&nbsp;them&nbsp;toward&nbsp;the<br>
 &nbsp;&nbsp;origin&nbsp;at&nbsp;a&nbsp;steady&nbsp;rate&nbsp;—&nbsp;momentum:&nbsp;once&nbsp;consolidating,&nbsp;an&nbsp;episode<br>
 &nbsp;&nbsp;keeps&nbsp;traveling;&nbsp;salience&nbsp;only&nbsp;resists,&nbsp;it&nbsp;never&nbsp;stalls&nbsp;the&nbsp;drift.<br>
--&nbsp;**The&nbsp;throat**&nbsp;(``x&nbsp;=&nbsp;0``):&nbsp;the&nbsp;crossing.&nbsp;The&nbsp;payload&nbsp;truncates<br>
-&nbsp;&nbsp;*once*,&nbsp;to&nbsp;the&nbsp;throat&nbsp;bandwidth&nbsp;``r_j``&nbsp;—&nbsp;the&nbsp;coarsest&nbsp;lattice&nbsp;the<br>
-&nbsp;&nbsp;geometry&nbsp;admits,&nbsp;``min_buckets``&nbsp;—&nbsp;and&nbsp;the&nbsp;episode's&nbsp;``k&nbsp;⊛&nbsp;v``<br>
-&nbsp;&nbsp;superposes&nbsp;into&nbsp;the&nbsp;shared&nbsp;throat&nbsp;buckets:&nbsp;one&nbsp;lattice,&nbsp;no&nbsp;shells,<br>
-&nbsp;&nbsp;because&nbsp;the&nbsp;junction&nbsp;is&nbsp;a&nbsp;point&nbsp;every&nbsp;memory&nbsp;must&nbsp;pass&nbsp;through.<br>
-&nbsp;&nbsp;This&nbsp;is&nbsp;where&nbsp;superposition&nbsp;and&nbsp;compression&nbsp;are&nbsp;the&nbsp;same&nbsp;event.<br>
--&nbsp;**Mirror&nbsp;horn**&nbsp;(``horn=1``):&nbsp;the&nbsp;compressed&nbsp;trace&nbsp;comes&nbsp;to&nbsp;rest.<br>
-&nbsp;&nbsp;``x``&nbsp;freezes&nbsp;at&nbsp;the&nbsp;crossing&nbsp;overshoot&nbsp;—&nbsp;``x&nbsp;&lt;&nbsp;0``,&nbsp;just&nbsp;past&nbsp;the<br>
-&nbsp;&nbsp;meeting&nbsp;point&nbsp;—&nbsp;payload&nbsp;and&nbsp;bucket&nbsp;weight&nbsp;stay&nbsp;at&nbsp;throat&nbsp;fidelity.<br>
-&nbsp;&nbsp;Remote&nbsp;memory&nbsp;does&nbsp;not&nbsp;geometrically&nbsp;fade;&nbsp;forgetting&nbsp;is&nbsp;a<br>
-&nbsp;&nbsp;separate&nbsp;mechanism,&nbsp;not&nbsp;depth.<br>
+-&nbsp;**The&nbsp;throat**&nbsp;(``x&nbsp;=&nbsp;0``):&nbsp;the&nbsp;crossing&nbsp;—&nbsp;and&nbsp;the&nbsp;*only*<br>
+&nbsp;&nbsp;compression&nbsp;event.&nbsp;The&nbsp;payload&nbsp;truncates&nbsp;*once*,&nbsp;to&nbsp;the&nbsp;throat<br>
+&nbsp;&nbsp;bandwidth&nbsp;``r_j``&nbsp;—&nbsp;the&nbsp;coarsest&nbsp;lattice&nbsp;the&nbsp;geometry&nbsp;admits,<br>
+&nbsp;&nbsp;``min_buckets``&nbsp;—&nbsp;and&nbsp;the&nbsp;episode's&nbsp;propagated&nbsp;field&nbsp;superposes<br>
+&nbsp;&nbsp;into&nbsp;the&nbsp;shared&nbsp;throat&nbsp;buckets:&nbsp;one&nbsp;lattice,&nbsp;no&nbsp;shells,&nbsp;because<br>
+&nbsp;&nbsp;the&nbsp;junction&nbsp;is&nbsp;a&nbsp;point&nbsp;every&nbsp;memory&nbsp;must&nbsp;pass&nbsp;through.<br>
+&nbsp;&nbsp;Superposition&nbsp;and&nbsp;compression&nbsp;are&nbsp;the&nbsp;same&nbsp;event,&nbsp;and&nbsp;it&nbsp;happens<br>
+&nbsp;&nbsp;exactly&nbsp;once.<br>
+-&nbsp;**Mirror&nbsp;horn**&nbsp;(``horn=1``):&nbsp;decompression.&nbsp;The&nbsp;throat&nbsp;trace&nbsp;does<br>
+&nbsp;&nbsp;not&nbsp;come&nbsp;to&nbsp;rest&nbsp;—&nbsp;it&nbsp;keeps&nbsp;traveling&nbsp;outward&nbsp;along&nbsp;the&nbsp;same&nbsp;axis<br>
+&nbsp;&nbsp;at&nbsp;a&nbsp;rate&nbsp;proportional&nbsp;to&nbsp;the&nbsp;horn&nbsp;length&nbsp;remaining&nbsp;(a&nbsp;positive<br>
+&nbsp;&nbsp;curve:&nbsp;fastest&nbsp;just&nbsp;past&nbsp;the&nbsp;junction&nbsp;where&nbsp;crosstalk&nbsp;is&nbsp;worst,<br>
+&nbsp;&nbsp;asymptotic&nbsp;at&nbsp;the&nbsp;mirror&nbsp;bell),&nbsp;drifting&nbsp;into&nbsp;finer&nbsp;angular<br>
+&nbsp;&nbsp;buckets&nbsp;while&nbsp;its&nbsp;field&nbsp;**back-propagates**&nbsp;—&nbsp;phase-conjugate<br>
+&nbsp;&nbsp;inverse&nbsp;propagation&nbsp;that&nbsp;re-collimates&nbsp;the&nbsp;surviving&nbsp;band&nbsp;toward<br>
+&nbsp;&nbsp;its&nbsp;mouth-plane&nbsp;state.&nbsp;Evanescent&nbsp;components&nbsp;pass&nbsp;with&nbsp;gain<br>
+&nbsp;&nbsp;exactly&nbsp;1:&nbsp;what&nbsp;diffracted&nbsp;away&nbsp;at&nbsp;the&nbsp;throat&nbsp;stays&nbsp;away.<br>
+&nbsp;&nbsp;Nothing&nbsp;is&nbsp;deleted;&nbsp;fidelity&nbsp;is&nbsp;recovered,&nbsp;not&nbsp;restored.<br>
 &nbsp;<br>
 Radius&nbsp;is&nbsp;``r&nbsp;=&nbsp;|x|&nbsp;/&nbsp;mouth_x``&nbsp;floored&nbsp;at&nbsp;the&nbsp;throat&nbsp;bandwidth&nbsp;—<br>
 ``r&nbsp;→&nbsp;0``&nbsp;at&nbsp;the&nbsp;origin,&nbsp;so&nbsp;every&nbsp;fidelity&nbsp;budget&nbsp;(bucket&nbsp;count,<br>
 superposition&nbsp;weight,&nbsp;retained&nbsp;payload)&nbsp;compresses&nbsp;toward&nbsp;its<br>
 minimum&nbsp;exactly&nbsp;where&nbsp;the&nbsp;horns&nbsp;meet.<br>
 &nbsp;<br>
-##&nbsp;What&nbsp;is&nbsp;stored&nbsp;—&nbsp;Hilbert-space&nbsp;superposition<br>
+##&nbsp;What&nbsp;is&nbsp;stored&nbsp;—&nbsp;real&nbsp;optical&nbsp;propagation,&nbsp;not&nbsp;just&nbsp;superposition<br>
 &nbsp;<br>
-Every&nbsp;stored&nbsp;vector&nbsp;is&nbsp;a&nbsp;**quantum&nbsp;state**:&nbsp;a&nbsp;complex&nbsp;amplitude&nbsp;vector<br>
-``|v&gt;&nbsp;=&nbsp;sum_n&nbsp;c_n&nbsp;|n&gt;``&nbsp;with&nbsp;``c_n&nbsp;in&nbsp;CC``&nbsp;and&nbsp;``&lt;v|v&gt;&nbsp;=&nbsp;sum_n&nbsp;|c_n|^2<br>
-=&nbsp;1``.&nbsp;Content&nbsp;vectors&nbsp;are&nbsp;L2-normalized&nbsp;complex&nbsp;amplitudes&nbsp;hashed<br>
-from&nbsp;episode&nbsp;text;&nbsp;keys&nbsp;are&nbsp;pure&nbsp;phases&nbsp;``e^{i&nbsp;theta}``&nbsp;—&nbsp;unit<br>
-modulus,&nbsp;so&nbsp;``U_k&nbsp;=&nbsp;diag(k)``&nbsp;is&nbsp;a&nbsp;**unitary&nbsp;operator**.<br>
+Every&nbsp;stored&nbsp;vector&nbsp;is&nbsp;a&nbsp;**complex&nbsp;field**&nbsp;``U(x,&nbsp;y)``&nbsp;on&nbsp;a&nbsp;``32×64``<br>
+plane&nbsp;(``dim&nbsp;=&nbsp;2048``&nbsp;samples),&nbsp;not&nbsp;an&nbsp;abstract&nbsp;amplitude&nbsp;list.&nbsp;The<br>
+content&nbsp;vector&nbsp;is&nbsp;reshaped&nbsp;into&nbsp;this&nbsp;plane&nbsp;and&nbsp;treated&nbsp;as&nbsp;an&nbsp;optical<br>
+field&nbsp;at&nbsp;the&nbsp;mouth.&nbsp;Each&nbsp;episode's&nbsp;field&nbsp;is&nbsp;then&nbsp;**propagated**&nbsp;to&nbsp;its<br>
+depth&nbsp;by&nbsp;the&nbsp;angular&nbsp;spectrum&nbsp;method&nbsp;—&nbsp;the&nbsp;exact&nbsp;scalar-diffraction<br>
+solution&nbsp;of&nbsp;the&nbsp;Helmholtz&nbsp;equation:<br>
 &nbsp;<br>
-Binding&nbsp;is&nbsp;operator&nbsp;application:&nbsp;``bind(k,&nbsp;v)&nbsp;=&nbsp;U_k&nbsp;|v&gt;&nbsp;=&nbsp;k&nbsp;(*)&nbsp;v``<br>
-(elementwise&nbsp;phase&nbsp;multiplication).&nbsp;Unbinding&nbsp;is&nbsp;the&nbsp;adjoint:<br>
-``U_k^dagger&nbsp;|Psi&gt;&nbsp;=&nbsp;conj(k)&nbsp;(*)&nbsp;Psi``&nbsp;—&nbsp;an&nbsp;exact&nbsp;inverse&nbsp;for&nbsp;a&nbsp;lone<br>
-binding,&nbsp;and&nbsp;a&nbsp;projection&nbsp;onto&nbsp;the&nbsp;episode's&nbsp;component&nbsp;inside&nbsp;a<br>
-superposition.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;U(z)&nbsp;=&nbsp;IFFT{&nbsp;FFT{U(0)}&nbsp;·&nbsp;exp(i·k_z·z)&nbsp;},<br>
+&nbsp;&nbsp;&nbsp;&nbsp;k_z&nbsp;=&nbsp;k·sqrt(1&nbsp;−&nbsp;λ²(f_x²&nbsp;+&nbsp;f_y²))<br>
 &nbsp;<br>
-A&nbsp;bucket&nbsp;holds&nbsp;the&nbsp;coherent&nbsp;superposition&nbsp;``|Psi&gt;&nbsp;=&nbsp;sum_j&nbsp;w_j&nbsp;U_{k_j}<br>
-|v_j&gt;``&nbsp;—&nbsp;amplitudes&nbsp;add,&nbsp;they&nbsp;do&nbsp;not&nbsp;average&nbsp;away.&nbsp;Readout&nbsp;is&nbsp;a<br>
-**measurement**:&nbsp;the&nbsp;Born&nbsp;rule&nbsp;``p&nbsp;=&nbsp;|&lt;v|&nbsp;U_k^dagger&nbsp;|Psi&gt;|^2&nbsp;/<br>
-||Psi||^2``&nbsp;gives&nbsp;the&nbsp;probability&nbsp;that&nbsp;the&nbsp;bucket's&nbsp;state&nbsp;collapses<br>
-onto&nbsp;this&nbsp;episode's&nbsp;content&nbsp;state.&nbsp;Cross-talk&nbsp;from&nbsp;other&nbsp;superposed<br>
-episodes&nbsp;is&nbsp;interference&nbsp;—&nbsp;it&nbsp;degrades&nbsp;fidelity&nbsp;exactly&nbsp;as&nbsp;quantum<br>
-measurement&nbsp;noise&nbsp;does,&nbsp;and&nbsp;the&nbsp;degradation&nbsp;is&nbsp;what&nbsp;the&nbsp;throat's<br>
-compression&nbsp;*is*.<br>
+with&nbsp;the&nbsp;square&nbsp;root&nbsp;taken&nbsp;on&nbsp;the&nbsp;complex&nbsp;branch&nbsp;(``Im&nbsp;k_z&nbsp;≥&nbsp;0``),&nbsp;so<br>
+spatial&nbsp;frequencies&nbsp;above&nbsp;the&nbsp;propagating&nbsp;cutoff&nbsp;become&nbsp;**evanescent<br>
+waves**&nbsp;and&nbsp;decay&nbsp;as&nbsp;``exp(−κz)``.&nbsp;Propagation&nbsp;distance&nbsp;is&nbsp;the&nbsp;horn<br>
+coordinate:&nbsp;``z&nbsp;=&nbsp;mouth_x&nbsp;−&nbsp;x``,&nbsp;so&nbsp;``z&nbsp;=&nbsp;0``&nbsp;at&nbsp;the&nbsp;mouth&nbsp;and<br>
+``z&nbsp;=&nbsp;mouth_x``&nbsp;at&nbsp;the&nbsp;throat.&nbsp;The&nbsp;bandwidth&nbsp;floor&nbsp;is&nbsp;therefore&nbsp;not&nbsp;a<br>
+parameter&nbsp;—&nbsp;it&nbsp;is&nbsp;physics:&nbsp;by&nbsp;the&nbsp;time&nbsp;a&nbsp;field&nbsp;reaches&nbsp;the&nbsp;throat,<br>
+every&nbsp;spatial&nbsp;frequency&nbsp;above&nbsp;``|f|&nbsp;≈&nbsp;1/λ``&nbsp;has&nbsp;diffracted&nbsp;away.&nbsp;What<br>
+survives&nbsp;is&nbsp;exactly&nbsp;the&nbsp;low-frequency&nbsp;lattice&nbsp;the&nbsp;throat&nbsp;admits.<br>
+&nbsp;<br>
+Two&nbsp;holographic-multiplexing&nbsp;elements&nbsp;complete&nbsp;the&nbsp;optics:<br>
+&nbsp;<br>
+-&nbsp;**Reference&nbsp;tilt**&nbsp;—&nbsp;``theta``&nbsp;imprints&nbsp;a&nbsp;linear&nbsp;phase&nbsp;ramp<br>
+&nbsp;&nbsp;``exp(i·2π(f_tx·x&nbsp;+&nbsp;f_ty·y))``&nbsp;on&nbsp;the&nbsp;field,&nbsp;a&nbsp;plane&nbsp;wave&nbsp;at&nbsp;angle<br>
+&nbsp;&nbsp;``theta``.&nbsp;This&nbsp;is&nbsp;angular&nbsp;multiplexing:&nbsp;the&nbsp;same&nbsp;mechanism&nbsp;that<br>
+&nbsp;&nbsp;stacks&nbsp;hundreds&nbsp;of&nbsp;holograms&nbsp;in&nbsp;a&nbsp;LiNbO₃&nbsp;crystal,&nbsp;each&nbsp;readable&nbsp;only<br>
+&nbsp;&nbsp;by&nbsp;its&nbsp;reference&nbsp;angle.<br>
+-&nbsp;**Binding&nbsp;key**&nbsp;—&nbsp;the&nbsp;per-episode&nbsp;phase&nbsp;vector&nbsp;``k``&nbsp;is&nbsp;applied&nbsp;as<br>
+&nbsp;&nbsp;a&nbsp;phase&nbsp;mask&nbsp;*in&nbsp;the&nbsp;recording&nbsp;plane*&nbsp;(after&nbsp;propagation,&nbsp;since<br>
+&nbsp;&nbsp;diffraction&nbsp;does&nbsp;not&nbsp;commute&nbsp;with&nbsp;elementwise&nbsp;phase).&nbsp;Each&nbsp;episode<br>
+&nbsp;&nbsp;is&nbsp;then&nbsp;a&nbsp;uniquely&nbsp;coded&nbsp;wavefront&nbsp;on&nbsp;the&nbsp;bucket's&nbsp;superposition&nbsp;—<br>
+&nbsp;&nbsp;coherent&nbsp;interference&nbsp;of&nbsp;propagated,&nbsp;angle-tagged&nbsp;fields.<br>
+&nbsp;<br>
+Readout&nbsp;stays&nbsp;a&nbsp;measurement:&nbsp;unbinding&nbsp;applies&nbsp;``U_k†``&nbsp;to&nbsp;the&nbsp;bucket<br>
+state&nbsp;and&nbsp;the&nbsp;Born&nbsp;rule&nbsp;``p&nbsp;=&nbsp;|&lt;v|U_k†|Psi&gt;|²&nbsp;/&nbsp;||Psi||²``&nbsp;scores&nbsp;the<br>
+surviving&nbsp;amplitude&nbsp;—&nbsp;the&nbsp;diffracted,&nbsp;attenuated,&nbsp;crosstalk-laced&nbsp;field<br>
+is&nbsp;what&nbsp;the&nbsp;geometry&nbsp;actually&nbsp;preserved.<br>
+&nbsp;<br>
+##&nbsp;What&nbsp;is&nbsp;stored&nbsp;—&nbsp;Hilbert-space&nbsp;superposition&nbsp;(fallback)<br>
+&nbsp;<br>
+For&nbsp;``dim``&nbsp;values&nbsp;without&nbsp;a&nbsp;near-square&nbsp;factorization&nbsp;the&nbsp;store&nbsp;falls<br>
+back&nbsp;to&nbsp;direct&nbsp;binding:&nbsp;``|Psi&gt;&nbsp;=&nbsp;sum_j&nbsp;w_j&nbsp;U_{k_j}|v_j&gt;``&nbsp;with&nbsp;no<br>
+propagation&nbsp;step.<br>
 &nbsp;<br>
 Similar&nbsp;texts&nbsp;hash&nbsp;into&nbsp;nearby&nbsp;angular&nbsp;sectors&nbsp;(``theta``&nbsp;is&nbsp;a&nbsp;phasor<br>
 sum&nbsp;over&nbsp;token&nbsp;angles),&nbsp;so&nbsp;related&nbsp;episodes&nbsp;superpose&nbsp;into&nbsp;each&nbsp;other<br>
@@ -82,6 +111,11 @@ sum&nbsp;over&nbsp;token&nbsp;angles),&nbsp;so&nbsp;related&nbsp;episodes&nbsp;s
 &nbsp;<br>
 -&nbsp;``n_buckets&nbsp;∝&nbsp;r``&nbsp;—&nbsp;deeper&nbsp;coordinates&nbsp;quantize&nbsp;angle&nbsp;more&nbsp;coarsely.<br>
 -&nbsp;contribution&nbsp;weight&nbsp;``=&nbsp;r``&nbsp;—&nbsp;deep&nbsp;episodes&nbsp;carry&nbsp;less&nbsp;signal.<br>
+-&nbsp;**evanescent&nbsp;decay**&nbsp;—&nbsp;the&nbsp;field's&nbsp;spatial&nbsp;frequencies&nbsp;above&nbsp;the<br>
+&nbsp;&nbsp;propagating&nbsp;cutoff&nbsp;attenuate&nbsp;as&nbsp;``exp(−κz)``&nbsp;with&nbsp;propagation<br>
+&nbsp;&nbsp;distance&nbsp;``z&nbsp;=&nbsp;mouth_x&nbsp;−&nbsp;x``;&nbsp;at&nbsp;the&nbsp;throat&nbsp;only&nbsp;the&nbsp;low-frequency<br>
+&nbsp;&nbsp;skeleton&nbsp;survives.&nbsp;This&nbsp;is&nbsp;the&nbsp;bandwidth&nbsp;floor&nbsp;as&nbsp;physics,&nbsp;not&nbsp;a<br>
+&nbsp;&nbsp;chosen&nbsp;constant.<br>
 -&nbsp;payload&nbsp;retention&nbsp;is&nbsp;a&nbsp;step&nbsp;at&nbsp;the&nbsp;throat:&nbsp;full&nbsp;text&nbsp;on&nbsp;the&nbsp;encode<br>
 &nbsp;&nbsp;side,&nbsp;the&nbsp;``r_j``-proportional&nbsp;budget&nbsp;once&nbsp;crossed&nbsp;—&nbsp;compression<br>
 &nbsp;&nbsp;is&nbsp;the&nbsp;junction&nbsp;crossing,&nbsp;not&nbsp;a&nbsp;sweep&nbsp;over&nbsp;the&nbsp;store.<br>
@@ -99,6 +133,7 @@ sum&nbsp;over&nbsp;token&nbsp;angles),&nbsp;so&nbsp;related&nbsp;episodes&nbsp;s
 </td><td class="multicolumn"><a href="math.html">math</a><br>
 <a href="numpy.html">numpy</a><br>
 </td><td class="multicolumn"><a href="re.html">re</a><br>
+<a href="sqlite3.html">sqlite3</a><br>
 </td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
@@ -120,12 +155,12 @@ sum&nbsp;over&nbsp;token&nbsp;angles),&nbsp;so&nbsp;related&nbsp;episodes&nbsp;s
 <td class="section-title" colspan=3>&nbsp;<br><a name="GabrielHornMemory">class <strong>GabrielHornMemory</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#GabrielHornMemory">GabrielHornMemory</a>(*,&nbsp;dim:&nbsp;'int'&nbsp;=&nbsp;2048,&nbsp;depth_scale:&nbsp;'float'&nbsp;=&nbsp;10.0,&nbsp;salience_pull:&nbsp;'float'&nbsp;=&nbsp;0.7,&nbsp;base_buckets:&nbsp;'int'&nbsp;=&nbsp;64,&nbsp;min_buckets:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;junction_x:&nbsp;'float&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;max_text_chars:&nbsp;'int'&nbsp;=&nbsp;4096)&nbsp;-&amp;gt;&nbsp;'None'<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#GabrielHornMemory">GabrielHornMemory</a>(*,&nbsp;dim:&nbsp;'int'&nbsp;=&nbsp;2048,&nbsp;depth_scale:&nbsp;'float'&nbsp;=&nbsp;10.0,&nbsp;salience_pull:&nbsp;'float'&nbsp;=&nbsp;0.7,&nbsp;base_buckets:&nbsp;'int'&nbsp;=&nbsp;64,&nbsp;min_buckets:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;junction_x:&nbsp;'float&nbsp;|&nbsp;None'&nbsp;=&nbsp;None,&nbsp;max_text_chars:&nbsp;'int'&nbsp;=&nbsp;4096,&nbsp;direction:&nbsp;'int'&nbsp;=&nbsp;1)&nbsp;-&amp;gt;&nbsp;'None'<br>
 &nbsp;<br>
 Continuous&nbsp;multi-resolution&nbsp;horn&nbsp;store&nbsp;with&nbsp;superposed&nbsp;mouthpieces.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
-<dl><dt><a name="GabrielHornMemory-__init__"><strong>__init__</strong></a>(self, *, dim: 'int' = 2048, depth_scale: 'float' = 10.0, salience_pull: 'float' = 0.7, base_buckets: 'int' = 64, min_buckets: 'int' = 4, junction_x: 'float | None' = None, max_text_chars: 'int' = 4096) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="GabrielHornMemory-__init__"><strong>__init__</strong></a>(self, *, dim: 'int' = 2048, depth_scale: 'float' = 10.0, salience_pull: 'float' = 0.7, base_buckets: 'int' = 64, min_buckets: 'int' = 4, junction_x: 'float | None' = None, max_text_chars: 'int' = 4096, direction: 'int' = 1) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="GabrielHornMemory-consolidate"><strong>consolidate</strong></a>(self, decay: 'float' = 0.05, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'int'</dt><dd><span class="code">Sleep&nbsp;consolidation:&nbsp;momentum&nbsp;inbound,&nbsp;rest&nbsp;beyond&nbsp;the&nbsp;origin.<br>
 &nbsp;<br>
@@ -136,10 +171,14 @@ instead&nbsp;of&nbsp;stalling&nbsp;near&nbsp;the&nbsp;mouth.&nbsp;An&nbsp;episod
 ``x&nbsp;&lt;=&nbsp;junction_x``&nbsp;(the&nbsp;origin,&nbsp;where&nbsp;the&nbsp;horns&nbsp;meet)&nbsp;passes<br>
 through&nbsp;the&nbsp;throat&nbsp;—&nbsp;its&nbsp;text&nbsp;truncates&nbsp;once&nbsp;to&nbsp;the&nbsp;throat<br>
 bandwidth&nbsp;``r_j``&nbsp;and&nbsp;its&nbsp;trace&nbsp;binds&nbsp;into&nbsp;the&nbsp;shared&nbsp;junction<br>
-lattice&nbsp;—&nbsp;then&nbsp;comes&nbsp;to&nbsp;rest&nbsp;on&nbsp;the&nbsp;mirror&nbsp;horn:&nbsp;``x``&nbsp;freezes<br>
-at&nbsp;the&nbsp;crossing&nbsp;overshoot,&nbsp;payload&nbsp;and&nbsp;bucket&nbsp;weight&nbsp;stay&nbsp;at<br>
-throat&nbsp;fidelity.&nbsp;Every&nbsp;fidelity&nbsp;loss&nbsp;is&nbsp;a&nbsp;function&nbsp;of<br>
-``(|x|,&nbsp;r,&nbsp;mouth_x)``&nbsp;and&nbsp;happens&nbsp;at&nbsp;the&nbsp;center.<br>
+lattice&nbsp;—&nbsp;then&nbsp;keeps&nbsp;traveling&nbsp;outward&nbsp;on&nbsp;the&nbsp;mirror&nbsp;horn:<br>
+decompression,&nbsp;not&nbsp;rest.&nbsp;Mirror&nbsp;drift&nbsp;runs&nbsp;at&nbsp;a&nbsp;rate<br>
+proportional&nbsp;to&nbsp;the&nbsp;horn&nbsp;length&nbsp;remaining&nbsp;—&nbsp;a&nbsp;positive&nbsp;curve,<br>
+fastest&nbsp;just&nbsp;past&nbsp;the&nbsp;junction&nbsp;where&nbsp;crosstalk&nbsp;is&nbsp;worst&nbsp;—<br>
+while&nbsp;each&nbsp;placement&nbsp;back-propagates&nbsp;the&nbsp;trace&nbsp;toward&nbsp;its<br>
+mouth-plane&nbsp;state&nbsp;and&nbsp;the&nbsp;growing&nbsp;radius&nbsp;refines&nbsp;the&nbsp;angular<br>
+buckets.&nbsp;Every&nbsp;fidelity&nbsp;loss&nbsp;happens&nbsp;once,&nbsp;at&nbsp;the&nbsp;center;<br>
+everything&nbsp;past&nbsp;it&nbsp;is&nbsp;recovery.<br>
 &nbsp;<br>
 ``should_stop``&nbsp;is&nbsp;polled&nbsp;every&nbsp;few&nbsp;hundred&nbsp;episodes;&nbsp;when&nbsp;it<br>
 reports&nbsp;True&nbsp;the&nbsp;pass&nbsp;abandons&nbsp;the&nbsp;remainder&nbsp;*safely*&nbsp;—&nbsp;each<br>
@@ -155,23 +194,37 @@ transition&nbsp;simply&nbsp;consolidates&nbsp;them&nbsp;then.</span></dd></dl>
 ``age_norm``&nbsp;sweeps&nbsp;mouth&nbsp;→&nbsp;origin:&nbsp;0&nbsp;is&nbsp;the&nbsp;mouth,&nbsp;1&nbsp;is&nbsp;the<br>
 throat,&nbsp;with&nbsp;salience&nbsp;holding&nbsp;the&nbsp;entry&nbsp;off&nbsp;the&nbsp;origin.</span></dd></dl>
 
+<dl><dt><a name="GabrielHornMemory-fresh_episode_id"><strong>fresh_episode_id</strong></a>(self) -&gt; 'int'</dt><dd><span class="code">Allocate&nbsp;a&nbsp;horn-native&nbsp;episode&nbsp;id&nbsp;above&nbsp;every&nbsp;existing&nbsp;one.<br>
+&nbsp;<br>
+Seeded&nbsp;from&nbsp;``max(records)&nbsp;+&nbsp;1``&nbsp;(never&nbsp;below&nbsp;``_ID_FLOOR``)&nbsp;so<br>
+the&nbsp;sequence&nbsp;survives&nbsp;restarts&nbsp;through&nbsp;the&nbsp;persisted&nbsp;records<br>
+themselves&nbsp;—&nbsp;no&nbsp;separate&nbsp;counter&nbsp;state&nbsp;to&nbsp;lose.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-has_episode"><strong>has_episode</strong></a>(self, episode_id: 'int') -&gt; 'bool'</dt><dd><span class="code">Whether&nbsp;the&nbsp;store&nbsp;holds&nbsp;a&nbsp;record&nbsp;for&nbsp;this&nbsp;id.</span></dd></dl>
+
 <dl><dt><a name="GabrielHornMemory-junction_similarity"><strong>junction_similarity</strong></a>(self, episode_id: 'int') -&gt; 'float | None'</dt><dd><span class="code">Unbind&nbsp;an&nbsp;episode&nbsp;through&nbsp;the&nbsp;throat;&nbsp;cosine&nbsp;vs&nbsp;its&nbsp;content&nbsp;vector.</span></dd></dl>
 
-<dl><dt><a name="GabrielHornMemory-load"><strong>load</strong></a>(self, path: 'str | Path') -&gt; 'int'</dt><dd><span class="code">Restore&nbsp;the&nbsp;store.&nbsp;``.npz``&nbsp;is&nbsp;the&nbsp;current&nbsp;format;&nbsp;legacy<br>
-``.json``&nbsp;saves&nbsp;still&nbsp;load&nbsp;(coords&nbsp;+&nbsp;records,&nbsp;buckets&nbsp;rebuilt).</span></dd></dl>
+<dl><dt><a name="GabrielHornMemory-load"><strong>load</strong></a>(self, path: 'str | Path') -&gt; 'int'</dt><dd><span class="code">Restore&nbsp;the&nbsp;store.&nbsp;Dispatch&nbsp;is&nbsp;by&nbsp;magic&nbsp;bytes,&nbsp;not&nbsp;suffix:<br>
+sqlite&nbsp;is&nbsp;the&nbsp;live&nbsp;format,&nbsp;``.npz``&nbsp;and&nbsp;legacy&nbsp;``.json``&nbsp;still<br>
+load&nbsp;(coords&nbsp;+&nbsp;records,&nbsp;buckets&nbsp;rebuilt&nbsp;where&nbsp;needed).</span></dd></dl>
 
 <dl><dt><a name="GabrielHornMemory-recall"><strong>recall</strong></a>(self, episode_id: 'int') -&gt; 'dict[str, Any] | None'</dt><dd><span class="code">Unbind&nbsp;an&nbsp;episode's&nbsp;bucket&nbsp;and&nbsp;return&nbsp;coordinate,&nbsp;similarity,&nbsp;record.</span></dd></dl>
 
-<dl><dt><a name="GabrielHornMemory-save"><strong>save</strong></a>(self, path: 'str | Path') -&gt; 'None'</dt><dd><span class="code">Persist&nbsp;the&nbsp;store&nbsp;as&nbsp;``.npz``&nbsp;—&nbsp;coords,&nbsp;records,&nbsp;and&nbsp;the<br>
-bucket/junction&nbsp;superpositions&nbsp;themselves.<br>
-&nbsp;<br>
-Vectors&nbsp;are&nbsp;*not*&nbsp;recomputed&nbsp;on&nbsp;load:&nbsp;the&nbsp;superposed&nbsp;bucket<br>
-arrays&nbsp;are&nbsp;saved&nbsp;directly&nbsp;(they&nbsp;are&nbsp;few&nbsp;and&nbsp;small),&nbsp;coords&nbsp;and<br>
-records&nbsp;restore&nbsp;the&nbsp;payloads,&nbsp;and&nbsp;mirror-side&nbsp;throat&nbsp;traces&nbsp;are<br>
-re-measured&nbsp;from&nbsp;the&nbsp;junction&nbsp;lattice&nbsp;—&nbsp;so&nbsp;load&nbsp;is&nbsp;O(buckets),<br>
-not&nbsp;O(episodes&nbsp;×&nbsp;tokenization).</span></dd></dl>
+<dl><dt><a name="GabrielHornMemory-recent_episodes"><strong>recent_episodes</strong></a>(self, limit: 'int' = 20, source_module: 'int | None' = None) -&gt; 'list[HornRecord]'</dt><dd><span class="code">Most&nbsp;recent&nbsp;records&nbsp;first&nbsp;—&nbsp;the&nbsp;horn-side&nbsp;equivalent&nbsp;of&nbsp;the<br>
+daemon's&nbsp;``GET_RECENT_EPISODES``&nbsp;listing.</span></dd></dl>
 
-<dl><dt><a name="GabrielHornMemory-search"><strong>search</strong></a>(self, query: 'str', *, limit: 'int' = 5) -&gt; 'list[dict[str, Any]]'</dt><dd><span class="code">Rank&nbsp;stored&nbsp;episodes&nbsp;by&nbsp;content-vector&nbsp;cosine&nbsp;similarity.</span></dd></dl>
+<dl><dt><a name="GabrielHornMemory-save"><strong>save</strong></a>(self, path: 'str | Path') -&gt; 'None'</dt><dd><span class="code">Persist&nbsp;the&nbsp;store.&nbsp;``.npz``&nbsp;writes&nbsp;the&nbsp;legacy&nbsp;array&nbsp;dump;<br>
+everything&nbsp;else&nbsp;writes&nbsp;the&nbsp;incremental&nbsp;sqlite&nbsp;store&nbsp;—&nbsp;the<br>
+live&nbsp;format.&nbsp;Suffix&nbsp;dispatch&nbsp;keeps&nbsp;``.npz``&nbsp;usable&nbsp;for<br>
+exports&nbsp;and&nbsp;the&nbsp;legacy&nbsp;roundtrip&nbsp;test.</span></dd></dl>
+
+<dl><dt><a name="GabrielHornMemory-search"><strong>search</strong></a>(self, query: 'str', *, limit: 'int' = 5) -&gt; 'list[dict[str, Any]]'</dt><dd><span class="code">Rank&nbsp;stored&nbsp;episodes&nbsp;by&nbsp;content-vector&nbsp;cosine&nbsp;similarity.<br>
+&nbsp;<br>
+Candidates&nbsp;are&nbsp;pruned&nbsp;by&nbsp;the&nbsp;token&nbsp;inverted&nbsp;index:&nbsp;the&nbsp;content<br>
+vector&nbsp;is&nbsp;a&nbsp;sum&nbsp;of&nbsp;per-token&nbsp;phasors,&nbsp;so&nbsp;an&nbsp;episode&nbsp;sharing&nbsp;no<br>
+token&nbsp;with&nbsp;the&nbsp;query&nbsp;scores&nbsp;at&nbsp;the&nbsp;noise&nbsp;floor&nbsp;—&nbsp;restricting<br>
+scoring&nbsp;to&nbsp;the&nbsp;posting-list&nbsp;union&nbsp;is&nbsp;exact&nbsp;for&nbsp;practical<br>
+purposes&nbsp;and&nbsp;turns&nbsp;an&nbsp;O(corpus)&nbsp;scan&nbsp;into&nbsp;O(candidates).</span></dd></dl>
 
 <dl><dt><a name="GabrielHornMemory-stats"><strong>stats</strong></a>(self) -&gt; 'dict[str, float | int]'</dt><dd><span class="code">Summary&nbsp;metrics&nbsp;for&nbsp;the&nbsp;horn&nbsp;store.</span></dd></dl>
 

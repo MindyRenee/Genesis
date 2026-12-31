@@ -234,7 +234,11 @@ ROLE&nbsp;IN&nbsp;EMERGENT&nbsp;PHASES<br>
 &nbsp;<br>
 Valence&nbsp;equation:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;valence&nbsp;=&nbsp;DA*0.25&nbsp;+&nbsp;SRT*0.25&nbsp;+&nbsp;OXY*0.10&nbsp;+&nbsp;END*0.15&nbsp;+&nbsp;NE*0.10<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;CORT*0.35&nbsp;-&nbsp;glu_excess*0.15&nbsp;+&nbsp;DA*SRT*0.10<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;cort_stress*0.35*(1&nbsp;-&nbsp;SRT_STRESS_BUFFER*srt_excess)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;glu_excess*0.15&nbsp;+&nbsp;DA*SRT*0.10<br>
+&nbsp;&nbsp;&nbsp;&nbsp;(cort_stress&nbsp;drag&nbsp;is&nbsp;damped&nbsp;by&nbsp;elevated&nbsp;serotonin&nbsp;—&nbsp;the&nbsp;5-HT1A<br>
+&nbsp;&nbsp;&nbsp;&nbsp;defensive-system&nbsp;buffer&nbsp;on&nbsp;aversive&nbsp;affect;&nbsp;see<br>
+&nbsp;&nbsp;&nbsp;&nbsp;state/neurochemical.rs&nbsp;SEROTONIN_STRESS_BUFFER)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;(endorphin&nbsp;weight&nbsp;=&nbsp;0.15&nbsp;—&nbsp;euphoria,&nbsp;pleasure)<br>
 &nbsp;<br>
 &nbsp;<br>

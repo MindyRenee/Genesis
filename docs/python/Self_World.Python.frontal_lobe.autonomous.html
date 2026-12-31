@@ -184,6 +184,27 @@ outside&nbsp;world.&nbsp;It&nbsp;is&nbsp;her&nbsp;own&nbsp;description&nbsp;of&n
 ingesting&nbsp;it&nbsp;is&nbsp;constitutive,&nbsp;like&nbsp;the&nbsp;body&nbsp;knowing&nbsp;its&nbsp;own<br>
 schema,&nbsp;not&nbsp;an&nbsp;event&nbsp;she&nbsp;chose&nbsp;to&nbsp;look&nbsp;up.</span></dd></dl>
 
+<dl><dt><a name="AutonomousLearner-ingest_json"><strong>ingest_json</strong></a>(self, text: 'str', topic: 'str', source_name: 'str' = 'json') -&gt; 'LearningResult | None'</dt><dd><span class="code">Learn&nbsp;a&nbsp;JSON&nbsp;document&nbsp;—&nbsp;structure&nbsp;and&nbsp;bindings,&nbsp;not&nbsp;just&nbsp;words.<br>
+&nbsp;<br>
+A&nbsp;JSON&nbsp;<a href="builtins.html#object">object</a>&nbsp;is&nbsp;a&nbsp;set&nbsp;of&nbsp;typed&nbsp;propositions:&nbsp;keys&nbsp;bound&nbsp;to<br>
+values,&nbsp;arrays&nbsp;binding&nbsp;positions&nbsp;to&nbsp;elements.&nbsp;Plain-text<br>
+extraction&nbsp;would&nbsp;see&nbsp;only&nbsp;the&nbsp;words;&nbsp;this&nbsp;path&nbsp;parses&nbsp;the<br>
+document&nbsp;(``infrastructure.json_reader``&nbsp;is&nbsp;the&nbsp;transducer&nbsp;—<br>
+Python's&nbsp;``json``&nbsp;module,&nbsp;the&nbsp;way&nbsp;the&nbsp;retina&nbsp;is&nbsp;for&nbsp;light)&nbsp;and<br>
+stores&nbsp;each&nbsp;assertion&nbsp;as&nbsp;a&nbsp;:class:`Fact`&nbsp;in&nbsp;semantic&nbsp;memory,<br>
+where&nbsp;it&nbsp;consolidates&nbsp;into&nbsp;concepts,&nbsp;edges,&nbsp;and&nbsp;schemas&nbsp;—&nbsp;the<br>
+same&nbsp;neocortical&nbsp;store&nbsp;her&nbsp;episode-extracted&nbsp;facts&nbsp;use.&nbsp;A&nbsp;JSON<br>
+<a href="builtins.html#object">object</a>&nbsp;*is*&nbsp;a&nbsp;schema&nbsp;instance;&nbsp;this&nbsp;is&nbsp;the&nbsp;honest&nbsp;mapping,&nbsp;not<br>
+a&nbsp;special-cased&nbsp;format.<br>
+&nbsp;<br>
+The&nbsp;rendered&nbsp;facts&nbsp;also&nbsp;pass&nbsp;through&nbsp;the&nbsp;ordinary&nbsp;text<br>
+extraction&nbsp;so&nbsp;the&nbsp;key&nbsp;names&nbsp;and&nbsp;value&nbsp;strings&nbsp;enter&nbsp;her<br>
+vocabulary&nbsp;as&nbsp;concepts&nbsp;in&nbsp;their&nbsp;own&nbsp;right.<br>
+&nbsp;<br>
+No&nbsp;fetch&nbsp;bookkeeping&nbsp;—&nbsp;like&nbsp;``ingest_endogenous``,&nbsp;this&nbsp;is<br>
+material&nbsp;arriving&nbsp;through&nbsp;a&nbsp;channel&nbsp;she&nbsp;owns&nbsp;(her&nbsp;own&nbsp;state<br>
+files&nbsp;today;&nbsp;any&nbsp;JSON&nbsp;source&nbsp;tomorrow),&nbsp;not&nbsp;a&nbsp;web&nbsp;lookup.</span></dd></dl>
+
 <dl><dt><a name="AutonomousLearner-learn_from_curiosity"><strong>learn_from_curiosity</strong></a>(self, questions: 'list') -&gt; 'int'</dt><dd><span class="code">Queue&nbsp;curiosity&nbsp;questions&nbsp;for&nbsp;autonomous&nbsp;learning.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;the&nbsp;bridge&nbsp;between&nbsp;curiosity&nbsp;and&nbsp;learning:&nbsp;when&nbsp;Genesis<br>

@@ -39,7 +39,12 @@ Consumers:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``{"transitions":&nbsp;[[before,&nbsp;after],&nbsp;...],&nbsp;"queries":&nbsp;[...]}``<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;is&nbsp;solved&nbsp;by&nbsp;``mind._solve_world_spatial_task``&nbsp;and&nbsp;answered<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;back&nbsp;as&nbsp;an&nbsp;action&nbsp;carrying&nbsp;the&nbsp;predicted&nbsp;grids&nbsp;—&nbsp;see<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``frontal_lobe/conversation.py``.</span></p>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``frontal_lobe/conversation.py``.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;-&nbsp;The&nbsp;same&nbsp;source&nbsp;verifies&nbsp;the&nbsp;answer&nbsp;with&nbsp;a<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``{"task_outcome":&nbsp;{"success":&nbsp;bool,&nbsp;"score":&nbsp;float}}``<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;payload;&nbsp;``_record_world_spatial_outcome``&nbsp;hands&nbsp;it&nbsp;to<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;``<a href="#SpatialReasoner">SpatialReasoner</a>.record_task_outcome``&nbsp;so&nbsp;the&nbsp;parietal<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;competence&nbsp;learns&nbsp;from&nbsp;externally&nbsp;verified&nbsp;outcomes.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -361,7 +366,7 @@ Args:<br>
 
 <dl><dt><a name="SpatialReasoner-record_task_outcome"><strong>record_task_outcome</strong></a>(self, solution: 'SpatialSolution', *, success: 'bool', score: 'float', transitions: 'list[Transition] | None' = None) -&gt; 'None'</dt><dd><span class="code">Feed&nbsp;an&nbsp;externally&nbsp;verified&nbsp;solve&nbsp;outcome&nbsp;back&nbsp;into&nbsp;competence.</span></dd></dl>
 
-<dl><dt><a name="SpatialReasoner-solve"><strong>solve</strong></a>(self, transitions: 'list[Transition]', queries: 'list[Grid]', *, max_depth: 'int' = 2, beam_width: 'int' = 32, max_nodes: 'int' = 2000, time_budget: 'float' = 30.0, num_guesses: 'int' = 2, exclude_rules: 'set[str] | None' = None, exclude_predictions: 'set[str] | None' = None) -&gt; 'SpatialSolution'</dt><dd><span class="code">Induce&nbsp;the&nbsp;shortest&nbsp;program&nbsp;explaining&nbsp;the&nbsp;transitions.<br>
+<dl><dt><a name="SpatialReasoner-solve"><strong>solve</strong></a>(self, transitions: 'list[Transition]', queries: 'list[Grid]', *, max_depth: 'int' = 2, beam_width: 'int' = 32, max_nodes: 'int' = 2000, time_budget: 'float' = 30.0, num_guesses: 'int' = 2, exclude_rules: 'set[str] | None' = None, exclude_predictions: 'set[str] | None' = None, structure_forms: 'Iterable[str] | None' = None) -&gt; 'SpatialSolution'</dt><dd><span class="code">Induce&nbsp;the&nbsp;shortest&nbsp;program&nbsp;explaining&nbsp;the&nbsp;transitions.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;transitions:&nbsp;observed&nbsp;(before,&nbsp;after)&nbsp;pairs&nbsp;—&nbsp;the&nbsp;evidence.<br>
@@ -381,7 +386,10 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;exclude_predictions:&nbsp;fingerprints&nbsp;of&nbsp;held-out&nbsp;query&nbsp;outputs<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;already&nbsp;disproven&nbsp;on&nbsp;this&nbsp;task.&nbsp;This&nbsp;is&nbsp;behavioral&nbsp;pruning:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;semantically&nbsp;equivalent&nbsp;hypotheses&nbsp;making&nbsp;the&nbsp;same&nbsp;wrong<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;prediction&nbsp;are&nbsp;excluded&nbsp;without&nbsp;banning&nbsp;an&nbsp;entire&nbsp;family.</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;prediction&nbsp;are&nbsp;excluded&nbsp;without&nbsp;banning&nbsp;an&nbsp;entire&nbsp;family.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;structure_forms:&nbsp;dominant&nbsp;structural&nbsp;forms&nbsp;the&nbsp;demonstration<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inputs&nbsp;were&nbsp;read&nbsp;as&nbsp;—&nbsp;a&nbsp;one-shot&nbsp;structural&nbsp;perception&nbsp;of<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;posed&nbsp;problem,&nbsp;used&nbsp;as&nbsp;task-state&nbsp;features.</span></dd></dl>
 
 <hr>
 Static methods defined here:<br>

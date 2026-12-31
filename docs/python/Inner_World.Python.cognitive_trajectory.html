@@ -25,10 +25,9 @@ into&nbsp;neurochemistry.&nbsp;This&nbsp;module&nbsp;closes&nbsp;the&nbsp;parall
 cognitive&nbsp;level:<br>
 &nbsp;<br>
 1.&nbsp;**Predict**:&nbsp;before&nbsp;each&nbsp;turn,&nbsp;predict&nbsp;what&nbsp;topics&nbsp;will&nbsp;be&nbsp;active<br>
-&nbsp;&nbsp;&nbsp;in&nbsp;the&nbsp;global&nbsp;workspace&nbsp;(based&nbsp;on&nbsp;the&nbsp;previous&nbsp;turn's&nbsp;topics&nbsp;and<br>
-&nbsp;&nbsp;&nbsp;learned&nbsp;transitions).<br>
-2.&nbsp;**Observe**:&nbsp;after&nbsp;perception&nbsp;enters&nbsp;the&nbsp;workspace,&nbsp;extract&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;actual&nbsp;topic&nbsp;distribution.<br>
+&nbsp;&nbsp;&nbsp;(based&nbsp;on&nbsp;the&nbsp;previous&nbsp;turn's&nbsp;topics&nbsp;and&nbsp;learned&nbsp;transitions).<br>
+2.&nbsp;**Observe**:&nbsp;after&nbsp;perception&nbsp;is&nbsp;parsed,&nbsp;extract&nbsp;the&nbsp;actual&nbsp;topic<br>
+&nbsp;&nbsp;&nbsp;distribution.<br>
 3.&nbsp;**Compute&nbsp;surprise**:&nbsp;the&nbsp;distance&nbsp;between&nbsp;the&nbsp;predicted&nbsp;and&nbsp;actual<br>
 &nbsp;&nbsp;&nbsp;topic&nbsp;distributions.&nbsp;This&nbsp;is&nbsp;**cognitive&nbsp;surprise**&nbsp;—&nbsp;"I&nbsp;didn't<br>
 &nbsp;&nbsp;&nbsp;expect&nbsp;to&nbsp;be&nbsp;thinking&nbsp;about&nbsp;that."<br>
@@ -66,8 +65,8 @@ content&nbsp;→&nbsp;process.<br>
 &nbsp;<br>
 The&nbsp;model&nbsp;is&nbsp;a&nbsp;simple&nbsp;learned&nbsp;transition&nbsp;model&nbsp;over&nbsp;topic<br>
 distributions.&nbsp;A&nbsp;"topic&nbsp;distribution"&nbsp;is&nbsp;a&nbsp;dict&nbsp;mapping&nbsp;topic&nbsp;name<br>
-to&nbsp;activation&nbsp;weight&nbsp;[0,&nbsp;1],&nbsp;derived&nbsp;from&nbsp;the&nbsp;global&nbsp;workspace's<br>
-items.&nbsp;The&nbsp;prediction&nbsp;combines:<br>
+to&nbsp;activation&nbsp;weight&nbsp;[0,&nbsp;1],&nbsp;derived&nbsp;from&nbsp;the&nbsp;current&nbsp;turn's<br>
+perceptual&nbsp;and&nbsp;deliberative&nbsp;topics.&nbsp;The&nbsp;prediction&nbsp;combines:<br>
 &nbsp;<br>
 -&nbsp;**Persistence&nbsp;with&nbsp;decay**:&nbsp;current&nbsp;topics&nbsp;persist&nbsp;into&nbsp;the&nbsp;next<br>
 &nbsp;&nbsp;turn,&nbsp;decaying&nbsp;by&nbsp;a&nbsp;factor.&nbsp;This&nbsp;models&nbsp;sustained&nbsp;attention&nbsp;—<br>
@@ -118,32 +117,32 @@ The&nbsp;model&nbsp;is&nbsp;a&nbsp;simple&nbsp;learned&nbsp;transition&nbsp;mode
 distributions.&nbsp;It&nbsp;predicts&nbsp;the&nbsp;next&nbsp;turn's&nbsp;topic&nbsp;distribution<br>
 from&nbsp;the&nbsp;current&nbsp;one,&nbsp;computes&nbsp;surprise&nbsp;when&nbsp;the&nbsp;actual<br>
 distribution&nbsp;differs,&nbsp;learns&nbsp;from&nbsp;the&nbsp;error,&nbsp;and&nbsp;feeds&nbsp;the<br>
-surprise&nbsp;back&nbsp;into&nbsp;the&nbsp;self-model&nbsp;and&nbsp;workspace.<br>
+surprise&nbsp;back&nbsp;into&nbsp;the&nbsp;self-model.<br>
 &nbsp;<br>
 Lifecycle&nbsp;per&nbsp;conversation&nbsp;turn:<br>
 &nbsp;<br>
 1.&nbsp;``<a href="#CognitiveTrajectoryModel-compute_surprise">compute_surprise</a>(actual_topics)``&nbsp;→&nbsp;``<a href="#CognitiveTrajectoryReading">CognitiveTrajectoryReading</a>``<br>
-&nbsp;&nbsp;&nbsp;(after&nbsp;the&nbsp;early&nbsp;percept&nbsp;broadcast,&nbsp;when&nbsp;the&nbsp;actual&nbsp;topics<br>
+&nbsp;&nbsp;&nbsp;(after&nbsp;perception&nbsp;is&nbsp;parsed,&nbsp;when&nbsp;the&nbsp;actual&nbsp;topics<br>
 &nbsp;&nbsp;&nbsp;are&nbsp;known).<br>
-2.&nbsp;``<a href="#CognitiveTrajectoryModel-predict">predict</a>(current_topics)``&nbsp;(after&nbsp;the&nbsp;deliberation&nbsp;broadcast,<br>
+2.&nbsp;``<a href="#CognitiveTrajectoryModel-predict">predict</a>(current_topics)``&nbsp;(after&nbsp;deliberation,<br>
 &nbsp;&nbsp;&nbsp;to&nbsp;predict&nbsp;the&nbsp;next&nbsp;turn).<br>
 3.&nbsp;The&nbsp;cognition&nbsp;engine&nbsp;reads&nbsp;the&nbsp;reading&nbsp;to&nbsp;modulate&nbsp;self-model<br>
-&nbsp;&nbsp;&nbsp;coherence&nbsp;and&nbsp;workspace&nbsp;activation.<br>&nbsp;</span></td></tr>
+&nbsp;&nbsp;&nbsp;coherence.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="CognitiveTrajectoryModel-__init__"><strong>__init__</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;with&nbsp;empty&nbsp;topic&nbsp;predictions&nbsp;and&nbsp;transition&nbsp;weights.</span></dd></dl>
 
 <dl><dt><a name="CognitiveTrajectoryModel-compute_surprise"><strong>compute_surprise</strong></a>(self, actual_topics: 'dict[str, float]') -&gt; 'CognitiveTrajectoryReading'</dt><dd><span class="code">Compute&nbsp;cognitive&nbsp;surprise&nbsp;and&nbsp;learn&nbsp;from&nbsp;the&nbsp;error.<br>
 &nbsp;<br>
-Called&nbsp;after&nbsp;the&nbsp;early&nbsp;percept&nbsp;broadcast,&nbsp;when&nbsp;the&nbsp;actual<br>
-workspace&nbsp;topics&nbsp;are&nbsp;known.&nbsp;Compares&nbsp;the&nbsp;prediction&nbsp;(made<br>
+Called&nbsp;after&nbsp;perception&nbsp;is&nbsp;parsed,&nbsp;when&nbsp;the&nbsp;actual<br>
+topics&nbsp;are&nbsp;known.&nbsp;Compares&nbsp;the&nbsp;prediction&nbsp;(made<br>
 at&nbsp;the&nbsp;end&nbsp;of&nbsp;the&nbsp;previous&nbsp;turn)&nbsp;to&nbsp;the&nbsp;actual&nbsp;topics,<br>
 computes&nbsp;surprise,&nbsp;updates&nbsp;the&nbsp;transition&nbsp;model,&nbsp;and<br>
 adapts&nbsp;precision.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;actual_topics:&nbsp;The&nbsp;topic&nbsp;distribution&nbsp;extracted&nbsp;from&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;workspace&nbsp;after&nbsp;the&nbsp;early&nbsp;percept&nbsp;broadcast.&nbsp;Maps<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;current&nbsp;turn's&nbsp;perception.&nbsp;Maps<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;topic&nbsp;name&nbsp;to&nbsp;activation&nbsp;weight&nbsp;[0,&nbsp;1].<br>
 &nbsp;<br>
 Returns:<br>
@@ -157,7 +156,7 @@ fresh&nbsp;defaults&nbsp;(same&nbsp;as&nbsp;a&nbsp;new&nbsp;model).</span></dd><
 
 <dl><dt><a name="CognitiveTrajectoryModel-predict"><strong>predict</strong></a>(self, current_topics: 'dict[str, float]') -&gt; 'dict[str, float]'</dt><dd><span class="code">Predict&nbsp;the&nbsp;next&nbsp;turn's&nbsp;topic&nbsp;distribution.<br>
 &nbsp;<br>
-Called&nbsp;after&nbsp;the&nbsp;deliberation&nbsp;broadcast,&nbsp;to&nbsp;predict&nbsp;what<br>
+Called&nbsp;after&nbsp;deliberation,&nbsp;to&nbsp;predict&nbsp;what<br>
 it'll&nbsp;be&nbsp;thinking&nbsp;about&nbsp;next&nbsp;turn.&nbsp;The&nbsp;prediction&nbsp;combines:<br>
 -&nbsp;Persistence:&nbsp;current&nbsp;topics&nbsp;persist&nbsp;with&nbsp;decay.<br>
 -&nbsp;Learned&nbsp;transitions:&nbsp;topics&nbsp;that&nbsp;commonly&nbsp;follow&nbsp;current<br>
@@ -165,7 +164,7 @@ it'll&nbsp;be&nbsp;thinking&nbsp;about&nbsp;next&nbsp;turn.&nbsp;The&nbsp;predic
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;current_topics:&nbsp;The&nbsp;topic&nbsp;distribution&nbsp;from&nbsp;the&nbsp;current<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;workspace&nbsp;state.&nbsp;Maps&nbsp;topic&nbsp;name&nbsp;to&nbsp;activation&nbsp;[0,&nbsp;1].<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;turn's&nbsp;topics.&nbsp;Maps&nbsp;topic&nbsp;name&nbsp;to&nbsp;activation&nbsp;[0,&nbsp;1].<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;predicted&nbsp;topic&nbsp;distribution&nbsp;for&nbsp;the&nbsp;next&nbsp;turn.</span></dd></dl>

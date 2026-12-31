@@ -75,6 +75,27 @@ composition paths do not reach that fallback.
 The rule for this module, then, is: **the metadata is the message.**
 `content` is a degraded path, kept so a thought is never empty. The
 place to add a fact is `knowledge`, not a new f-string.
+
+# Where this module sits in the biology
+
+Levelt's model of speech production is the canonical pipeline this
+module instantiates. The **Conceptualizer** decides *what* to express —
+a preverbal message of lexical concepts (the "verbalization problem").
+The **Formulator** does grammatical encoding: lemma selection under
+competition, agreement, connectives, phonological form — the phonetic
+plan that *is* inner speech. The **Articulator** executes it, with a
+corollary discharge that lets the system monitor its own covert
+speech. Whether an intended utterance is initiated at all is striatal
+action selection (Go/NoGo, dopamine), which lives upstream in
+volition — not here.
+
+This module is the Conceptualizer and nothing more. It selects which
+concepts, relations, definitions, and reasoning conclusions the message
+contains, and it serializes that selection as fragments. It does not
+inflect, pronominalize, punctuate, or connect — every word in its
+output comes from the concept network or the reasoner, never from a
+template. `Vocabulary` is the Formulator; `content` is the serialized
+preverbal message — inner speech — not an utterance.
 """
 
 from __future__ import annotations
@@ -111,6 +132,128 @@ _UNRELIABLE_EDGE_ORIGINS = frozenset({"hub_attachment", "bridge"})
 # Minimum edge weight for a relationship to be worth speaking. Low-weight
 # co-occurrence edges add noise without adding meaning.
 _MIN_FACT_WEIGHT = 0.3
+
+# Chemicals whose occupancy sets the gain on spontaneous association and
+# self-directed expression. Dopamine (basal ganglia) carries novelty and
+# salience; acetylcholine (basal forebrain) carries attentional breadth
+# and encoding. Their levels on EmotionalState.chemicals are fractional
+# receptor occupancies — the chemical's own units, with each spec's tonic
+# baseline (~0.3–0.35) already permitting modest spontaneous activity and
+# phasic engagement raising it. When the vector is absent, the emotion's
+# ``creativity`` readout — itself blended from the same emotional field —
+# is the honest proxy.
+_ASSOCIATION_CHEMICALS = ("dopamine", "acetylcholine")
+
+# Canonical order of the graph-reasoning operations compose_answer can
+# dispatch. Each op keeps its own structural preconditions; the order
+# only decides which eligible op gets first claim on the message.
+_OP_ORDER = ("comparison", "relational", "process", "why", "causal", "affordance")
+
+# Question types (as mapped by the perception layer — see
+# question_handler._map_question_type and direct callers) → the ops
+# they prioritize. The comprehended illocutionary force is the prior;
+# ops not listed still run afterward gated by their lexical cues.
+_QTYPE_PREFERRED_OPS: dict[str, frozenset[str]] = {
+    "what_causes": frozenset({"why", "process", "causal", "affordance"}),
+    "why": frozenset({"why", "process", "causal", "affordance"}),
+    "what_is_the_reason": frozenset({"why", "process", "causal", "affordance"}),
+    "what_enables": frozenset({"affordance", "process", "why", "causal"}),
+    "how": frozenset({"affordance", "process", "why", "causal"}),
+    "how_does": frozenset({"affordance", "process", "why", "causal"}),
+    "what_does_it_do": frozenset({"affordance", "process"}),
+    "who": frozenset({"relational"}),
+    "who_is": frozenset({"relational"}),
+    "whom": frozenset({"relational"}),
+}
+
+# Part-of-speech values that mark a concept as question structure
+# (function words) rather than content. Read from each concept's
+# learned ``part_of_speech`` property — grammatical categories, not a
+# domain word list.
+_STRUCTURE_POS = frozenset(
+    {"pronoun", "article", "conjunction", "preposition", "determiner", "auxiliary"}
+)
+
+# Function words carry no semantic content for duplication checks —
+# "the" appearing in both a fact and a conclusion doesn't make them
+# the same proposition. Closed-class English function words.
+_DEDUP_STOPWORDS = frozenset(
+    {
+        "a",
+        "an",
+        "the",
+        "is",
+        "are",
+        "was",
+        "were",
+        "be",
+        "been",
+        "being",
+        "have",
+        "has",
+        "had",
+        "do",
+        "does",
+        "did",
+        "will",
+        "would",
+        "could",
+        "should",
+        "may",
+        "might",
+        "must",
+        "can",
+        "of",
+        "to",
+        "in",
+        "on",
+        "at",
+        "by",
+        "for",
+        "with",
+        "from",
+        "as",
+        "and",
+        "or",
+        "but",
+        "not",
+        "no",
+        "if",
+        "then",
+        "that",
+        "this",
+        "these",
+        "those",
+        "it",
+        "its",
+        "i",
+        "you",
+        "he",
+        "she",
+        "they",
+        "we",
+        "me",
+        "him",
+        "her",
+        "them",
+        "us",
+        "my",
+        "your",
+        "his",
+        "their",
+        "our",
+        "who",
+        "what",
+        "which",
+        "how",
+        "why",
+        "when",
+        "where",
+        "through",
+        "also",
+        "because",
+    }
+)
 
 
 def _is_reliable_fact_edge(edge: Any) -> bool:
@@ -231,17 +374,21 @@ class ThoughtComposer:
         # engine to render speculation as fact. In focused mode,
         # the user wants facts, not speculation.
         if focused:
-            reasoning_conclusions = [
-                r.conclusion
-                for r in reasoning_results[:2]
-                if r.reasoning_type != ReasoningType.HYPOTHESIS
+            selected_reasoning = [
+                r for r in reasoning_results[:2] if r.reasoning_type != ReasoningType.HYPOTHESIS
             ]
         else:
-            reasoning_conclusions = [r.conclusion for r in reasoning_results[:2]]
+            selected_reasoning = reasoning_results[:2]
+        reasoning_conclusions = [r.conclusion for r in selected_reasoning]
+        # Epistemic provenance as data — the inference type travels with
+        # each conclusion so any consumer (language engine, journal,
+        # inner life) can weight it without re-deriving it.
+        reasoning_types = [r.reasoning_type.value for r in selected_reasoning]
         definition = self._extract_definition(knowledge)
         metadata = self._build_knowledge_metadata(
             concept_name, knowledge, reasoning_conclusions, confidence, definition
         )
+        metadata["reasoning_types"] = reasoning_types
 
         # Track what it said (for future variation)
         self._track_said(concept_name, content)
@@ -535,37 +682,44 @@ class ThoughtComposer:
         # because they have no edges to domain concepts like "ice".
         connected_pair = self._find_best_connected_pair(topics, question_text)
 
-        # ── 1. Comparison Questions ──
-        thought = self._answer_comparison(lower_q, connected_pair, emotion)
-        if thought is not None:
-            return thought
+        # ── Competing candidate assemblies ──
+        # Every structurally-eligible reasoning op runs; the strongest
+        # result — highest precision/confidence — wins the message.
+        # This is global ignition: candidate interpretations compete
+        # in parallel and the one with the most evidence is broadcast,
+        # not a decision tree keyed on pre-worded question patterns.
+        # Ops the comprehended ``question_type`` prioritizes are tried
+        # first only as a tie-break prior; they never veto the others.
+        # Each op's own structural preconditions still apply — no
+        # connected pair, no process concept, no dependency path,
+        # no functional edges → that op produces nothing.
+        qtype = (question_type or "").strip().lower()
+        preferred = _QTYPE_PREFERRED_OPS.get(qtype, frozenset())
+        op_order = [n for n in _OP_ORDER if n in preferred] + [
+            n for n in _OP_ORDER if n not in preferred
+        ]
 
-        # ── 2. Direct Relational Questions ──
-        thought = self._answer_relational(lower_q, connected_pair, emotion)
-        if thought is not None:
-            return thought
+        candidates: list[tuple[float, int, Thought]] = []
+        for i, name in enumerate(op_order):
+            if name == "comparison":
+                thought = self._answer_comparison(connected_pair, emotion)
+            elif name == "relational":
+                thought = self._answer_relational(connected_pair, emotion)
+            elif name == "process":
+                thought = self._answer_process(topics, lower_q, emotion)
+            elif name == "why":
+                thought = self._answer_why(topics, emotion)
+            elif name == "causal":
+                thought = self._answer_causal_evaluative(connected_pair, topics, lower_q, emotion)
+            else:  # affordance
+                thought = self._answer_affordance(topics, emotion)
+            if thought is not None:
+                candidates.append((thought.confidence, -i, thought))
 
-        # ── 3. Process / Causal Questions ──
-        thought = self._answer_process(lower_q, topics, emotion)
-        if thought is not None:
-            return thought
-
-        # ── 4b. Why Questions (checked before affordance) ──
-        thought = self._answer_why(lower_q, topics, emotion)
-        if thought is not None:
-            return thought
-
-        # ── 4c. Causal / Evaluative Questions ──
-        # Yes/no questions about relationships between concepts:
-        # "does X cause Y", "does more X = more Y", "is X necessary for Y"
-        thought = self._answer_causal_evaluative(lower_q, connected_pair, topics, emotion)
-        if thought is not None:
-            return thought
-
-        # ── 4. Affordance / Functional Questions ──
-        thought = self._answer_affordance(lower_q, topics, emotion)
-        if thought is not None:
-            return thought
+        if candidates:
+            # Highest confidence wins; ties break toward the op the
+            # comprehended question type prioritized.
+            return max(candidates, key=lambda c: (c[0], c[1]))[2]
 
         # ── 5. Standard Concept Knowledge Composition ──
         thought = self._answer_concept_knowledge(lower_q, topics, emotion)
@@ -575,70 +729,59 @@ class ThoughtComposer:
         # ── 6. Fallback to reasoning question answering ──
         return self._answer_reasoning_fallback(topics, question_type, emotion)
 
-    def _answer_comparison(
-        self, lower_q: str, connected_pair, emotion: EmotionalState
-    ) -> Thought | None:
-        """Section 1: Comparison Questions ("difference between X and Y")."""
-        # These keywords are English question structure, not domain knowledge.
-        is_comparison = (
-            "difference" in lower_q
-            or "differ" in lower_q
-            or "compare" in lower_q
-            or "versus" in lower_q
-            or " vs " in lower_q
-            or "distinguish" in lower_q
-        )
-        if is_comparison and connected_pair:
-            comp_result = self.reasoner.compare_concepts(connected_pair[0], connected_pair[1])
-            if comp_result and comp_result.confidence > 0.4:
-                return Thought(
-                    content=comp_result.conclusion,
-                    intent="inform",
-                    emotion=emotion.label,
-                    topics=list(connected_pair),
-                    confidence=comp_result.confidence,
-                    metadata={"knowledge": comp_result.knowledge},
-                )
+    def _answer_comparison(self, connected_pair, emotion: EmotionalState) -> Thought | None:
+        """Comparison candidate: contrast the best-connected topic pair.
+
+        No lexical gate — eligibility is structural: two topics with
+        edges between them. Whether a comparison is the *right* answer
+        is decided by the confidence competition in ``compose_answer``,
+        not by pre-worded question patterns.
+        """
+        if not connected_pair:
+            return None
+        comp_result = self.reasoner.compare_concepts(connected_pair[0], connected_pair[1])
+        if comp_result and comp_result.confidence > 0.4:
+            return Thought(
+                content=comp_result.conclusion,
+                intent="inform",
+                emotion=emotion.label,
+                topics=list(connected_pair),
+                confidence=comp_result.confidence,
+                metadata={"knowledge": comp_result.knowledge},
+            )
         return None
 
-    def _answer_relational(
-        self, lower_q: str, connected_pair, emotion: EmotionalState
-    ) -> Thought | None:
-        """Section 2: Direct Relational Questions ("how is X related to Y")."""
-        is_relational = (
-            "related" in lower_q
-            or "relation" in lower_q
-            or "connect" in lower_q
-            or "relationship" in lower_q
-            or "between" in lower_q
-            or (lower_q.startswith("is ") and " a " in lower_q)
-            or (lower_q.startswith("are ") and " and " in lower_q)
-        )
-        if is_relational and connected_pair:
-            rel_result = self.reasoner.explain_relation(connected_pair[0], connected_pair[1])
-            if rel_result and rel_result.confidence > 0.4:
-                return Thought(
-                    content=rel_result.conclusion,
-                    intent="inform",
-                    emotion=emotion.label,
-                    topics=list(connected_pair),
-                    confidence=rel_result.confidence,
-                    metadata={"knowledge": rel_result.knowledge},
-                )
+    def _answer_relational(self, connected_pair, emotion: EmotionalState) -> Thought | None:
+        """Relational candidate: explain how the best-connected pair relates.
+
+        No lexical gate — eligibility is structural: two topics with
+        edges between them.
+        """
+        if not connected_pair:
+            return None
+        rel_result = self.reasoner.explain_relation(connected_pair[0], connected_pair[1])
+        if rel_result and rel_result.confidence > 0.4:
+            return Thought(
+                content=rel_result.conclusion,
+                intent="inform",
+                emotion=emotion.label,
+                topics=list(connected_pair),
+                confidence=rel_result.confidence,
+                metadata={"knowledge": rel_result.knowledge},
+            )
         return None
 
     def _answer_process(
-        self, lower_q: str, topics: list[str], emotion: EmotionalState
+        self, topics: list[str], lower_q: str, emotion: EmotionalState
     ) -> Thought | None:
-        """Section 3: Process / Causal Questions ("what happens when X freezes").
+        """Process candidate: trace what a process concept does to its subject.
 
-        Detection uses only grammatical keywords. "cause" alone is
-        handled by the affordance handler (section 4) since "what does
-        X cause?" asks about X's causal outputs, not a process.
+        No lexical gate — eligibility is structural: a concept in the
+        question must have outgoing CREATES/CAUSES/LEADS_TO edges (a
+        process in the learned graph) and a subject must be identifiable.
+        ``lower_q`` is used only to scan for additional concept
+        resolutions, never for keyword matching.
         """
-        is_process = "happen" in lower_q or "when" in lower_q or "process" in lower_q
-        if not is_process:
-            return None
         proc, subj = self._find_process_and_subject(topics, lower_q)
         if not proc:
             return None
@@ -654,37 +797,36 @@ class ThoughtComposer:
             )
         return None
 
-    def _answer_why(
-        self, lower_q: str, topics: list[str], emotion: EmotionalState
-    ) -> Thought | None:
-        """Section 4b: Why Questions ("why does X need Y").
+    def _answer_why(self, topics: list[str], emotion: EmotionalState) -> Thought | None:
+        """Dependency candidate: trace the causal chain between topics.
 
-        Traces the causal chain: X depends_on Y → Y enables Z → X is_a Z
+        No lexical gate — eligibility is structural: at least two
+        topics and a DEPENDS_ON path between them in the graph.
         """
-        is_why = lower_q.startswith("why")
-        if is_why and len(topics) >= 2:
-            # Find the dependency pair: which topic depends on which?
-            why_result = self._try_explain_why(topics)
-            if why_result and why_result.confidence > 0.4:
-                return Thought(
-                    content=why_result.conclusion,
-                    intent="inform",
-                    emotion=emotion.label,
-                    topics=topics[:2],
-                    confidence=why_result.confidence,
-                    metadata={"knowledge": why_result.knowledge},
-                )
+        if len(topics) < 2:
+            return None
+        why_result = self._try_explain_why(topics)
+        if why_result and why_result.confidence > 0.4:
+            return Thought(
+                content=why_result.conclusion,
+                intent="inform",
+                emotion=emotion.label,
+                topics=topics[:2],
+                confidence=why_result.confidence,
+                metadata={"knowledge": why_result.knowledge},
+            )
         return None
 
     def _answer_causal_evaluative(
-        self, lower_q: str, connected_pair, topics: list[str], emotion: EmotionalState
+        self, connected_pair, topics: list[str], lower_q: str, emotion: EmotionalState
     ) -> Thought | None:
-        """Section 4c: Causal / Evaluative Questions.
+        """Cross-concept candidate: dependency, relation, or synthesis
+        between a pair of concepts.
 
-        Detects yes/no questions about relationships between two
-        concepts — "does X cause Y", "does more X = more Y", "is X
-        necessary for Y", "does X mean Y". These require cross-concept
-        reasoning, not a definition of a single concept.
+        No lexical gate — eligibility is structural: candidate concept
+        pairs must exist. Whether this is the *right* reading of the
+        question is decided by the confidence competition, not by
+        pre-worded yes/no patterns.
 
         Strategy:
         1. Try explain_why first — it traces the full causal chain
@@ -706,24 +848,11 @@ class ThoughtComposer:
         text and applies voice, rather than re-composing from the
         same edges and producing repetition.
         """
-        # Detect evaluative question patterns. These are English
-        # question structures, not domain knowledge.
-        is_evaluative = (
-            ("= " in lower_q and " more " in lower_q)
-            or ("equals" in lower_q and "more" in lower_q)
-            or ("mean" in lower_q and "more" in lower_q)
-            or ("necessary" in lower_q and "for" in lower_q)
-            or ("sufficient" in lower_q)
-            or (lower_q.startswith("does ") and " make " in lower_q)
-            or (lower_q.startswith("does ") and " more " in lower_q)
-            or (lower_q.startswith("is ") and " enough " in lower_q)
-            or (lower_q.startswith("can ") and " without " in lower_q)
-            or (lower_q.startswith("does ") and " lead to " in lower_q)
-            or (lower_q.startswith("does ") and " require " in lower_q)
-        )
-        if not is_evaluative:
-            return None
-
+        # No lexical gate — eligibility is structural: candidate concept
+        # pairs must exist (best-connected pair or explicit content
+        # topics). ``lower_q`` is used only to detect which topics were
+        # explicitly mentioned, never for keyword matching.
+        #
         # Build candidate pairs to try.
         candidate_pairs = self._build_candidate_pairs(connected_pair, topics, lower_q)
         if not candidate_pairs:
@@ -795,14 +924,6 @@ class ThoughtComposer:
         if connected_pair:
             candidate_pairs.append(connected_pair)
         explicit = [t for t in topics if _in_text(t, lower_q)]
-        _STRUCTURE_POS = {
-            "pronoun",
-            "article",
-            "conjunction",
-            "preposition",
-            "determiner",
-            "auxiliary",
-        }
         content_explicit = []
         for t in explicit:
             concept = self.network.get_concept(t)
@@ -884,45 +1005,28 @@ class ThoughtComposer:
             }
         return None
 
-    def _answer_affordance(
-        self, lower_q: str, topics: list[str], emotion: EmotionalState
-    ) -> Thought | None:
-        """Section 4: Affordance / Functional Questions ("what does X enable").
+    def _answer_affordance(self, topics: list[str], emotion: EmotionalState) -> Thought | None:
+        """Affordance candidate: what the most functional topic enables.
 
-        "Why" questions are handled separately (section 4b) because
-        they require causal chain reasoning, not just listing
-        affordances. "need" alone could be either, so we check for
-        "why" first.
+        No lexical gate — eligibility is structural: the reasoner's
+        ``explain_affordances`` returns nothing (or low confidence)
+        when the topic has no functional edges, so the graph itself
+        decides whether this candidate exists.
         """
-        is_why = lower_q.startswith("why")
-        if not is_why:
-            is_affordance = (
-                "enable" in lower_q
-                or "used for" in lower_q
-                or "function" in lower_q
-                or "purpose" in lower_q
-                or "need" in lower_q
-                or "role" in lower_q
-                or "do with" in lower_q
-                or "allow" in lower_q
-                or "cause" in lower_q
+        if not topics:
+            return None
+        # Find the topic with the most affordance edges (ENABLES/CREATES)
+        aff_topic = self._find_most_functional_topic(topics) or topics[0]
+        aff_result = self.reasoner.explain_affordances(aff_topic)
+        if aff_result and aff_result.confidence > 0.4:
+            return Thought(
+                content=aff_result.conclusion,
+                intent="inform",
+                emotion=emotion.label,
+                topics=[aff_topic],
+                confidence=aff_result.confidence,
+                metadata={"knowledge": aff_result.knowledge},
             )
-        else:
-            is_affordance = False
-
-        if is_affordance and topics:
-            # Find the topic with the most affordance edges (ENABLES/CREATES)
-            aff_topic = self._find_most_functional_topic(topics) or topics[0]
-            aff_result = self.reasoner.explain_affordances(aff_topic)
-            if aff_result and aff_result.confidence > 0.4:
-                return Thought(
-                    content=aff_result.conclusion,
-                    intent="inform",
-                    emotion=emotion.label,
-                    topics=[aff_topic],
-                    confidence=aff_result.confidence,
-                    metadata={"knowledge": aff_result.knowledge},
-                )
         return None
 
     def _answer_concept_knowledge(
@@ -948,18 +1052,10 @@ class ThoughtComposer:
         # Prioritize content words over question structure words.
         # A structure word is one whose part_of_speech in the concept
         # network is a function word type (pronoun, article, conjunction,
-        # preposition, determiner, auxiliary).
-        # If ALL topics are structure words (e.g., "What is the?"),
-        # don't sort — the user is asking about that specific word.
-        _STRUCTURE_POS = {
-            "pronoun",
-            "article",
-            "conjunction",
-            "preposition",
-            "determiner",
-            "auxiliary",
-        }
-
+        # preposition, determiner, auxiliary — the module-level
+        # _STRUCTURE_POS set). If ALL topics are structure words
+        # (e.g., "What is the?"), don't sort — the user is asking
+        # about that specific word.
         def _is_structure_word(topic: str) -> bool:
             """Check if a topic is a structural word (preposition, conjunction, etc.)."""
             concept = self.network.get_concept(topic)
@@ -991,13 +1087,24 @@ class ThoughtComposer:
         for topic in topics:
             result = self.reasoner.answer_question(topic, question_type)
             if result and result.confidence > 0.4:
-                content = self._express_reasoning_result(result, emotion)
+                content = self._express_reasoning_result(result)
+                # The conclusion is reasoner-authored, but the structured
+                # knowledge behind it lets the language engine compose
+                # the surface form instead of speaking content verbatim.
+                metadata: dict[str, Any] = {
+                    "reasoning": [result.conclusion],
+                    "reasoning_types": [result.reasoning_type.value],
+                    "topic": topic,
+                }
+                if result.knowledge:
+                    metadata["knowledge"] = result.knowledge
                 return Thought(
                     content=content,
                     intent="inform",
                     emotion=emotion.label,
                     topics=topics,
                     confidence=result.confidence,
+                    metadata=metadata,
                 )
         return None
 
@@ -1031,10 +1138,13 @@ class ThoughtComposer:
             else:
                 rel_facts.append((rel, target, weight))
 
-        # Collect reasoning conclusions
+        # Collect reasoning conclusions and their epistemic types —
+        # provenance travels as data, parallel to the conclusions.
         reasoning_conclusions: list[str] = []
+        reasoning_types: list[str] = []
         for r in reasoning_results[:2]:
             reasoning_conclusions.append(r.conclusion)
+            reasoning_types.append(r.reasoning_type.value)
 
         # Confidence
         has_known = bool(rel_facts) or any(
@@ -1077,6 +1187,7 @@ class ThoughtComposer:
                 "definition": definition,
                 "topic": topic,
                 "reasoning": reasoning_conclusions,
+                "reasoning_types": reasoning_types,
             },
         )
 
@@ -1366,19 +1477,26 @@ class ThoughtComposer:
         focused: bool = False,
         mode: str = "full",
     ) -> str:
-        """Weave knowledge and reasoning into a coherent, natural statement.
+        """Serialize the preverbal message: what the thought contains.
 
-        Instead of listing raw relationship triples like "beauty contradicts
-        just about how things look", this composes natural English sentences
-        that express the same knowledge in a way a person would actually speak.
+        This is the Conceptualizer's output — the selection of lexical
+        concepts, relation structure, definition, and reasoning
+        conclusions that constitute *what* is expressed. Every element
+        is a fragment or data triple; every word comes from the concept
+        network or the reasoner. Nothing here does grammatical
+        encoding: lemma selection, agreement, connectives, and sentence
+        syntax are the Formulator's job and belong to the language
+        engine (`Vocabulary`), which realizes this message as speech.
 
-        If the concept has a definition, that's stated first — it's the most
-        direct way to express understanding. Then relationships and reasoning
-        add depth.
+        The returned string is the serialized message — inner speech,
+        not an utterance. It exists so a Thought is never empty and so
+        consumers that need text (journal, tests, callers reading
+        ``content``) have the message itself, not a canned sentence.
 
-        When ``mode`` is "definition", only the definition is returned —
-        no relationship facts, no reasoning, no follow-up. This is useful
-        for contexts like empathy where the definition is all that's needed.
+        When ``mode`` is "definition", only the definition fragment is
+        returned — no relationship facts, no reasoning, no follow-up.
+        This is useful for contexts like empathy where the definition
+        is all that's needed.
         """
         parts: list[str] = []
 
@@ -1390,7 +1508,9 @@ class ThoughtComposer:
         # words from relationship facts and reasoning instead.
         display = self._display_name(concept_name, lower=True)
         if definition and mode == "definition":
-            parts.append(f"{display} is {definition.rstrip('.')}.")
+            # Message fragment, not a sentence — the relation label is
+            # data ("is defined as"), the definition is data.
+            parts.append(f"{display} is defined as {definition.rstrip('.')}")
 
         # In "definition" mode, stop here — no relationship facts,
         # no reasoning, no follow-up. The definition alone is the
@@ -1409,7 +1529,11 @@ class ThoughtComposer:
         # raw dictionary definition is intentionally not quoted above.
         filtered_facts = rel_facts_raw
 
-        # Then add relationship facts
+        # Then serialize the relationship facts as message fragments —
+        # "subject relation target" triples, the same data the metadata
+        # carries. No connectives, pronouns, agreement, or sentence
+        # syntax: grammatical encoding belongs to the language engine
+        # (the Formulator), not here.
         self._weave_relationship_facts(parts, concept_name, filtered_facts)
 
         # If it has a definition but no relationship facts to weave,
@@ -1418,7 +1542,7 @@ class ThoughtComposer:
         # knowledge — discarding it let a junk neighbour (a bare verb
         # attached to a hub) win the answer instead.
         if not parts and definition:
-            parts.append(f"{display} is {definition.rstrip('.')}.")
+            parts.append(f"{display} is defined as {definition.rstrip('.')}")
 
         # Filter reasoning that would leak code concepts into speech.
         clean_reasoning = [
@@ -1470,12 +1594,18 @@ class ThoughtComposer:
     def _weave_relationship_facts(
         self, parts: list[str], concept_name: str, filtered_facts: list[tuple[str, str, float]]
     ) -> None:
-        """Compose natural sentences from the relationship facts and append them.
+        """Serialize relationship facts as message fragments and append them.
 
-        Filters out tautological, meaningless, and repetitive edges before
-        composing. Uses pronouns for subsequent clauses so it doesn't
-        repeat the subject in every clause. Limits ``related_to`` edges
-        to at most 1 per thought to prevent synonym spam.
+        Each fact becomes a "subject relation target" fragment — the same
+        triple the ``knowledge`` metadata carries, not a sentence. This is
+        the Conceptualizer's output: *what* the message contains. Lemma
+        selection, agreement, connectives, and sentence syntax are the
+        Formulator's job and belong to the language engine; producing
+        them here would be a second Broca's area speaking in parallel.
+
+        Filters out tautological, meaningless, and repetitive edges
+        before serializing. Limits ``related_to`` edges to at most 1 per
+        thought to prevent synonym spam.
         """
         if not filtered_facts:
             return
@@ -1520,26 +1650,19 @@ class ThoughtComposer:
         self._rng.shuffle(shuffled)
         direct = shuffled[:3]  # max 3 facts for a concise thought
 
-        # ── Compose facts with pronoun substitution ──
-        # First fact uses the full subject; subsequent facts use a
-        # pronoun to avoid repeating "Vision relates to color, vision
-        # gives rise to edge, vision connects to light".
-        facts: list[str] = []
-        for i, (rel, target, _weight) in enumerate(direct):
-            if i == 0:
-                fact = self._compose_natural_fact(concept_name, rel, target)
-            else:
-                fact = self._compose_natural_fact(concept_name, rel, target, use_pronoun=True)
-            if fact:
-                facts.append(fact)
+        # Serialize as fragments — subject, relation label, target.
+        # Every word comes from the data; nothing is inserted by
+        # template. The subject repeats per fragment because a
+        # serialized message has no anaphora — pronoun resolution is
+        # formulation, and formulation is not this module's job.
+        subject = self._display_name(concept_name, lower=True)
+        fragments: list[str] = []
+        for rel, target, _weight in direct:
+            obj = self._display_name(target, lower=True)
+            fragments.append(f"{subject} {rel} {obj}")
 
-        if facts:
-            if len(facts) == 1:
-                parts.append(f"{facts[0].capitalize()}.")
-            elif len(facts) == 2:
-                parts.append(f"{facts[0].capitalize()}, and {facts[1]}.")
-            else:
-                parts.append(f"{facts[0].capitalize()}, {facts[1]}, and {facts[2]}.")
+        if fragments:
+            parts.append("; ".join(fragments))
 
     def _is_tautological(self, subject: str, rel: str, target: str) -> bool:
         """Return True if a fact is tautological (says nothing).
@@ -1650,92 +1773,17 @@ class ThoughtComposer:
         # Build a set of content words already in parts
         existing_text = " ".join(parts).lower()
         # Remove common stopwords — they don't carry semantic content
-        _STOPWORDS = {
-            "a",
-            "an",
-            "the",
-            "is",
-            "are",
-            "was",
-            "were",
-            "be",
-            "been",
-            "being",
-            "have",
-            "has",
-            "had",
-            "do",
-            "does",
-            "did",
-            "will",
-            "would",
-            "could",
-            "should",
-            "may",
-            "might",
-            "must",
-            "can",
-            "of",
-            "to",
-            "in",
-            "on",
-            "at",
-            "by",
-            "for",
-            "with",
-            "from",
-            "as",
-            "and",
-            "or",
-            "but",
-            "not",
-            "no",
-            "if",
-            "then",
-            "that",
-            "this",
-            "these",
-            "those",
-            "it",
-            "its",
-            "i",
-            "you",
-            "he",
-            "she",
-            "they",
-            "we",
-            "me",
-            "him",
-            "her",
-            "them",
-            "us",
-            "my",
-            "your",
-            "his",
-            "their",
-            "our",
-            "who",
-            "what",
-            "which",
-            "how",
-            "why",
-            "when",
-            "where",
-            "through",
-            "also",
-            "because",
-        }
         # Words must be tokenized without punctuation — "mammal."
         # (with the sentence-final period) never equals "mammal" and
         # silently drops the overlap below the dedup threshold.
-        existing_content = set(re.findall(r"[a-z0-9']+", existing_text)) - _STOPWORDS
+        existing_content = set(re.findall(r"[a-z0-9']+", existing_text)) - _DEDUP_STOPWORDS
 
         filtered: list[ReasoningResult] = []
         for r in reasoning_results:
             # Strip parenthetical asides for comparison
             conclusion_text = re.sub(r"\s*\([^)]*\)", "", r.conclusion)
             conclusion_text = conclusion_text.replace("_", " ").lower()
-            conclusion_words = set(re.findall(r"[a-z0-9']+", conclusion_text)) - _STOPWORDS
+            conclusion_words = set(re.findall(r"[a-z0-9']+", conclusion_text)) - _DEDUP_STOPWORDS
             if not conclusion_words:
                 continue
             # If all content words of the conclusion already appear in
@@ -1752,29 +1800,27 @@ class ThoughtComposer:
         reasoning_results: list[ReasoningResult],
         focused: bool = False,
     ) -> None:
-        """Append reasoning conclusions as natural prose.
+        """Append reasoning conclusions to the message as bare fragments.
+
+        Conclusions are already reasoner-authored strings carrying their
+        own hedges ("might", "possible explanation") — the epistemic
+        type travels in ``metadata["reasoning_types"]``, not in
+        connective phrasing. "It follows that", "this leads to", and
+        "by analogy," are discourse connectives: selecting them is
+        grammatical encoding, which is the language engine's job, not
+        this module's. What belongs here is *which* conclusions the
+        message contains.
 
         In focused mode (direct question answering), select only the
-        top result by confidence — the reasoning engine already sorts
-        by confidence, so the first result is the strongest conclusion.
-        Use direct language without hedging prefixes so the reasoning
-        reads as a conclusion, not a tangent.
-
-        HYPOTHESIS results are speculative inferences ("sleep might
-        be part of hippocampus" through memory). In focused mode, these
-        are excluded — the user asked for facts, not speculation. In
-        non-focused mode, they're included with explicit uncertainty
-        markers ("suspect ...", "perhaps ...") so they're not mistaken
-        for established facts.
+        top factual result by confidence — hypotheses are excluded
+        because the user asked for facts, not transitive speculation.
 
         In non-focused mode (free conversation, inner life), randomly
-        select 1-2 results for variety and use natural prose prefixes
-        that signal the reasoning type.
+        select 1-2 results for variety. Hypotheses are serialized with
+        an explicit ``hypothesis:`` label — epistemic status as data,
+        so speculation can never be mistaken for an established fact.
         """
         if focused:
-            # Exclude hypotheses in focused mode — the user wants
-            # facts, not transitive speculation. Only include
-            # DEDUCTIVE, CAUSAL, and ANALOGICAL results.
             factual = [r for r in reasoning_results if r.reasoning_type != ReasoningType.HYPOTHESIS]
             if not factual:
                 return
@@ -1792,48 +1838,23 @@ class ThoughtComposer:
             if not cleaned:
                 continue
             if focused:
-                # Direct language — state the conclusion plainly.
-                # Only factual reasoning reaches here (hypotheses
-                # are filtered above), so no uncertainty marker
-                # needs to be stripped.
+                # State the conclusion plainly — only factual reasoning
+                # reaches here, but a stray modal is still stripped.
                 cleaned = re.sub(r"^(might be |might )", "", cleaned)
                 if not cleaned:
                     continue
                 reasoned.append(cleaned)
-            elif r.reasoning_type == ReasoningType.DEDUCTIVE:
-                if cleaned:
-                    reasoned.append(f"it follows that {cleaned}")
-            elif r.reasoning_type == ReasoningType.CAUSAL:
-                if cleaned:
-                    reasoned.append(f"this leads to {cleaned}")
-            elif r.reasoning_type == ReasoningType.ANALOGICAL:
-                # Keep the modal. Stripping "might be" from a copular
-                # hedge left "is a kind of X", which the analogical
-                # frame then spoke as "by analogy, is a kind of X".
-                if cleaned:
-                    reasoned.append(f"by analogy, {cleaned}")
-            elif r.reasoning_type == ReasoningType.ABDUCTIVE:
-                # No connective, unlike the branches above: an abductive
-                # conclusion is already a full explanatory clause
-                # ("fire is a possible explanation for smoke"), not a
-                # bare noun phrase. Prefixing it with "it follows that"
-                # would be ungrammatical and would also misattribute the
-                # inference — abduction runs from an observation back to
-                # a candidate cause, the reverse of deduction.
-                #
-                # It carries its own hedge ("possible explanation"), and
-                # that hedge must survive: an inference to the best
-                # explanation is a guess ranked by evidence, not an
-                # established cause, and stating it flatly would be
-                # exactly the overclaim the wording avoids.
-                reasoned.append(cleaned)
             elif r.reasoning_type == ReasoningType.HYPOTHESIS:
-                # Preserve the "might" — hypotheses are speculative
-                # and must not be presented as established fact.
-                reasoned.append(f"suspect {cleaned}")
+                # Label the epistemic status as data. The conclusion's
+                # own "might" hedge is preserved; the label makes the
+                # inference type explicit for any consumer of the
+                # serialized message.
+                reasoned.append(f"hypothesis: {cleaned}")
+            else:
+                reasoned.append(cleaned)
 
         if reasoned:
-            parts.append(self._join_parts(reasoned))
+            parts.append("; ".join(reasoned))
 
     def _weave_latent_discovery(
         self, parts: list[str], concept_name: str, emotion: EmotionalState
@@ -1866,9 +1887,14 @@ class ThoughtComposer:
 
         # 2. Compositional discovery — find concepts that emerge from
         #    the combination of this concept and a close neighbor.
-        #    This is gated by creativity (high creativity enables deeper
-        #    associative leaps) and only fires occasionally to avoid noise.
-        if emotion.creativity > 0.4 and self._rng.random() < 0.3 and discovered_related is not None:
+        #    This is gated by the neuromodulatory drive (dopamine and
+        #    acetylcholine occupancy, or the creativity readout when the
+        #    chemical vector is absent) and fires occasionally to avoid
+        #    noise. The RNG supplies only the stochastic draw — the gain
+        #    is what the chemistry sets.
+        if discovered_related is not None and self._rng.random() < 0.6 * self._expression_drive(
+            emotion
+        ):
             self._weave_compositional_discovery(parts, concept_name, discovered_related, emotion)
 
     def _weave_compositional_discovery(
@@ -1911,31 +1937,73 @@ class ThoughtComposer:
             if already_known:
                 continue
 
-            # Express the compositional discovery — it found something
-            # by combining two concepts, not just by looking at one.
-            # Use a bare semantic fragment (not a finished sentence) so
-            # the language engine composes the actual words. The
-            # emotional tone is conveyed by the emotion state, not by
-            # template selection.
+            # One uniform data fragment — the compositional triple.
+            # Emotional tone is conveyed by the Thought's emotion
+            # field, not by selecting between canned phrasings here.
             display_a = self._display_name(concept_a, lower=True)
             display_b = self._display_name(concept_b, lower=True)
             display_d = self._display_name(discovered, lower=True)
-            if emotion.creativity > 0.6:
-                phrase = f"latent link: {display_a} + {display_b} → {display_d}"
-            else:
-                phrase = f"{display_a} and {display_b} suggest {display_d}"
-            parts.append(phrase)
+            parts.append(f"compositional link: {display_a} + {display_b} → {display_d}")
             break  # One compositional discovery is enough per thought
 
     def _weave_followup(self, parts: list[str], concept_name: str, emotion: EmotionalState) -> None:
-        """Append a follow-up question or personal reflection (creativity-gated)."""
-        if emotion.creativity > 0.3 and self._rng.random() < 0.5:
+        """Append a follow-up question or personal reflection.
+
+        Whether either is voiced is set by the neuromodulatory drive —
+        not a coin flip at a fixed rate. Personal reflection is the more
+        self-referential move and requires a higher drive; it occupies a
+        higher band of the same draw, so both outcomes remain reachable.
+        (The previous structure made reflection unreachable: its ``elif``
+        demanded ``rng < 0.3`` after the first branch had already failed
+        only when ``rng >= 0.5``.)
+        """
+        drive = self._expression_drive(emotion)
+        if drive <= 0.0:
+            return
+        roll = self._rng.random()
+        if roll < 0.5 * drive:
             self._weave_followup_question(parts, concept_name, emotion)
-        elif emotion.creativity > 0.6 and self._rng.random() < 0.3:
+        elif drive > 0.55 and roll < 0.5 * drive + 0.25 * (drive - 0.55):
             # Express a personal connection — composed from concept network
             reflection = self._compose_personal_reflection(concept_name, emotion)
             if reflection:
                 parts.append(reflection)
+
+    def _expression_drive(self, emotion: EmotionalState) -> float:
+        """Gain on spontaneous expression, in [0, 1].
+
+        Biology first: mesolimbic dopamine and basal-forebrain
+        acetylcholine set how readily an associative or interactive move
+        is voiced rather than held. When the emotional state carries the
+        chemical vector (production paths do), the mean occupancy of
+        those channels is the drive — occupancy is already a bounded
+        fraction in each chemical's own units, so tonic levels permit
+        modest expression and phasic engagement raises it. When the
+        vector is absent (tests, cold constructions), ``creativity`` is
+        the proxy: it is read out of the same emotional field upstream,
+        not an independent knob.
+
+        The caller still makes the stochastic draw — that draw is the
+        neural noise every real system has. What chemistry sets is the
+        gain, not the outcome.
+        """
+        chemicals = getattr(emotion, "chemicals", None) or {}
+        levels: list[float] = []
+        for name in _ASSOCIATION_CHEMICALS:
+            level = chemicals.get(name)
+            if isinstance(level, bool) or not isinstance(level, (int, float)):
+                continue
+            if not math.isfinite(level):
+                continue
+            levels.append(min(1.0, max(0.0, float(level))))
+        if levels:
+            return sum(levels) / len(levels)
+        creativity = getattr(emotion, "creativity", 0.5)
+        if isinstance(creativity, bool) or not isinstance(creativity, (int, float)):
+            return 0.0
+        if not math.isfinite(creativity):
+            return 0.0
+        return min(1.0, max(0.0, float(creativity)))
 
     def _weave_followup_question(
         self, parts: list[str], concept_name: str, emotion: EmotionalState
@@ -1954,111 +2022,6 @@ class ThoughtComposer:
         text = q_data.get("gap_detail", "") or q_data.get("target_concept", "")
         if text:
             parts.append(text)
-
-    def _compose_natural_fact(
-        self, subject: str, relation: str, obj: str, use_pronoun: bool = False
-    ) -> str:
-        """Compose a single relationship as a natural English sentence.
-
-        Instead of raw triples like "beauty contradicts just about how things
-        look", this produces natural phrasing like "beauty isn't just about
-        how things look" or "love comes from care".
-
-        When ``use_pronoun`` is True, the subject is replaced with a
-        pronoun ("it" / "it") to avoid repeating the subject in every
-        clause of a multi-fact sentence.
-
-        Code concept IDs (python:FrontalLobe, rust:daemon.tick) are
-        converted to human-readable display names.
-        """
-        # Convert code concept IDs to display names
-        subject = self._display_name(subject, lower=True)
-        obj = self._display_name(obj, lower=True)
-
-        # Clean up the object — strip leading articles, trim
-        obj = obj.strip()
-        for article in ("the ", "a ", "an "):
-            if obj.startswith(article):
-                obj = obj[len(article) :]
-                break
-
-        # Determine the subject to use in the sentence
-        if use_pronoun:
-            subj_lower = subject.lower()
-            if subj_lower in {"she", "he", "they", "it"}:
-                subject_phrase = subj_lower
-            elif subj_lower in {"her", "him", "them"}:
-                subject_phrase = {"her": "she", "him": "he", "them": "they"}[subj_lower]
-            else:
-                # Pronouns are learned, not assigned — "genesis"
-                # resolves to "it" unless the network has a learned
-                # gender property for it.
-                from Self_World.Python.temporal_lobe.morphology import person_pronoun
-
-                ref = "genesis" if subj_lower in {"i", "me"} else subject
-                subject_phrase, _plural = person_pronoun(ref, self.network)
-        else:
-            subject_phrase = subject
-
-        # Map relation types to natural phrasings
-        # relation is the RelationType.value string, e.g. "emerges_from",
-        # "is_a", "enables", "causes", "contradicts", etc.
-
-        # Try graph-based verb lookup first — construct phrasings from
-        # relation verbs retrieved via EXPRESSES edges from hubs.
-        from Self_World.Python.temporal_lobe.concepts import RelationType as _RT
-
-        rt_match = None
-        for rt in _RT:
-            if rt.value == relation or rt.value == relation.replace(" ", "_"):
-                rt_match = rt
-                break
-        if rt_match is not None:
-            # Build the phrase from relation VERBS (building blocks)
-            # rather than pre-written first-person sentences. The phrase
-            # seeds in ConceptNetwork (_RELATION_PHRASE_SEEDS) are input
-            # data, not output.
-            #
-            # IMPORTANT — what happens to the string this returns. It
-            # becomes `Thought.content`, and `Thought.content` is a
-            # FALLBACK surface, not the speaker. Every composition path
-            # in this class also emits `knowledge` metadata carrying the
-            # (relation, target, weight) tuples, and the language engine
-            # realizes the spoken sentence from *those*
-            # (`Vocabulary._compose_knowledge_content`). Measured end to
-            # end: for a thought about "dog", this method returns "dog
-            # is_a animal" while what is actually spoken is "What I know
-            # about dog is that it is a kind of animal." The string below
-            # is used only if composition finds no structured metadata,
-            # and then it is spoken verbatim
-            # (`Vocabulary._verbatim_fallback`).
-            #
-            # An earlier version of this comment claimed the fragment
-            # was "recovered downstream when the Thought is rendered."
-            # That is not what happens, and believing it makes the module
-            # look like a second writer when it is not.
-            graph_verbs = self.network.find_relation_verbs(rt_match)
-            if graph_verbs:
-                # Apply verb agreement for plural subjects.
-                # "Dreams relates to" → "Dreams relate to"
-                # "Memory causes" → "Memory causes" (singular, no change)
-                from Self_World.Python.temporal_lobe.morphology import agree_verb_phrase, copula
-
-                is_plural = not use_pronoun and copula(subject) == "are"
-                options = []
-                for verb in graph_verbs:
-                    if is_plural:
-                        verb = agree_verb_phrase(verb, subject_is_plural=True)
-                    options.append(f"{subject_phrase} {verb} {obj}")
-                return self._rng.choice(options)
-
-        # Fallback: the bare relation as subject + relation + object.
-        # Not a finished sentence. We deliberately do NOT use
-        # `_natural_fact_phrasings`, because those are pre-written
-        # sentences and would violate the CRITICAL RULE. See the note
-        # above on where this string actually ends up.
-        rel_clean = relation.replace("_", " ")
-        return f"{subject_phrase} {rel_clean} {obj}"
 
     def _compose_discovery_phrase(self, concept: str, related: str) -> str:
         """Compose a discovery phrase for an unmapped connection.
@@ -2108,40 +2071,17 @@ class ThoughtComposer:
             # Moderate — semantic fragment.
             return f"exploring {concept}"
 
-    def _express_reasoning_result(self, result: ReasoningResult, emotion: EmotionalState) -> str:
-        """Express a reasoning result as natural text.
+    def _express_reasoning_result(self, result: ReasoningResult) -> str:
+        """Serialize a reasoning result as a message fragment.
 
-        Uses learned emotion words from the concept network to frame
-        the reasoning conclusion. If it hasn't learned words for its
-        current emotional state, the conclusion is stated plainly.
+        The conclusion is reasoner-authored — substrate output, not a
+        template — so it passes through as the message content. The
+        previous version wrapped it in canned frames ("feeling {word}.",
+        a cause-word sentence) assembled from learned vocabulary but
+        fixed syntax; affective framing is the grammar's job via the
+        Thought's emotion field, not this module's.
         """
-        parts: list[str] = []
-
-        # If it has a non-neutral emotional state, look up learned
-        # words for it and frame the conclusion with them.
-        if emotion.label and emotion.label != "neutral":
-            emotion_words = self.network.find_emotion_words(emotion.label)
-            if emotion_words:
-                word = emotion_words[0].replace("_", " ")
-                parts.append(f"feeling {word}")
-
-        # Sentence-case the actual reasoning conclusion.
-        conclusion = result.conclusion
-        if conclusion:
-            conclusion = conclusion[0].upper() + conclusion[1:]
-        parts.append(conclusion)
-
-        # If confidence is low and it has a cause, look up learned
-        # cause words to explain why.
-        if result.confidence < 0.5 and emotion.has_cause:
-            cause_words = self.network.find_cause_words(emotion.cause)
-            if cause_words:
-                parts.append(cause_words[0].replace("_", " ").capitalize() + ".")
-
-        # Join as distinct sentences. Strip any existing final
-        # punctuation from each part so we don't get double periods.
-        cleaned = [p.rstrip(".!?").strip() for p in parts if p]
-        return ". ".join(cleaned) + "."
+        return result.conclusion.rstrip(".") if result.conclusion else ""
 
     def _synthesize_thoughts(
         self,
@@ -2175,16 +2115,6 @@ class ThoughtComposer:
             confidence=min(t.confidence for t in thoughts),
         )
 
-    def _join_parts(self, parts: list[str]) -> str:
-        """Join a list of phrases into a natural sentence."""
-        if not parts:
-            return ""
-        if len(parts) == 1:
-            return parts[0]
-        if len(parts) == 2:
-            return f"{parts[0]} and {parts[1]}"
-        return f"{', '.join(parts[:-1])}, and {parts[-1]}"
-
     def _track_said(self, concept: str, content: str) -> None:
         """Track what it's said about a concept (for variation)."""
         with self._said_lock:
@@ -2199,8 +2129,12 @@ class ThoughtComposer:
             past: deque[str] = self._said_about.get(concept, deque())
             if not past:
                 return False
-            # Check if the content words appear in any past saying
-            content_words = set(content.lower().split())
+            # Check if the content words appear in any past saying.
+            # Tokenize like _dedup_reasoning — split() leaves sentence
+            # punctuation attached ("mammal." never equals "mammal"),
+            # which silently disabled repetition suppression on every
+            # clause-final word.
+            content_words = set(re.findall(r"[a-z0-9']+", content.lower()))
             for i, p in enumerate(list(past)):
                 # Skip only the entry recorded for this very saying —
                 # compose_about tracks content before returning, so the
@@ -2209,7 +2143,7 @@ class ThoughtComposer:
                 # identical entries still count as real repeats.
                 if i == len(past) - 1 and p == content[:50]:
                     continue
-                past_words = set(p.lower().split())
+                past_words = set(re.findall(r"[a-z0-9']+", p.lower()))
                 if not content_words:
                     continue
                 # Check what fraction of content words appear in past

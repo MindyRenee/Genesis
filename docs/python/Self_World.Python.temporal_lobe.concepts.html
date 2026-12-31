@@ -1545,10 +1545,13 @@ The&nbsp;flag&nbsp;is&nbsp;ORed&nbsp;across&nbsp;occurrences:&nbsp;if&nbsp;a&nbs
 sentence-initial&nbsp;(ambiguous)&nbsp;and&nbsp;mid-sentence&nbsp;capitalized,&nbsp;the<br>
 mid-sentence&nbsp;occurrence&nbsp;confirms&nbsp;it&nbsp;as&nbsp;proper.</span></dd></dl>
 
-<dl><dt><a name="ConceptNetwork-learn_from_statement"><strong>learn_from_statement</strong></a>(self, subject: 'str', relation: 'str', obj: 'str') -&gt; 'Edge | None'</dt><dd><span class="code">Learn&nbsp;a&nbsp;relationship&nbsp;from&nbsp;a&nbsp;parsed&nbsp;statement.<br>
+<dl><dt><a name="ConceptNetwork-learn_from_statement"><strong>learn_from_statement</strong></a>(self, subject: 'str', relation: 'str', obj: 'str', origin: 'str' = 'stated') -&gt; 'Edge | None'</dt><dd><span class="code">Learn&nbsp;a&nbsp;relationship&nbsp;from&nbsp;a&nbsp;parsed&nbsp;statement.<br>
 &nbsp;<br>
 Attempts&nbsp;to&nbsp;map&nbsp;a&nbsp;natural&nbsp;language&nbsp;relation&nbsp;to&nbsp;a&nbsp;<a href="#RelationType">RelationType</a><br>
-and&nbsp;add&nbsp;it&nbsp;to&nbsp;the&nbsp;network.</span></dd></dl>
+and&nbsp;add&nbsp;it&nbsp;to&nbsp;the&nbsp;network.&nbsp;An&nbsp;already-mapped&nbsp;``<a href="#RelationType">RelationType</a>``<br>
+is&nbsp;accepted&nbsp;directly&nbsp;(the&nbsp;parse_relationships&nbsp;pipeline's<br>
+output);&nbsp;``origin``&nbsp;names&nbsp;the&nbsp;provenance&nbsp;of&nbsp;the&nbsp;edge&nbsp;(the<br>
+default&nbsp;"stated"&nbsp;marks&nbsp;a&nbsp;directly&nbsp;asserted&nbsp;fact).</span></dd></dl>
 
 <dl><dt><a name="ConceptNetwork-learn_from_text"><strong>learn_from_text</strong></a>(self, text: 'str') -&gt; 'list[Edge]'</dt><dd><span class="code">Extract&nbsp;and&nbsp;learn&nbsp;both&nbsp;concepts&nbsp;and&nbsp;relationships&nbsp;from&nbsp;text.<br>
 &nbsp;<br>

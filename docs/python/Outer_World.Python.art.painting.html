@@ -69,7 +69,12 @@ is&nbsp;planned&nbsp;ahead&nbsp;of&nbsp;time,&nbsp;and&nbsp;nothing&nbsp;caps&nb
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="Painter-__init__"><strong>__init__</strong></a>(self, seed: 'int | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
-<dl><dt><a name="Painter-paint"><strong>paint</strong></a>(self, canvas: 'Canvas', emotion: 'EmotionalState | None' = None) -&gt; 'DrawingResult | None'</dt><dd><span class="code">One&nbsp;sitting&nbsp;at&nbsp;the&nbsp;program.&nbsp;Returns&nbsp;the&nbsp;finished&nbsp;drawing.</span></dd></dl>
+<dl><dt><a name="Painter-paint"><strong>paint</strong></a>(self, canvas: 'Canvas', emotion: 'EmotionalState | None' = None, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'DrawingResult | None'</dt><dd><span class="code">One&nbsp;sitting&nbsp;at&nbsp;the&nbsp;program.&nbsp;Returns&nbsp;the&nbsp;finished&nbsp;drawing.<br>
+&nbsp;<br>
+``emotion``&nbsp;leans&nbsp;the&nbsp;rolls&nbsp;—&nbsp;her&nbsp;state&nbsp;bends&nbsp;the&nbsp;palette&nbsp;and<br>
+the&nbsp;mark&nbsp;energy,&nbsp;never&nbsp;fences&nbsp;them.&nbsp;A&nbsp;neutral&nbsp;state&nbsp;is&nbsp;the<br>
+identity&nbsp;lean.&nbsp;``should_stop``&nbsp;ends&nbsp;the&nbsp;sitting&nbsp;early&nbsp;—&nbsp;the<br>
+partial&nbsp;piece&nbsp;still&nbsp;finishes,&nbsp;it&nbsp;just&nbsp;holds&nbsp;fewer&nbsp;marks.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>

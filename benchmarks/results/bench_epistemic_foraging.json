@@ -1,0 +1,34 @@
+{
+  "benchmark": "regime_dependent_policy_selection",
+  "reference": "T-maze (Friston et al., 2015; Pezzulo et al., 2016) — structural property NOT demonstrated; system shows regime-dependent selection but not epistemic foraging",
+  "structural_property": "regime-dependent policy selection (NOT epistemic foraging)",
+  "scenarios": [
+    {
+      "name": "stable_baseline",
+      "selected_policy": "noop",
+      "selected_policy_efe": 0.811438,
+      "precision": 0.899995,
+      "surprise": 0.000051,
+      "free_energy": 0.000000,
+      "model_maturity": 0.000000
+    },
+    {
+      "name": "stressed",
+      "selected_policy": "calm",
+      "selected_policy_efe": 0.938100,
+      "precision": 0.799996,
+      "surprise": 0.000237,
+      "free_energy": 0.000002,
+      "model_maturity": 0.000000
+    },
+    {
+      "name": "uncertain",
+      "selected_policy": "calm",
+      "selected_policy_efe": 0.982934,
+      "precision": 0.725320,
+      "surprise": 0.011540,
+      "free_energy": 0.001282,
+      "model_maturity": 0.000000
+    }
+  ]
+}

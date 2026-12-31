@@ -74,11 +74,12 @@ _EMIT_PORT = 47819
 #: than noise on the wire.
 _PAYLOAD_LEN = 256
 _PAYLOAD_MAGIC = b"GNFD"
-_PACKET_VERSION = 2
+_PACKET_VERSION = 3
 _FLAG_SPECTRUM = 0x01  # bit0: modeled band powers present
-_FLAG_COLOR = 0x02  # bit1: perceptual color of the spectrum present
+# bit1 (0x02) is retired — it flagged v2's perceptual color field.
+# v3 rejects v2 packets outright, so the bit stays unused rather than
+# silently inheriting a meaning older captures could still carry.
 _SPECTRUM_BANDS = 10  # wire band count — FIELD_BANDS order
-_COLOR_OFFSET = 15 + 2 * _SPECTRUM_BANDS  # RGB triple after the spectrum
 _CARRIER_FREQ_SCALE = 100.0  # Hz → u16 (max 655.35 Hz)
 _PHASE_SCALE = 65535.0 / (2.0 * math.pi)  # rad → u16
 #: Carrier phase (rad) at which each datagram is released — arbitrary
@@ -165,7 +166,6 @@ class _RadioEmitter:
         self._anchored = False
         self._last_rhythm = 0.0
         self._spectrum: list[float] | None = None  # modeled band powers
-        self._color: bytes | None = None  # RGB rendering of the spectrum
         self._coherence: float | None = None
         self._seq = 0
         self._sent = 0
@@ -187,7 +187,6 @@ class _RadioEmitter:
         phase: float | None,
         spectrum: list[float] | None = None,
         coherence: float | None = None,
-        color: tuple[int, int, int] | None = None,
     ) -> None:
         """Command the keying rate, carrier phase (mod 2π), and payload.
 
@@ -196,10 +195,7 @@ class _RadioEmitter:
         ``spectrum`` is the modeled band powers in FIELD_BANDS wire
         order (clamped 0..1, exactly ``_SPECTRUM_BANDS`` entries) or
         None when no spectrum is available — the packet then carries
-        the rhythm fields with the spectrum flag clear. ``color`` is
-        the spectrum's perceptual rendering (0-255 RGB) — the same
-        state in a form light can carry; it travels only alongside a
-        spectrum, never alone.
+        the rhythm fields with the spectrum flag clear.
         """
         now = time.monotonic()
         self._freq = max(0.0, freq) if math.isfinite(freq) else 0.0
@@ -215,15 +211,6 @@ class _RadioEmitter:
                 self._spectrum = None
         else:
             self._spectrum = None
-        if (
-            color is not None
-            and self._spectrum is not None
-            and len(color) == 3
-            and all(math.isfinite(c) for c in color)
-        ):
-            self._color = bytes(int(min(255, max(0, c))) for c in color)
-        else:
-            self._color = None
         self._coherence = (
             min(1.0, max(0.0, float(coherence)))
             if coherence is not None and math.isfinite(coherence)
@@ -273,14 +260,11 @@ class _RadioEmitter:
             n += 1
 
     def _build_payload(self) -> bytes:
-        """GNFD v2: magic · version · seq · flags · freq · phase ·
-        coherence · spectrum · color — the modeled state she
-        broadcasts, in both machine and light-readable form."""
+        """GNFD v3: magic · version · seq · flags · freq · phase ·
+        coherence · spectrum — the modeled state she broadcasts."""
         flags = 0
         if self._spectrum is not None:
             flags |= _FLAG_SPECTRUM
-        if self._color is not None:
-            flags |= _FLAG_COLOR
         freq_u16 = int(min(655.35, self._freq) * _CARRIER_FREQ_SCALE)
         phase_u16 = int((self._phase_at(time.monotonic()) % (2.0 * math.pi)) * _PHASE_SCALE)
         coh_u16 = int((self._coherence or 0.0) * 255.0)
@@ -292,8 +276,6 @@ class _RadioEmitter:
         )
         if self._spectrum is not None:
             head += b"".join(struct.pack("<H", int(v * 65535.0)) for v in self._spectrum)
-        if self._color is not None:
-            head += self._color
         return head
 
     def _send(self) -> None:
@@ -415,7 +397,7 @@ def silence() -> bool:
 def decode_packet(payload: bytes) -> dict[str, object] | None:
     """Parse a GNFD broadcast — the listener side of her spectrum.
 
-    Returns ``None`` for anything that isn't a v2 GNFD packet. The
+    Returns ``None`` for anything that isn't a v3 GNFD packet. The
     spectrum, when the flag is set, is *modeled* wave power in
     FIELD_BANDS wire order (infraslow, delta, theta, alpha, sigma,
     beta1, beta2, beta3, gamma, epsilon) — her state as she reports
@@ -436,29 +418,22 @@ def decode_packet(payload: bytes) -> dict[str, object] | None:
         "carrier_phase": phase,
         "coherence": coherence,
         "spectrum": None,
-        "color": None,
     }
-    if flags & _FLAG_SPECTRUM and len(payload) >= _COLOR_OFFSET:
+    if flags & _FLAG_SPECTRUM and len(payload) >= 15 + 2 * _SPECTRUM_BANDS:
         vals = struct.unpack_from(f"<{_SPECTRUM_BANDS}H", payload, 15)
         out["spectrum"] = [v / 65535.0 for v in vals]
-    if flags & _FLAG_COLOR and len(payload) >= _COLOR_OFFSET + 3:
-        r, g, b = payload[_COLOR_OFFSET : _COLOR_OFFSET + 3]
-        out["color"] = f"#{r:02X}{g:02X}{b:02X}"
     return out
 
 
 def apply_emission(
     sig: FieldProbeSignature,
     spectrum: list[float] | None = None,
-    color: tuple[int, int, int] | None = None,
 ) -> bool:
     """Key the radio emitter from a live probe signature.
 
     ``spectrum`` is the modeled band powers in FIELD_BANDS wire
-    order — what she broadcasts as data. ``color`` is its perceptual
-    rendering (``field_color.spectrum_to_rgb``) — the same state as
-    light. ``None`` sends rhythm-only packets (flags clear), never
-    a fabricated spectrum.
+    order — what she broadcasts as data. ``None`` sends rhythm-only
+    packets (flags clear), never a fabricated spectrum.
 
     Returns True when the emitter accepted the rhythm. Absent
     wireless route does not fail here — discovery happens in the
@@ -476,5 +451,5 @@ def apply_emission(
     if phase is not None and not math.isfinite(phase):
         phase = None
     coherence = getattr(sig, "carrier_coherence", None)
-    emitter.set_rhythm(freq, phase, spectrum=spectrum, coherence=coherence, color=color)
+    emitter.set_rhythm(freq, phase, spectrum=spectrum, coherence=coherence)
     return True

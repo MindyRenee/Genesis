@@ -32,9 +32,6 @@ from everywhere it is needed.
     field_radio.py       — the radio emitter: the same rhythm keyed
                            onto packet timing over the wireless
                            interface — the field leaving as real RF.
-    field_color.py       — spectrum → color: her modeled band powers
-                           rendered as light, carried in the packet
-                           for receivers that see before they decode.
     thoughts.py          — the data structures of spontaneous thought:
                            ThoughtChainType and SpontaneousThought, the
                            unit of inner experience.
@@ -86,7 +83,6 @@ def __getattr__(name: str) -> ModuleType:  # noqa: V103 — PEP 562 lazy-import 
 
 __all__ = [
     "brain_waves",
-    "field_color",
     "field_probe",
     "field_radio",
     "language_latent_space",

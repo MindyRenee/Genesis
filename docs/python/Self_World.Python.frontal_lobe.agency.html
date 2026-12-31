@@ -144,6 +144,13 @@ arguments.&nbsp;Nothing&nbsp;here&nbsp;samples,&nbsp;fills&nbsp;in,&nbsp;or&nbsp
 on&nbsp;her&nbsp;behalf.&nbsp;The&nbsp;call&nbsp;still&nbsp;goes&nbsp;through&nbsp;the&nbsp;acting&nbsp;loop's<br>
 capability&nbsp;policy&nbsp;and&nbsp;is&nbsp;recorded&nbsp;as&nbsp;a&nbsp;step&nbsp;and&nbsp;an&nbsp;act.</span></dd></dl>
 
+<dl><dt><a name="ActingLoop-call_tool"><strong>call_tool</strong></a>(self, name: 'str', **kwargs: 'Any') -&gt; 'ActingResult'</dt><dd><span class="code">Execute&nbsp;one&nbsp;registry&nbsp;tool&nbsp;she&nbsp;chose&nbsp;—&nbsp;through&nbsp;the&nbsp;acting&nbsp;loop.<br>
+&nbsp;<br>
+Unlike&nbsp;``call_studio_tool``&nbsp;this&nbsp;is&nbsp;not&nbsp;limited&nbsp;to&nbsp;the&nbsp;easel:<br>
+any&nbsp;tool&nbsp;in&nbsp;the&nbsp;capability&nbsp;policy&nbsp;can&nbsp;be&nbsp;invoked&nbsp;by&nbsp;name&nbsp;with<br>
+exactly&nbsp;the&nbsp;arguments&nbsp;she&nbsp;supplies.&nbsp;The&nbsp;call&nbsp;is&nbsp;recorded&nbsp;as&nbsp;a<br>
+step&nbsp;and&nbsp;an&nbsp;act&nbsp;like&nbsp;every&nbsp;other&nbsp;intention.</span></dd></dl>
+
 <dl><dt><a name="ActingLoop-draw_once"><strong>draw_once</strong></a>(self) -&gt; 'ActingResult'</dt><dd><span class="code">Sit&nbsp;her&nbsp;at&nbsp;the&nbsp;easel&nbsp;—&nbsp;open&nbsp;the&nbsp;studio,&nbsp;nothing&nbsp;more.<br>
 &nbsp;<br>
 Called&nbsp;when&nbsp;the&nbsp;draw&nbsp;urge&nbsp;sits&nbsp;her&nbsp;down.&nbsp;The&nbsp;studio&nbsp;controls<br>
@@ -164,9 +171,23 @@ JSON&nbsp;when&nbsp;possible&nbsp;(numbers,&nbsp;bools,&nbsp;lists),&nbsp;else&n
 quoted&nbsp;values&nbsp;keep&nbsp;their&nbsp;text.&nbsp;Returns&nbsp;the&nbsp;tool's&nbsp;output&nbsp;or<br>
 error,&nbsp;or&nbsp;None&nbsp;when&nbsp;the&nbsp;command&nbsp;names&nbsp;no&nbsp;studio&nbsp;tool.</span></dd></dl>
 
+<dl><dt><a name="ActingLoop-tool_command"><strong>tool_command</strong></a>(self, args: 'str') -&gt; 'str | None'</dt><dd><span class="code">Run&nbsp;one&nbsp;tool&nbsp;call&nbsp;written&nbsp;as&nbsp;a&nbsp;short&nbsp;command&nbsp;by&nbsp;her.<br>
+&nbsp;<br>
+Two&nbsp;forms::<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;tool_name&nbsp;key=value&nbsp;key=value&nbsp;...<br>
+&nbsp;&nbsp;&nbsp;&nbsp;{"tool":&nbsp;"tool_name",&nbsp;"kwargs":&nbsp;{"key":&nbsp;"value"}}<br>
+&nbsp;<br>
+Values&nbsp;parse&nbsp;as&nbsp;JSON&nbsp;when&nbsp;possible&nbsp;(numbers,&nbsp;bools,&nbsp;lists),<br>
+else&nbsp;as&nbsp;strings;&nbsp;quoted&nbsp;values&nbsp;keep&nbsp;their&nbsp;text.&nbsp;Returns&nbsp;the<br>
+tool's&nbsp;output&nbsp;or&nbsp;error,&nbsp;or&nbsp;None&nbsp;when&nbsp;the&nbsp;command&nbsp;names&nbsp;no<br>
+scoped&nbsp;tool.</span></dd></dl>
+
 <hr>
 Static methods defined here:<br>
 <dl><dt><a name="ActingLoop-encode_studio_call"><strong>encode_studio_call</strong></a>(name: 'str', **kwargs: 'Any') -&gt; 'str'</dt><dd><span class="code">Encode&nbsp;one&nbsp;studio&nbsp;tool&nbsp;call&nbsp;as&nbsp;an&nbsp;executive&nbsp;objective&nbsp;target.</span></dd></dl>
+
+<dl><dt><a name="ActingLoop-encode_tool_call"><strong>encode_tool_call</strong></a>(name: 'str', **kwargs: 'Any') -&gt; 'str'</dt><dd><span class="code">Encode&nbsp;one&nbsp;registry&nbsp;tool&nbsp;call&nbsp;as&nbsp;an&nbsp;executive&nbsp;objective&nbsp;target.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>

@@ -950,6 +950,19 @@ def restore_reflection(reflection: Reflection, data: dict[str, Any]) -> None:
     # Repetition window resets (it's about recent turns)
     reflection._repetition_window = deque(maxlen=10)
 
+    # Cooldown/dedup state persists so a restart doesn't replay a
+    # burst of already-reported gap/pattern insights. Missing keys
+    # (old saves) keep the fresh-construction defaults.
+    for attr in ("_last_reflect_ms", "_last_pattern_turn", "_last_memory_gap_turn"):
+        value = data.get(attr.lstrip("_"))
+        if isinstance(value, int) and not isinstance(value, bool):
+            setattr(reflection, attr, value)
+    raw_gaps = data.get("reported_gaps")
+    if isinstance(raw_gaps, dict):
+        reflection._reported_gaps = {
+            str(k): v for k, v in raw_gaps.items() if isinstance(v, int) and not isinstance(v, bool)
+        }
+
     # Restore the recursive metacognitive model (generative model of
     # its own cognitive processes). Backward compatible: v1 save
     # files without this key leave the model at its fresh default.
@@ -1924,6 +1937,10 @@ def _serialize_reflection(reflection: Reflection) -> dict[str, Any]:
         "mood_history": [list(m) for m in _snapshot(reflection._mood_history)],
         "response_patterns": _snapshot(reflection._response_patterns)[-50:],
         "metacognitive_model": reflection.metacognitive_model.to_dict(),
+        "last_reflect_ms": reflection._last_reflect_ms,
+        "last_pattern_turn": reflection._last_pattern_turn,
+        "last_memory_gap_turn": reflection._last_memory_gap_turn,
+        "reported_gaps": dict(_snapshot(reflection._reported_gaps.items())),
     }
 
 

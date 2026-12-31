@@ -65,8 +65,9 @@ directives&nbsp;that&nbsp;feed&nbsp;back&nbsp;into&nbsp;the&nbsp;cognition&nbsp;
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="time.html">time</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="re.html">re</a><br>
+</td><td class="multicolumn"><a href="time.html">time</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -247,15 +248,26 @@ This&nbsp;value&nbsp;can&nbsp;be&nbsp;used&nbsp;to:<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;float&nbsp;in&nbsp;[0,&nbsp;max_caution]&nbsp;representing&nbsp;current&nbsp;caution.</span></dd></dl>
 
-<dl><dt><a name="ErrorMonitor-get_threshold_adjustment"><strong>get_threshold_adjustment</strong></a>(self) -&gt; 'float'</dt><dd><span class="code">Get&nbsp;the&nbsp;recommended&nbsp;threshold&nbsp;adjustment&nbsp;based&nbsp;on&nbsp;caution.<br>
+<dl><dt><a name="ErrorMonitor-get_threshold_adjustment"><strong>get_threshold_adjustment</strong></a>(self) -&gt; 'float'</dt><dd><span class="code">Get&nbsp;the&nbsp;recommended&nbsp;DDM&nbsp;threshold&nbsp;adjustment&nbsp;based&nbsp;on&nbsp;caution.<br>
 &nbsp;<br>
-This&nbsp;can&nbsp;be&nbsp;added&nbsp;to&nbsp;a&nbsp;DDM&nbsp;threshold&nbsp;or&nbsp;inhibition&nbsp;threshold<br>
-to&nbsp;make&nbsp;the&nbsp;system&nbsp;more&nbsp;cautious&nbsp;after&nbsp;errors.&nbsp;The&nbsp;adjustment<br>
-scales&nbsp;with&nbsp;the&nbsp;caution&nbsp;level.<br>
+This&nbsp;is&nbsp;the&nbsp;decision-channel&nbsp;slice&nbsp;of&nbsp;:meth:`control_adjustments`:<br>
+the&nbsp;same&nbsp;EVC&nbsp;gating&nbsp;applies,&nbsp;so&nbsp;caution&nbsp;only&nbsp;pushes&nbsp;the<br>
+threshold&nbsp;up&nbsp;where&nbsp;the&nbsp;expected&nbsp;value&nbsp;of&nbsp;control&nbsp;says&nbsp;the<br>
+decision&nbsp;channel&nbsp;is&nbsp;worth&nbsp;reinforcing&nbsp;—&nbsp;not&nbsp;unconditionally.<br>
 &nbsp;<br>
 Returns:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;float&nbsp;to&nbsp;add&nbsp;to&nbsp;thresholds&nbsp;(0&nbsp;when&nbsp;no&nbsp;caution,&nbsp;up&nbsp;to<br>
-&nbsp;&nbsp;&nbsp;&nbsp;~0.5&nbsp;at&nbsp;maximum&nbsp;caution).</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;float&nbsp;to&nbsp;add&nbsp;to&nbsp;thresholds&nbsp;(0&nbsp;when&nbsp;caution&nbsp;is&nbsp;low&nbsp;or<br>
+&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;decision&nbsp;channel's&nbsp;EVC&nbsp;is&nbsp;non-positive,&nbsp;up&nbsp;to<br>
+&nbsp;&nbsp;&nbsp;&nbsp;~0.4&nbsp;at&nbsp;maximum&nbsp;caution&nbsp;with&nbsp;positive&nbsp;EVC).</span></dd></dl>
+
+<dl><dt><a name="ErrorMonitor-mismatch"><strong>mismatch</strong></a>(self, expected: 'str', actual: 'str') -&gt; 'float'</dt><dd><span class="code">Raw&nbsp;semantic&nbsp;mismatch&nbsp;between&nbsp;two&nbsp;outcome&nbsp;strings&nbsp;(0..1).<br>
+&nbsp;<br>
+This&nbsp;is&nbsp;the&nbsp;discrepancy&nbsp;:meth:`record_prediction`&nbsp;scales&nbsp;by<br>
+confidence&nbsp;to&nbsp;produce&nbsp;the&nbsp;ERN&nbsp;magnitude.&nbsp;Callers&nbsp;that&nbsp;need<br>
+the&nbsp;discrepancy&nbsp;itself&nbsp;—&nbsp;perceptual&nbsp;learning,&nbsp;where&nbsp;a&nbsp;wrong<br>
+read&nbsp;is&nbsp;wrong&nbsp;regardless&nbsp;of&nbsp;how&nbsp;confident&nbsp;the&nbsp;predictor&nbsp;was&nbsp;—<br>
+should&nbsp;use&nbsp;this&nbsp;rather&nbsp;than&nbsp;dividing&nbsp;the&nbsp;scaled&nbsp;magnitude<br>
+back&nbsp;out.</span></dd></dl>
 
 <dl><dt><a name="ErrorMonitor-raise_caution"><strong>raise_caution</strong></a>(self, amount: 'float', channel: 'str' = 'decision') -&gt; 'None'</dt><dd><span class="code">Manually&nbsp;raise&nbsp;the&nbsp;caution&nbsp;level.<br>
 &nbsp;<br>
@@ -364,9 +376,11 @@ Args:<br>
 <hr>
 Readonly properties defined here:<br>
 <dl><dt><strong>error_rate</strong></dt>
-<dd><span class="code">The&nbsp;proportion&nbsp;of&nbsp;predictions&nbsp;that&nbsp;were&nbsp;errors.<br>
+<dd><span class="code">The&nbsp;proportion&nbsp;of&nbsp;recorded&nbsp;monitoring&nbsp;signals&nbsp;that&nbsp;were&nbsp;errors.<br>
 &nbsp;<br>
-Returns&nbsp;0.0&nbsp;if&nbsp;no&nbsp;predictions&nbsp;have&nbsp;been&nbsp;recorded.</span></dd>
+The&nbsp;denominator&nbsp;is&nbsp;every&nbsp;recorded&nbsp;signal&nbsp;(ERN,&nbsp;FRN,&nbsp;conflict),<br>
+not&nbsp;just&nbsp;predictions&nbsp;—&nbsp;sub-threshold&nbsp;signals&nbsp;are&nbsp;demand<br>
+evidence,&nbsp;not&nbsp;errors.&nbsp;Returns&nbsp;0.0&nbsp;if&nbsp;nothing&nbsp;was&nbsp;recorded.</span></dd>
 </dl>
 <dl><dt><strong>last_error</strong></dt>
 <dd><span class="code">The&nbsp;most&nbsp;recent&nbsp;error,&nbsp;or&nbsp;None&nbsp;if&nbsp;no&nbsp;errors&nbsp;recorded.</span></dd>

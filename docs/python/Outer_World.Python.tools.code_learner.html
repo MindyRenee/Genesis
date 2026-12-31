@@ -140,11 +140,15 @@ so&nbsp;far&nbsp;rather&nbsp;than&nbsp;running&nbsp;to&nbsp;completion&nbsp;thro
 
 <dl><dt><a name="CodeLearner-investigate_next"><strong>investigate_next</strong></a>(self, *, goal: 'str | None' = None, include_tests: 'bool' = True, exclude: 'set[str] | None' = None) -&gt; 'CodeInvestigation | None'</dt><dd><span class="code">Choose&nbsp;the&nbsp;source&nbsp;whose&nbsp;inspection&nbsp;should&nbsp;reduce&nbsp;most&nbsp;uncertainty.</span></dd></dl>
 
-<dl><dt><a name="CodeLearner-learn_codebase"><strong>learn_codebase</strong></a>(self, max_files: 'int' = 100, include_tests: 'bool' = True) -&gt; 'CodeLearningResult'</dt><dd><span class="code">Walk&nbsp;the&nbsp;project&nbsp;tree&nbsp;and&nbsp;learn&nbsp;from&nbsp;all&nbsp;source&nbsp;files.<br>
+<dl><dt><a name="CodeLearner-learn_codebase"><strong>learn_codebase</strong></a>(self, max_files: 'int' = 100, include_tests: 'bool' = True, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'CodeLearningResult'</dt><dd><span class="code">Walk&nbsp;the&nbsp;project&nbsp;tree&nbsp;and&nbsp;learn&nbsp;from&nbsp;all&nbsp;source&nbsp;files.<br>
 &nbsp;<br>
 Skips&nbsp;build&nbsp;artifacts&nbsp;(``target/``,&nbsp;``__pycache__/``),&nbsp;very<br>
 large&nbsp;files,&nbsp;and&nbsp;files&nbsp;already&nbsp;analyzed.&nbsp;Test&nbsp;files&nbsp;are<br>
 included&nbsp;by&nbsp;default&nbsp;—&nbsp;it&nbsp;should&nbsp;know&nbsp;its&nbsp;own&nbsp;tests.<br>
+&nbsp;<br>
+``should_stop``&nbsp;is&nbsp;polled&nbsp;between&nbsp;files&nbsp;—&nbsp;a&nbsp;true&nbsp;answer<br>
+abandons&nbsp;the&nbsp;walk&nbsp;at&nbsp;the&nbsp;next&nbsp;file&nbsp;boundary,&nbsp;returning&nbsp;what<br>
+it&nbsp;learned&nbsp;so&nbsp;far.<br>
 &nbsp;<br>
 Returns&nbsp;a&nbsp;summary&nbsp;of&nbsp;what&nbsp;was&nbsp;learned.</span></dd></dl>
 
@@ -275,7 +279,9 @@ References:<br>
 <dl><dt><a name="CodeSpacedRepetition-__init__"><strong>__init__</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;per-file&nbsp;tracking&nbsp;dicts.<br>
 &nbsp;<br>
 Tracks&nbsp;last&nbsp;analysis&nbsp;time,&nbsp;review&nbsp;counts,&nbsp;and&nbsp;importance&nbsp;scores<br>
-for&nbsp;each&nbsp;analyzed&nbsp;source&nbsp;file.</span></dd></dl>
+for&nbsp;each&nbsp;analyzed&nbsp;source&nbsp;file,&nbsp;plus&nbsp;the&nbsp;last&nbsp;time&nbsp;each&nbsp;concept<br>
+was&nbsp;strengthened&nbsp;(concept-name&nbsp;keyed&nbsp;—&nbsp;the&nbsp;recency&nbsp;that&nbsp;damps<br>
+re-strengthening&nbsp;across&nbsp;files&nbsp;in&nbsp;one&nbsp;pass).</span></dd></dl>
 
 <dl><dt><a name="CodeSpacedRepetition-get_due_files"><strong>get_due_files</strong></a>(self, files: 'list[str]') -&gt; 'list[str]'</dt><dd><span class="code">Get&nbsp;files&nbsp;that&nbsp;are&nbsp;due&nbsp;for&nbsp;re-analysis.<br>
 &nbsp;<br>
@@ -324,12 +330,17 @@ Returns:<br>
 &nbsp;<br>
 Each&nbsp;re-analysis&nbsp;strengthens&nbsp;the&nbsp;concept's&nbsp;representation.<br>
 The&nbsp;boost&nbsp;is&nbsp;proportional&nbsp;to&nbsp;the&nbsp;number&nbsp;of&nbsp;previous&nbsp;reviews<br>
-and&nbsp;the&nbsp;file's&nbsp;importance.<br>
+and&nbsp;the&nbsp;file's&nbsp;importance,&nbsp;dampened&nbsp;by&nbsp;the&nbsp;concept's&nbsp;own<br>
+recency:&nbsp;the&nbsp;same&nbsp;idea&nbsp;reached&nbsp;through&nbsp;several&nbsp;files&nbsp;in&nbsp;one<br>
+pass&nbsp;(a&nbsp;module&nbsp;and&nbsp;its&nbsp;callers&nbsp;both&nbsp;defining&nbsp;it)&nbsp;must&nbsp;not<br>
+compound&nbsp;its&nbsp;file-based&nbsp;boost,&nbsp;so&nbsp;a&nbsp;concept&nbsp;strengthened<br>
+moments&nbsp;ago&nbsp;gains&nbsp;little&nbsp;and&nbsp;a&nbsp;fresh&nbsp;one&nbsp;gains&nbsp;the&nbsp;full<br>
+amount.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;file:&nbsp;The&nbsp;file&nbsp;containing&nbsp;the&nbsp;concept.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;concept_name:&nbsp;The&nbsp;concept&nbsp;to&nbsp;strengthen&nbsp;(unused&nbsp;in<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;computation&nbsp;but&nbsp;included&nbsp;for&nbsp;interface&nbsp;completeness).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;concept_name:&nbsp;The&nbsp;concept&nbsp;to&nbsp;strengthen&nbsp;—&nbsp;its&nbsp;recency<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;since&nbsp;the&nbsp;last&nbsp;strengthening&nbsp;scales&nbsp;the&nbsp;boost.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;confidence&nbsp;boost&nbsp;value&nbsp;(0–0.1)&nbsp;to&nbsp;add&nbsp;to&nbsp;the&nbsp;concept's<br>

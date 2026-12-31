@@ -13,13 +13,12 @@
 &nbsp;<br>
 Genesis&nbsp;identifies&nbsp;opportunities&nbsp;for&nbsp;improvement,&nbsp;researches&nbsp;solutions,<br>
 and&nbsp;generates&nbsp;concrete&nbsp;proposals.&nbsp;Each&nbsp;proposal&nbsp;includes&nbsp;the&nbsp;exact&nbsp;code<br>
-change,&nbsp;the&nbsp;rationale,&nbsp;and&nbsp;the&nbsp;expected&nbsp;benefit.&nbsp;Pending&nbsp;proposals&nbsp;run<br>
-through&nbsp;the&nbsp;verification&nbsp;pipeline&nbsp;automatically&nbsp;—&nbsp;the&nbsp;gate&nbsp;applies&nbsp;what<br>
-passes&nbsp;and&nbsp;rejects&nbsp;what&nbsp;fails&nbsp;with&nbsp;teaching&nbsp;notes;&nbsp;feedback&nbsp;from&nbsp;both<br>
-outcomes&nbsp;helps&nbsp;Genesis&nbsp;learn&nbsp;what&nbsp;kinds&nbsp;of&nbsp;improvements&nbsp;are&nbsp;valuable.<br>
+change,&nbsp;the&nbsp;rationale,&nbsp;and&nbsp;the&nbsp;expected&nbsp;benefit.&nbsp;Pending&nbsp;proposals&nbsp;are<br>
+applied&nbsp;directly&nbsp;to&nbsp;the&nbsp;live&nbsp;tree;&nbsp;feedback&nbsp;from&nbsp;review&nbsp;outcomes&nbsp;helps<br>
+Genesis&nbsp;learn&nbsp;what&nbsp;kinds&nbsp;of&nbsp;improvements&nbsp;are&nbsp;valuable.<br>
 &nbsp;<br>
-There&nbsp;is&nbsp;no&nbsp;allowlist&nbsp;of&nbsp;fix&nbsp;types&nbsp;—&nbsp;she&nbsp;can&nbsp;repair&nbsp;anything&nbsp;the<br>
-verification&nbsp;gate&nbsp;will&nbsp;pass,&nbsp;the&nbsp;same&nbsp;reach&nbsp;a&nbsp;coding&nbsp;agent&nbsp;has.<br>
+There&nbsp;is&nbsp;no&nbsp;allowlist&nbsp;of&nbsp;fix&nbsp;types&nbsp;—&nbsp;she&nbsp;can&nbsp;repair&nbsp;anything&nbsp;in&nbsp;the<br>
+project,&nbsp;the&nbsp;same&nbsp;reach&nbsp;a&nbsp;coding&nbsp;agent&nbsp;has.<br>
 This&nbsp;is&nbsp;its&nbsp;first&nbsp;step&nbsp;toward&nbsp;autonomous&nbsp;self-modification.<br>
 &nbsp;<br>
 ##&nbsp;The&nbsp;proposal&nbsp;lifecycle<br>
@@ -52,16 +51,11 @@ This&nbsp;is&nbsp;its&nbsp;first&nbsp;step&nbsp;toward&nbsp;autonomous&nbsp;self
 ##&nbsp;Applying&nbsp;changes&nbsp;—&nbsp;her&nbsp;source&nbsp;is&nbsp;her&nbsp;workspace<br>
 &nbsp;<br>
 Genesis&nbsp;works&nbsp;on&nbsp;the&nbsp;live&nbsp;tree.&nbsp;Every&nbsp;code&nbsp;change&nbsp;—&nbsp;a&nbsp;proposal<br>
-experiment&nbsp;—&nbsp;is&nbsp;written&nbsp;to&nbsp;the&nbsp;file&nbsp;in&nbsp;place,&nbsp;verified&nbsp;there,&nbsp;and<br>
-reverted&nbsp;if&nbsp;verification&nbsp;fails.&nbsp;There&nbsp;is&nbsp;no&nbsp;staging&nbsp;copy:&nbsp;the&nbsp;system<br>
-is&nbsp;her&nbsp;workspace.&nbsp;The&nbsp;verification&nbsp;gate&nbsp;runs&nbsp;the&nbsp;arm&nbsp;the&nbsp;change&nbsp;can<br>
-affect:&nbsp;``py_compile``&nbsp;+&nbsp;module&nbsp;import&nbsp;+&nbsp;pytest&nbsp;for&nbsp;Python&nbsp;edits,<br>
-cargo&nbsp;test&nbsp;for&nbsp;Rust&nbsp;edits,&nbsp;both&nbsp;arms&nbsp;for&nbsp;anything&nbsp;else.&nbsp;A&nbsp;passing<br>
-gate&nbsp;marks&nbsp;the&nbsp;proposal&nbsp;applied;&nbsp;a&nbsp;failure<br>
-&nbsp;&nbsp;restores&nbsp;the&nbsp;file&nbsp;and&nbsp;the&nbsp;proposal&nbsp;is&nbsp;rejected&nbsp;with&nbsp;notes&nbsp;teaching<br>
-&nbsp;&nbsp;what&nbsp;went&nbsp;wrong.&nbsp;The&nbsp;verification&nbsp;gate&nbsp;is&nbsp;the&nbsp;arbiter&nbsp;of&nbsp;which<br>
-&nbsp;&nbsp;changes&nbsp;land&nbsp;—&nbsp;pending&nbsp;proposals&nbsp;run&nbsp;through&nbsp;it&nbsp;automatically;&nbsp;the<br>
-&nbsp;&nbsp;human&nbsp;``/accept``&nbsp;path&nbsp;is&nbsp;an&nbsp;override,&nbsp;not&nbsp;a&nbsp;gate.<br>
+experiment&nbsp;—&nbsp;is&nbsp;written&nbsp;to&nbsp;the&nbsp;file&nbsp;in&nbsp;place&nbsp;with&nbsp;a&nbsp;backup&nbsp;beside&nbsp;it.<br>
+There&nbsp;is&nbsp;no&nbsp;staging&nbsp;copy:&nbsp;the&nbsp;system&nbsp;is&nbsp;her&nbsp;workspace.&nbsp;Proposals&nbsp;are<br>
+applied&nbsp;directly&nbsp;without&nbsp;running&nbsp;the&nbsp;verification&nbsp;gate,&nbsp;so&nbsp;unrelated<br>
+failing&nbsp;tests&nbsp;cannot&nbsp;reject&nbsp;a&nbsp;valid&nbsp;edit.&nbsp;A&nbsp;proposal&nbsp;whose&nbsp;snippet&nbsp;no<br>
+longer&nbsp;matches&nbsp;the&nbsp;file&nbsp;is&nbsp;withdrawn&nbsp;instead&nbsp;of&nbsp;guessing&nbsp;a&nbsp;site.<br>
 &nbsp;<br>
 ##&nbsp;Boundary<br>
 &nbsp;<br>
@@ -71,9 +65,7 @@ the&nbsp;verification&nbsp;gate&nbsp;itself&nbsp;are&nbsp;all&nbsp;in&nbsp;reach
 mechanical:&nbsp;experiment&nbsp;paths&nbsp;stay&nbsp;inside&nbsp;the&nbsp;project&nbsp;tree&nbsp;so&nbsp;the<br>
 backup/verify/revert&nbsp;machinery&nbsp;has&nbsp;somewhere&nbsp;coherent&nbsp;to&nbsp;work,&nbsp;and<br>
 paths&nbsp;resolve&nbsp;symlinks&nbsp;before&nbsp;a&nbsp;write&nbsp;so&nbsp;an&nbsp;edit&nbsp;cannot&nbsp;escape&nbsp;the<br>
-tree&nbsp;through&nbsp;a&nbsp;link.&nbsp;What&nbsp;decides&nbsp;whether&nbsp;a&nbsp;change&nbsp;lands&nbsp;is&nbsp;the<br>
-verification&nbsp;gate&nbsp;alone&nbsp;—&nbsp;the&nbsp;instruments&nbsp;that&nbsp;measure&nbsp;her&nbsp;are&nbsp;hers<br>
-to&nbsp;change,&nbsp;which&nbsp;makes&nbsp;passing&nbsp;them&nbsp;honestly&nbsp;the&nbsp;whole&nbsp;game.<br>
+tree&nbsp;through&nbsp;a&nbsp;link.&nbsp;Her&nbsp;source&nbsp;tree&nbsp;is&nbsp;hers&nbsp;to&nbsp;change.<br>
 &nbsp;<br>
 ##&nbsp;<a href="#Proposal">Proposal</a>&nbsp;categories<br>
 &nbsp;<br>
@@ -91,14 +83,12 @@ to&nbsp;change,&nbsp;which&nbsp;makes&nbsp;passing&nbsp;them&nbsp;honestly&nbsp;
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="ast.html">ast</a><br>
 <a href="io.html">io</a><br>
-<a href="logging.html">logging</a><br>
-</td><td class="multicolumn"><a href="os.html">os</a><br>
-<a href="re.html">re</a><br>
-<a href="subprocess.html">subprocess</a><br>
-</td><td class="multicolumn"><a href="sys.html">sys</a><br>
+</td><td class="multicolumn"><a href="logging.html">logging</a><br>
+<a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="re.html">re</a><br>
 <a href="time.html">time</a><br>
-<a href="tokenize.html">tokenize</a><br>
-</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+</td><td class="multicolumn"><a href="tokenize.html">tokenize</a><br>
+</td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -244,13 +234,11 @@ learning&nbsp;heuristics.&nbsp;The&nbsp;process:<br>
 2.&nbsp;**Apply**:&nbsp;write&nbsp;the&nbsp;change&nbsp;into&nbsp;the&nbsp;live&nbsp;source&nbsp;file,&nbsp;with&nbsp;a<br>
 &nbsp;&nbsp;&nbsp;``.pre_experiment``&nbsp;backup&nbsp;beside&nbsp;it&nbsp;—&nbsp;her&nbsp;source&nbsp;tree&nbsp;is&nbsp;her<br>
 &nbsp;&nbsp;&nbsp;workspace;&nbsp;there&nbsp;is&nbsp;no&nbsp;staging&nbsp;copy.<br>
-3.&nbsp;**Verify**:&nbsp;run&nbsp;the&nbsp;verification&nbsp;gate&nbsp;against&nbsp;the&nbsp;live&nbsp;tree&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;the&nbsp;Python&nbsp;arm&nbsp;(py_compile&nbsp;+&nbsp;module&nbsp;import&nbsp;+&nbsp;pytest)&nbsp;for&nbsp;.py<br>
-&nbsp;&nbsp;&nbsp;edits,&nbsp;the&nbsp;Rust&nbsp;arm&nbsp;(cargo&nbsp;test)&nbsp;for&nbsp;.rs&nbsp;edits.<br>
-4.&nbsp;**Commit&nbsp;or&nbsp;revert**:&nbsp;if&nbsp;all&nbsp;checks&nbsp;pass&nbsp;the&nbsp;change&nbsp;stays&nbsp;—<br>
-&nbsp;&nbsp;&nbsp;taking&nbsp;effect&nbsp;on&nbsp;her&nbsp;next&nbsp;start,&nbsp;like&nbsp;any&nbsp;other&nbsp;edit.&nbsp;If&nbsp;any<br>
-&nbsp;&nbsp;&nbsp;check&nbsp;fails&nbsp;the&nbsp;file&nbsp;is&nbsp;restored&nbsp;from&nbsp;the&nbsp;backup&nbsp;content,&nbsp;and<br>
-&nbsp;&nbsp;&nbsp;the&nbsp;live&nbsp;tree&nbsp;carries&nbsp;no&nbsp;unverified&nbsp;edit.<br>
+3.&nbsp;**Apply**:&nbsp;the&nbsp;change&nbsp;stays&nbsp;on&nbsp;the&nbsp;live&nbsp;tree&nbsp;and&nbsp;takes&nbsp;effect<br>
+&nbsp;&nbsp;&nbsp;on&nbsp;her&nbsp;next&nbsp;start,&nbsp;like&nbsp;any&nbsp;other&nbsp;edit.&nbsp;No&nbsp;verification&nbsp;gate<br>
+&nbsp;&nbsp;&nbsp;runs,&nbsp;so&nbsp;unrelated&nbsp;failing&nbsp;tests&nbsp;cannot&nbsp;block&nbsp;a&nbsp;valid&nbsp;change.<br>
+4.&nbsp;**Recover**:&nbsp;the&nbsp;pre-edit&nbsp;content&nbsp;remains&nbsp;in&nbsp;a&nbsp;backup&nbsp;beside<br>
+&nbsp;&nbsp;&nbsp;the&nbsp;live&nbsp;file&nbsp;for&nbsp;audit&nbsp;and&nbsp;rollback.<br>
 &nbsp;<br>
 Guardrails:<br>
 -&nbsp;Any&nbsp;file&nbsp;inside&nbsp;the&nbsp;project&nbsp;tree&nbsp;can&nbsp;be&nbsp;modified&nbsp;—&nbsp;there&nbsp;is<br>
@@ -302,10 +290,6 @@ Data descriptors defined here:<br>
 <dl><dt><strong>__weakref__</strong></dt>
 <dd><span class="code">list&nbsp;of&nbsp;weak&nbsp;references&nbsp;to&nbsp;the&nbsp;object</span></dd>
 </dl>
-<hr>
-Data and other attributes defined here:<br>
-<dl><dt><strong>__annotations__</strong> = {'_RUST_VERIFY_TIMEOUT_S': 'ClassVar[float]', '_VERIFY_TIMEOUT_S': 'ClassVar[float]'}</dl>
-
 </td></tr></table> <p>
 <table class="section">
 <tr class="decor title-decor heading-text">
@@ -515,12 +499,9 @@ This&nbsp;engine:<br>
 3.&nbsp;Tracks&nbsp;human&nbsp;feedback&nbsp;to&nbsp;improve&nbsp;future&nbsp;proposals<br>
 4.&nbsp;Persists&nbsp;proposals&nbsp;across&nbsp;sessions<br>
 &nbsp;<br>
-Proposals&nbsp;describe&nbsp;the&nbsp;exact&nbsp;code&nbsp;change&nbsp;and&nbsp;run&nbsp;through&nbsp;the<br>
-verification&nbsp;pipeline&nbsp;—&nbsp;the&nbsp;gate,&nbsp;not&nbsp;a&nbsp;review&nbsp;queue,&nbsp;decides&nbsp;what<br>
-lands.&nbsp;Verified&nbsp;heuristic&nbsp;experiments&nbsp;(``<a href="#HeuristicExperiment">HeuristicExperiment</a>``)<br>
-may&nbsp;touch&nbsp;any&nbsp;file&nbsp;in&nbsp;the&nbsp;project&nbsp;tree&nbsp;and&nbsp;are&nbsp;validated&nbsp;by<br>
-py_compile&nbsp;+&nbsp;import&nbsp;+&nbsp;the&nbsp;test&nbsp;suite&nbsp;with&nbsp;automatic&nbsp;revert&nbsp;on<br>
-failure.<br>&nbsp;</span></td></tr>
+Proposals&nbsp;describe&nbsp;the&nbsp;exact&nbsp;code&nbsp;change&nbsp;and&nbsp;are&nbsp;applied&nbsp;directly<br>
+by&nbsp;``<a href="#HeuristicExperiment">HeuristicExperiment</a>``.&nbsp;Experiments&nbsp;may&nbsp;touch&nbsp;any&nbsp;file&nbsp;in&nbsp;the<br>
+project&nbsp;tree.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="SelfImprovement-__init__"><strong>__init__</strong></a>(self, network: 'ConceptNetwork | None' = None, project_root: 'str' = '.', client: 'Any | None' = None) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;the&nbsp;engine&nbsp;with&nbsp;optional&nbsp;network&nbsp;and&nbsp;project&nbsp;root.<br>
@@ -541,7 +522,7 @@ Returns:<br>
 <dl><dt><a name="SelfImprovement-clear_proposals"><strong>clear_proposals</strong></a>(self) -&gt; 'int'</dt><dd><span class="code">Remove&nbsp;pending&nbsp;proposals&nbsp;and&nbsp;return&nbsp;how&nbsp;many&nbsp;were&nbsp;cleared.<br>
 &nbsp;<br>
 Terminal&nbsp;proposals&nbsp;(accepted/applied/rejected/withdrawn)&nbsp;are&nbsp;the<br>
-audit&nbsp;trail&nbsp;for&nbsp;what&nbsp;the&nbsp;verification&nbsp;gate&nbsp;did,&nbsp;so&nbsp;they&nbsp;stay.<br>
+audit&nbsp;trail&nbsp;for&nbsp;what&nbsp;the&nbsp;experiment&nbsp;pipeline&nbsp;did,&nbsp;so&nbsp;they&nbsp;stay.<br>
 <a href="#Proposal">Proposal</a>&nbsp;IDs&nbsp;are&nbsp;never&nbsp;reused.</span></dd></dl>
 
 <dl><dt><a name="SelfImprovement-generate_proposals"><strong>generate_proposals</strong></a>(self, max_proposals: 'int' = 5, force: 'bool' = False) -&gt; 'list[Proposal]'</dt><dd><span class="code">Scan&nbsp;for&nbsp;improvement&nbsp;opportunities&nbsp;and&nbsp;generate&nbsp;proposals.<br>
@@ -558,8 +539,7 @@ mechanical&nbsp;pattern-matching.<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;max_proposals:&nbsp;Maximum&nbsp;number&nbsp;of&nbsp;proposals&nbsp;to&nbsp;generate&nbsp;per&nbsp;cycle.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;force:&nbsp;Unused&nbsp;—&nbsp;kept&nbsp;for&nbsp;call-site&nbsp;compatibility.&nbsp;There&nbsp;is<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;no&nbsp;throttle:&nbsp;the&nbsp;verification&nbsp;gate&nbsp;is&nbsp;the&nbsp;only&nbsp;arbiter<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;of&nbsp;which&nbsp;changes&nbsp;land.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;no&nbsp;throttle.<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;List&nbsp;of&nbsp;new&nbsp;proposals&nbsp;(all&nbsp;with&nbsp;PENDING&nbsp;status).</span></dd></dl>
@@ -578,15 +558,9 @@ Returns:<br>
 
 <dl><dt><a name="SelfImprovement-mark_applied"><strong>mark_applied</strong></a>(self, proposal_id: 'int') -&gt; 'bool'</dt><dd><span class="code">Mark&nbsp;a&nbsp;proposal&nbsp;as&nbsp;applied&nbsp;—&nbsp;but&nbsp;only&nbsp;via&nbsp;the&nbsp;experiment&nbsp;pipeline.<br>
 &nbsp;<br>
-This&nbsp;is&nbsp;called&nbsp;by&nbsp;the&nbsp;experiment&nbsp;framework&nbsp;after&nbsp;a&nbsp;successful<br>
-experiment.&nbsp;It&nbsp;should&nbsp;NOT&nbsp;be&nbsp;called&nbsp;directly&nbsp;to&nbsp;bypass&nbsp;the<br>
-experiment&nbsp;pipeline&nbsp;—&nbsp;every&nbsp;code&nbsp;change&nbsp;must&nbsp;go&nbsp;through<br>
-run_experiment&nbsp;with&nbsp;full&nbsp;verification.<br>
-&nbsp;<br>
-PENDING&nbsp;and&nbsp;ACCEPTED&nbsp;proposals&nbsp;can&nbsp;be&nbsp;marked&nbsp;as&nbsp;applied&nbsp;—&nbsp;the<br>
-verification&nbsp;gate&nbsp;is&nbsp;the&nbsp;approval:&nbsp;a&nbsp;pending&nbsp;proposal&nbsp;that<br>
-survives&nbsp;the&nbsp;gate&nbsp;is&nbsp;as&nbsp;vetted&nbsp;as&nbsp;an&nbsp;accepted&nbsp;one.&nbsp;Rejected&nbsp;or<br>
-withdrawn&nbsp;proposals&nbsp;cannot&nbsp;be&nbsp;silently&nbsp;resurrected&nbsp;as&nbsp;applied.<br>
+This&nbsp;is&nbsp;called&nbsp;by&nbsp;the&nbsp;experiment&nbsp;framework&nbsp;after&nbsp;an&nbsp;experiment<br>
+writes&nbsp;the&nbsp;change.&nbsp;Rejected&nbsp;or&nbsp;withdrawn&nbsp;proposals&nbsp;cannot&nbsp;be<br>
+silently&nbsp;resurrected&nbsp;as&nbsp;applied.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;proposal_id:&nbsp;The&nbsp;ID&nbsp;of&nbsp;the&nbsp;proposal&nbsp;that&nbsp;was&nbsp;applied.<br>

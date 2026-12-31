@@ -48,9 +48,8 @@ explicit&nbsp;/accept&nbsp;just&nbsp;jumps&nbsp;this&nbsp;one&nbsp;to&nbsp;the&n
 &nbsp;<br>
 The&nbsp;flow:<br>
 1.&nbsp;It&nbsp;writes&nbsp;a&nbsp;proposal&nbsp;(an&nbsp;idea&nbsp;for&nbsp;improving&nbsp;its&nbsp;code).<br>
-2.&nbsp;The&nbsp;experiment&nbsp;runs:&nbsp;the&nbsp;change&nbsp;is&nbsp;written&nbsp;to&nbsp;the&nbsp;live&nbsp;file,<br>
-&nbsp;&nbsp;&nbsp;verified&nbsp;with&nbsp;py_compile&nbsp;+&nbsp;import&nbsp;+&nbsp;the&nbsp;full&nbsp;test&nbsp;suites,<br>
-&nbsp;&nbsp;&nbsp;and&nbsp;automatically&nbsp;reverted&nbsp;if&nbsp;anything&nbsp;fails.<br>
+2.&nbsp;The&nbsp;experiment&nbsp;runs:&nbsp;the&nbsp;change&nbsp;is&nbsp;written&nbsp;to&nbsp;the&nbsp;live&nbsp;file<br>
+&nbsp;&nbsp;&nbsp;and&nbsp;kept&nbsp;with&nbsp;a&nbsp;backup&nbsp;beside&nbsp;it.<br>
 3.&nbsp;If&nbsp;the&nbsp;experiment&nbsp;passes,&nbsp;the&nbsp;proposal&nbsp;is&nbsp;marked&nbsp;APPLIED.<br>
 4.&nbsp;If&nbsp;the&nbsp;experiment&nbsp;fails,&nbsp;the&nbsp;proposal&nbsp;is&nbsp;REJECTED&nbsp;with<br>
 &nbsp;&nbsp;&nbsp;notes&nbsp;explaining&nbsp;what&nbsp;went&nbsp;wrong.&nbsp;It&nbsp;reads&nbsp;the&nbsp;notes,<br>

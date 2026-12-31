@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Self_World.Python.infrastructure.json_reader</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.<a href="Self_World.Python.html" class="white">Python</a>.<a href="Self_World.Python.infrastructure.html" class="white">infrastructure</a>.json_reader</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/infrastructure/json_reader.py">/home/mindy/Genesis/Self_World/Python/infrastructure/json_reader.py</a></td></tr></table>
+    <p><span class="code">JSON&nbsp;reader&nbsp;—&nbsp;parses&nbsp;JSON&nbsp;documents&nbsp;into&nbsp;her&nbsp;fact/schema&nbsp;substrate.<br>
+&nbsp;<br>
+Python's&nbsp;``json``&nbsp;module&nbsp;is&nbsp;the&nbsp;transducer,&nbsp;the&nbsp;way&nbsp;the&nbsp;retina&nbsp;is&nbsp;for<br>
+light:&nbsp;it&nbsp;turns&nbsp;a&nbsp;serialization&nbsp;format&nbsp;into&nbsp;structure.&nbsp;The&nbsp;comprehension<br>
+is&nbsp;hers&nbsp;—&nbsp;a&nbsp;JSON&nbsp;object&nbsp;is&nbsp;literally&nbsp;a&nbsp;set&nbsp;of&nbsp;typed&nbsp;propositions&nbsp;(keys<br>
+bound&nbsp;to&nbsp;values,&nbsp;arrays&nbsp;binding&nbsp;positions&nbsp;to&nbsp;elements),&nbsp;so&nbsp;the&nbsp;reader<br>
+flattens&nbsp;a&nbsp;document&nbsp;into&nbsp;:class:`~Inner_World.Python.memory.semantic.Fact`<br>
+triples&nbsp;and&nbsp;lets&nbsp;``SemanticMemory``&nbsp;consolidate&nbsp;them&nbsp;into&nbsp;concepts,<br>
+edges,&nbsp;and&nbsp;schemas&nbsp;exactly&nbsp;as&nbsp;it&nbsp;does&nbsp;for&nbsp;facts&nbsp;extracted&nbsp;from&nbsp;episodes.<br>
+&nbsp;<br>
+The&nbsp;mapping&nbsp;is&nbsp;deliberately&nbsp;honest&nbsp;about&nbsp;what&nbsp;JSON&nbsp;*is*:<br>
+&nbsp;<br>
+-&nbsp;``{"a":&nbsp;{"b":&nbsp;1}}``&nbsp;—&nbsp;``a``&nbsp;has&nbsp;property&nbsp;``b``;&nbsp;``a&nbsp;b``&nbsp;is&nbsp;a&nbsp;``json<br>
+&nbsp;&nbsp;number``&nbsp;related&nbsp;to&nbsp;``1``.&nbsp;Structure&nbsp;and&nbsp;binding&nbsp;are&nbsp;separate&nbsp;facts,<br>
+&nbsp;&nbsp;because&nbsp;in&nbsp;JSON&nbsp;they&nbsp;are&nbsp;separate&nbsp;assertions.<br>
+-&nbsp;``[1,&nbsp;2]``&nbsp;—&nbsp;an&nbsp;array's&nbsp;elements&nbsp;are&nbsp;ordered&nbsp;members;&nbsp;each&nbsp;element<br>
+&nbsp;&nbsp;relates&nbsp;to&nbsp;its&nbsp;array&nbsp;by&nbsp;position.<br>
+-&nbsp;``true``&nbsp;/&nbsp;``false``&nbsp;/&nbsp;``null``&nbsp;—&nbsp;real&nbsp;values&nbsp;with&nbsp;real&nbsp;types,&nbsp;not<br>
+&nbsp;&nbsp;strings&nbsp;that&nbsp;happen&nbsp;to&nbsp;spell&nbsp;them.<br>
+&nbsp;<br>
+Nothing&nbsp;here&nbsp;interprets&nbsp;*meaning*&nbsp;—&nbsp;``{"port":&nbsp;21818``&nbsp;becomes&nbsp;the&nbsp;fact<br>
+"port&nbsp;relates&nbsp;to&nbsp;21818",&nbsp;not&nbsp;"she&nbsp;can&nbsp;open&nbsp;sockets".&nbsp;The&nbsp;words&nbsp;enter&nbsp;her<br>
+vocabulary&nbsp;through&nbsp;the&nbsp;rendered&nbsp;text&nbsp;channel&nbsp;in<br>
+:meth:`AutonomousLearner.ingest_json`,&nbsp;the&nbsp;same&nbsp;extraction&nbsp;machinery<br>
+every&nbsp;other&nbsp;source&nbsp;uses.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="json.html">json</a><br>
+</td><td class="multicolumn"></td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-flatten_facts"><strong>flatten_facts</strong></a>(label: 'str', value: 'Any', facts: 'list[Fact]', *, depth: 'int' = 0, budget: 'list[int] | None' = None) -&gt; 'bool'</dt><dd><span class="code">Flatten&nbsp;*value*&nbsp;into&nbsp;facts&nbsp;under&nbsp;concept-label&nbsp;*label*.<br>
+&nbsp;<br>
+Appends&nbsp;to&nbsp;*facts*&nbsp;until&nbsp;``_MAX_ASSERTIONS``&nbsp;is&nbsp;reached,&nbsp;then&nbsp;stops<br>
+and&nbsp;returns&nbsp;False&nbsp;(truncated).&nbsp;*budget*&nbsp;lets&nbsp;a&nbsp;caller&nbsp;share&nbsp;one<br>
+counter&nbsp;across&nbsp;several&nbsp;documents.</span></dd></dl>
+ <dl><dt><a name="-json_facts"><strong>json_facts</strong></a>(label: 'str', document: 'Any') -&gt; 'list[Fact]'</dt><dd><span class="code">All&nbsp;facts&nbsp;a&nbsp;JSON&nbsp;*document*&nbsp;asserts,&nbsp;under&nbsp;root&nbsp;label&nbsp;*label*.</span></dd></dl>
+ <dl><dt><a name="-read_json_document"><strong>read_json_document</strong></a>(text: 'str') -&gt; 'Any | None'</dt><dd><span class="code">Parse&nbsp;*text*&nbsp;as&nbsp;JSON,&nbsp;returning&nbsp;the&nbsp;document&nbsp;or&nbsp;``None``.<br>
+&nbsp;<br>
+Only&nbsp;object&nbsp;and&nbsp;array&nbsp;roots&nbsp;count&nbsp;as&nbsp;documents&nbsp;—&nbsp;a&nbsp;bare&nbsp;scalar&nbsp;is<br>
+valid&nbsp;JSON&nbsp;but&nbsp;carries&nbsp;no&nbsp;structure&nbsp;to&nbsp;read.&nbsp;Returns&nbsp;``None``&nbsp;for<br>
+unparseable&nbsp;input&nbsp;rather&nbsp;than&nbsp;raising:&nbsp;a&nbsp;file&nbsp;that&nbsp;isn't&nbsp;JSON&nbsp;is<br>
+simply&nbsp;not&nbsp;her&nbsp;material.</span></dd></dl>
+ <dl><dt><a name="-render_facts"><strong>render_facts</strong></a>(facts: 'list[Fact]') -&gt; 'str'</dt><dd><span class="code">Render&nbsp;facts&nbsp;as&nbsp;plain&nbsp;text&nbsp;for&nbsp;the&nbsp;vocabulary&nbsp;channel.<br>
+&nbsp;<br>
+The&nbsp;fact&nbsp;triples&nbsp;already&nbsp;carry&nbsp;her&nbsp;structure;&nbsp;this&nbsp;rendering&nbsp;lets<br>
+the&nbsp;ordinary&nbsp;text-extraction&nbsp;machinery&nbsp;also&nbsp;pick&nbsp;up&nbsp;the&nbsp;*words*&nbsp;—<br>
+key&nbsp;names,&nbsp;value&nbsp;strings&nbsp;—&nbsp;as&nbsp;concepts&nbsp;in&nbsp;their&nbsp;own&nbsp;right.</span></dd></dl>
+</td></tr></table>
+</body></html>

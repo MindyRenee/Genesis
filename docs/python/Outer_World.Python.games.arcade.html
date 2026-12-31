@@ -24,7 +24,7 @@ rest&nbsp;of&nbsp;her&nbsp;world&nbsp;already&nbsp;uses:<br>
 &nbsp;<br>
 -&nbsp;**memory&nbsp;and&nbsp;cognition**&nbsp;—&nbsp;every&nbsp;board&nbsp;arrives&nbsp;through<br>
 &nbsp;&nbsp;``OuterEnvironment.perceive``&nbsp;with&nbsp;the&nbsp;grid&nbsp;as&nbsp;its&nbsp;percept,&nbsp;so&nbsp;it&nbsp;reaches<br>
-&nbsp;&nbsp;her&nbsp;global&nbsp;workspace,&nbsp;is&nbsp;parsed&nbsp;into&nbsp;objects&nbsp;by&nbsp;her&nbsp;parietal&nbsp;scene<br>
+&nbsp;&nbsp;her&nbsp;perception&nbsp;pipeline,&nbsp;is&nbsp;parsed&nbsp;into&nbsp;objects&nbsp;by&nbsp;her&nbsp;parietal&nbsp;scene<br>
 &nbsp;&nbsp;parser&nbsp;and&nbsp;grounded&nbsp;in&nbsp;her&nbsp;concept&nbsp;network,&nbsp;becomes&nbsp;an&nbsp;episodic<br>
 &nbsp;&nbsp;memory&nbsp;when&nbsp;salient,&nbsp;and&nbsp;is&nbsp;queued&nbsp;for&nbsp;dream&nbsp;replay.&nbsp;Every&nbsp;move&nbsp;is<br>
 &nbsp;&nbsp;recorded&nbsp;through&nbsp;``OuterEnvironment.it_acted``.<br>
@@ -96,7 +96,7 @@ Args:<br>
 <dl><dt><a name="Arcade-announce"><strong>announce</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Tell&nbsp;her&nbsp;the&nbsp;arcade&nbsp;is&nbsp;here,&nbsp;then&nbsp;fetch&nbsp;what&nbsp;it&nbsp;offers&nbsp;in&nbsp;the&nbsp;background.<br>
 &nbsp;<br>
 The&nbsp;notice&nbsp;enters&nbsp;her&nbsp;world's&nbsp;stream&nbsp;like&nbsp;any&nbsp;other&nbsp;event,&nbsp;so&nbsp;it<br>
-reaches&nbsp;her&nbsp;workspace,&nbsp;her&nbsp;episodic&nbsp;memory&nbsp;and&nbsp;her&nbsp;dream&nbsp;replay.</span></dd></dl>
+reaches&nbsp;her&nbsp;perception,&nbsp;her&nbsp;episodic&nbsp;memory&nbsp;and&nbsp;her&nbsp;dream&nbsp;replay.</span></dd></dl>
 
 <dl><dt><a name="Arcade-enter"><strong>enter</strong></a>(self, game_id: 'str') -&gt; 'Board | None'</dt><dd><span class="code">Walk&nbsp;up&nbsp;to&nbsp;``game_id``&nbsp;and&nbsp;see&nbsp;its&nbsp;first&nbsp;board.</span></dd></dl>
 
@@ -128,7 +128,11 @@ available&nbsp;—&nbsp;then&nbsp;the&nbsp;least&nbsp;played.&nbsp;Games&nbsp;wi
 (the&nbsp;arena&nbsp;shelf,&nbsp;undownloaded&nbsp;officials)&nbsp;sort&nbsp;last&nbsp;among&nbsp;the<br>
 unwon&nbsp;but&nbsp;are&nbsp;not&nbsp;forgotten.</span></dd></dl>
 
-<dl><dt><a name="Arcade-play"><strong>play</strong></a>(self, max_moves: 'int' = 150) -&gt; 'str'</dt><dd><span class="code">One&nbsp;bout&nbsp;of&nbsp;play&nbsp;she&nbsp;chose:&nbsp;explore,&nbsp;remember,&nbsp;try&nbsp;to&nbsp;win.</span></dd></dl>
+<dl><dt><a name="Arcade-play"><strong>play</strong></a>(self, max_moves: 'int' = 150, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'str'</dt><dd><span class="code">One&nbsp;bout&nbsp;of&nbsp;play&nbsp;she&nbsp;chose:&nbsp;explore,&nbsp;remember,&nbsp;try&nbsp;to&nbsp;win.<br>
+&nbsp;<br>
+``should_stop``&nbsp;is&nbsp;polled&nbsp;between&nbsp;moves&nbsp;—&nbsp;a&nbsp;true&nbsp;answer&nbsp;ends<br>
+the&nbsp;bout&nbsp;early&nbsp;(shutdown)&nbsp;rather&nbsp;than&nbsp;playing&nbsp;out&nbsp;all<br>
+``max_moves``&nbsp;inside&nbsp;the&nbsp;metronome's&nbsp;join&nbsp;budget.</span></dd></dl>
 
 <dl><dt><a name="Arcade-register_tools"><strong>register_tools</strong></a>(self, registry: 'Any') -&gt; 'None'</dt><dd><span class="code">Give&nbsp;her&nbsp;tools&nbsp;for&nbsp;the&nbsp;arcade&nbsp;in&nbsp;her&nbsp;tool&nbsp;registry.</span></dd></dl>
 

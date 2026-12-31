@@ -2853,7 +2853,7 @@ Data descriptors defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><a name="Judgment">class <strong>Judgment</strong></a>(<a href="builtins.html#object">builtins.object</a>)</td></tr>
     
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
-<td class="decor title-decor" colspan=2><span class="code"><a href="#Judgment">Judgment</a>(content:&nbsp;'str',&nbsp;stance:&nbsp;'<a href="#Stance">Stance</a>',&nbsp;degree:&nbsp;'float',&nbsp;evidence:&nbsp;'float',&nbsp;grounds:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;())&nbsp;-&amp;gt;&nbsp;None<br>
+<td class="decor title-decor" colspan=2><span class="code"><a href="#Judgment">Judgment</a>(content:&nbsp;'str',&nbsp;stance:&nbsp;'<a href="#Stance">Stance</a>',&nbsp;degree:&nbsp;'float',&nbsp;evidence:&nbsp;'float',&nbsp;grounds:&nbsp;'tuple[str,&nbsp;...]'&nbsp;=&nbsp;(),&nbsp;verdict_shadow:&nbsp;'bool&nbsp;|&nbsp;None'&nbsp;=&nbsp;None)&nbsp;-&amp;gt;&nbsp;None<br>
 &nbsp;<br>
 One&nbsp;adjudicated&nbsp;content:&nbsp;stance,&nbsp;degree,&nbsp;and&nbsp;what&nbsp;it&nbsp;rests&nbsp;on.<br>
 &nbsp;<br>
@@ -2874,7 +2874,7 @@ assessment&nbsp;findings&nbsp;the&nbsp;judgment&nbsp;cites.<br>&nbsp;</span></td
 
 <dl><dt><a name="Judgment-__hash__"><strong>__hash__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;hash(self).</span></dd></dl>
 
-<dl><dt><a name="Judgment-__init__"><strong>__init__</strong></a>(self, content: 'str', stance: 'Stance', degree: 'float', evidence: 'float', grounds: 'tuple[str, ...]' = ()) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
+<dl><dt><a name="Judgment-__init__"><strong>__init__</strong></a>(self, content: 'str', stance: 'Stance', degree: 'float', evidence: 'float', grounds: 'tuple[str, ...]' = (), verdict_shadow: 'bool | None' = None) -&gt; None</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="Judgment-__repr__"><strong>__repr__</strong></a>(self)</dt><dd><span class="code">Return&nbsp;repr(self).</span></dd></dl>
 
@@ -2902,15 +2902,17 @@ Data descriptors defined here:<br>
 </dl>
 <dl><dt><strong>stance</strong></dt>
 </dl>
+<dl><dt><strong>verdict_shadow</strong></dt>
+</dl>
 <hr>
 Data and other attributes defined here:<br>
-<dl><dt><strong>__annotations__</strong> = {'content': 'str', 'degree': 'float', 'evidence': 'float', 'grounds': 'tuple[str, ...]', 'stance': 'Stance'}</dl>
+<dl><dt><strong>__annotations__</strong> = {'content': 'str', 'degree': 'float', 'evidence': 'float', 'grounds': 'tuple[str, ...]', 'stance': 'Stance', 'verdict_shadow': 'bool | None'}</dl>
 
-<dl><dt><strong>__dataclass_fields__</strong> = {'content': Field(name='content',type='str',default=&lt;datacla...appingproxy({}),kw_only=False,_field_type=_FIELD), 'degree': Field(name='degree',type='float',default=&lt;datacl...appingproxy({}),kw_only=False,_field_type=_FIELD), 'evidence': Field(name='evidence',type='float',default=&lt;data...appingproxy({}),kw_only=False,_field_type=_FIELD), 'grounds': Field(name='grounds',type='tuple[str, ...]',defa...appingproxy({}),kw_only=False,_field_type=_FIELD), 'stance': Field(name='stance',type='Stance',default=&lt;datac...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
+<dl><dt><strong>__dataclass_fields__</strong> = {'content': Field(name='content',type='str',default=&lt;datacla...appingproxy({}),kw_only=False,_field_type=_FIELD), 'degree': Field(name='degree',type='float',default=&lt;datacl...appingproxy({}),kw_only=False,_field_type=_FIELD), 'evidence': Field(name='evidence',type='float',default=&lt;data...appingproxy({}),kw_only=False,_field_type=_FIELD), 'grounds': Field(name='grounds',type='tuple[str, ...]',defa...appingproxy({}),kw_only=False,_field_type=_FIELD), 'stance': Field(name='stance',type='Stance',default=&lt;datac...appingproxy({}),kw_only=False,_field_type=_FIELD), 'verdict_shadow': Field(name='verdict_shadow',type='bool | None',d...appingproxy({}),kw_only=False,_field_type=_FIELD)}</dl>
 
 <dl><dt><strong>__dataclass_params__</strong> = _DataclassParams(init=True,repr=True,eq=True,ord...True,kw_only=False,slots=True,weakref_slot=False)</dl>
 
-<dl><dt><strong>__match_args__</strong> = ('content', 'stance', 'degree', 'evidence', 'grounds')</dl>
+<dl><dt><strong>__match_args__</strong> = ('content', 'stance', 'degree', 'evidence', 'grounds', 'verdict_shadow')</dl>
 
 </td></tr></table> <p>
 <table class="section">
@@ -5640,26 +5642,6 @@ Args:<br>
 &nbsp;<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;True&nbsp;if&nbsp;the&nbsp;user&nbsp;holds&nbsp;a&nbsp;different&nbsp;belief&nbsp;about&nbsp;the&nbsp;concept.</span></dd></dl>
-
-<dl><dt><a name="TheoryOfMind-receive_broadcast"><strong>receive_broadcast</strong></a>(self, item: 'Any') -&gt; 'None'</dt><dd><span class="code">Receive&nbsp;a&nbsp;broadcast&nbsp;from&nbsp;the&nbsp;global&nbsp;workspace.<br>
-&nbsp;<br>
-This&nbsp;is&nbsp;**cognitive&nbsp;context&nbsp;for&nbsp;user&nbsp;modeling**&nbsp;—&nbsp;when<br>
-cognitive&nbsp;content&nbsp;ignites&nbsp;the&nbsp;workspace,&nbsp;it&nbsp;becomes&nbsp;context<br>
-that&nbsp;informs&nbsp;how&nbsp;Genesis&nbsp;models&nbsp;the&nbsp;user.&nbsp;In&nbsp;social&nbsp;cognition,<br>
-theory&nbsp;of&nbsp;mind&nbsp;is&nbsp;continuously&nbsp;updated&nbsp;by&nbsp;what's&nbsp;cognitively<br>
-attended&nbsp;to&nbsp;(Frith&nbsp;&amp;&nbsp;Frith,&nbsp;2006):&nbsp;we&nbsp;infer&nbsp;others'&nbsp;mental<br>
-states&nbsp;from&nbsp;what&nbsp;*we*&nbsp;are&nbsp;currently&nbsp;aware&nbsp;of&nbsp;in&nbsp;the<br>
-interaction.<br>
-&nbsp;<br>
-The&nbsp;broadcast's&nbsp;topics&nbsp;are&nbsp;stored&nbsp;as&nbsp;cognitive&nbsp;context.&nbsp;When<br>
-``update_from_user_input``&nbsp;is&nbsp;next&nbsp;called,&nbsp;these&nbsp;topics<br>
-reinforce&nbsp;the&nbsp;user's&nbsp;knowledge&nbsp;tracking&nbsp;—&nbsp;if&nbsp;the&nbsp;user&nbsp;is<br>
-talking&nbsp;about&nbsp;a&nbsp;topic&nbsp;that's&nbsp;currently&nbsp;cognitive,&nbsp;that<br>
-concept's&nbsp;mention&nbsp;count&nbsp;is&nbsp;incremented,&nbsp;strengthening&nbsp;the<br>
-model's&nbsp;confidence&nbsp;in&nbsp;the&nbsp;user's&nbsp;familiarity&nbsp;with&nbsp;it.<br>
-&nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;item:&nbsp;A&nbsp;:class:`WorkspaceItem`&nbsp;carrying&nbsp;the&nbsp;broadcast&nbsp;content.</span></dd></dl>
 
 <dl><dt><a name="TheoryOfMind-reset"><strong>reset</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Reset&nbsp;the&nbsp;user&nbsp;model&nbsp;(e.g.,&nbsp;for&nbsp;a&nbsp;new&nbsp;conversation&nbsp;partner).</span></dd></dl>
 

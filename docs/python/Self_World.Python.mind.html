@@ -868,7 +868,7 @@ for&nbsp;composed&nbsp;thoughts,&nbsp;the&nbsp;journal&nbsp;for&nbsp;the&nbsp;re
 
 <dl><dt><a name="Mind-introspect"><strong>introspect</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Generate&nbsp;an&nbsp;introspective&nbsp;report.</span></dd></dl>
 
-<dl><dt><a name="Mind-learn_code"><strong>learn_code</strong></a>(self, max_files: 'int' = 100, investigate: 'bool' = False) -&gt; 'str'</dt><dd><span class="code">Learn&nbsp;from&nbsp;its&nbsp;own&nbsp;source&nbsp;code.<br>
+<dl><dt><a name="Mind-learn_code"><strong>learn_code</strong></a>(self, max_files: 'int' = 100, investigate: 'bool' = False, should_stop: 'Callable[[], bool] | None' = None) -&gt; 'str'</dt><dd><span class="code">Learn&nbsp;from&nbsp;its&nbsp;own&nbsp;source&nbsp;code.<br>
 &nbsp;<br>
 Reads&nbsp;Python&nbsp;and&nbsp;Rust&nbsp;source&nbsp;files,&nbsp;extracts&nbsp;functions,<br>
 classes,&nbsp;structs,&nbsp;and&nbsp;relationships,&nbsp;and&nbsp;adds&nbsp;them&nbsp;to&nbsp;its<br>
@@ -879,6 +879,10 @@ value&nbsp;—&nbsp;novelty,&nbsp;uncertainty,&nbsp;dependency&nbsp;impact,&nbsp
 pressure&nbsp;—&nbsp;rather&nbsp;than&nbsp;taking&nbsp;the&nbsp;first&nbsp;``max_files``&nbsp;in<br>
 walk&nbsp;order.&nbsp;That&nbsp;is&nbsp;the&nbsp;autonomous&nbsp;study&nbsp;bout:&nbsp;bounded,<br>
 curiosity-driven,&nbsp;and&nbsp;biased&nbsp;toward&nbsp;what&nbsp;she&nbsp;knows&nbsp;least.<br>
+&nbsp;<br>
+``should_stop``&nbsp;is&nbsp;polled&nbsp;inside&nbsp;the&nbsp;analysis&nbsp;so&nbsp;a&nbsp;shutdown<br>
+can&nbsp;abandon&nbsp;the&nbsp;bout&nbsp;at&nbsp;a&nbsp;file&nbsp;boundary&nbsp;instead&nbsp;of&nbsp;running<br>
+to&nbsp;completion&nbsp;through&nbsp;teardown.<br>
 &nbsp;<br>
 Returns&nbsp;a&nbsp;human-readable&nbsp;summary&nbsp;of&nbsp;what&nbsp;it&nbsp;learned.</span></dd></dl>
 

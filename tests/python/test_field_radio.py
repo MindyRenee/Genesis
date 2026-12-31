@@ -48,8 +48,8 @@ def test_apply_emission_commands_keying(monkeypatch) -> None:
     calls = []
 
     class _Stub:
-        def set_rhythm(self, freq, phase, spectrum=None, coherence=None, color=None):
-            calls.append((freq, phase, spectrum, coherence, color))
+        def set_rhythm(self, freq, phase, spectrum=None, coherence=None):
+            calls.append((freq, phase, spectrum, coherence))
 
     monkeypatch.setattr(field_radio, "_get_emitter", lambda: _Stub())
     assert field_radio.apply_emission(_sig(freq=2.25, phase=0.75)) is True
@@ -62,16 +62,16 @@ def test_apply_emission_passes_spectrum(monkeypatch) -> None:
     calls = []
 
     class _Stub:
-        def set_rhythm(self, freq, phase, spectrum=None, coherence=None, color=None):
-            calls.append((spectrum, color))
+        def set_rhythm(self, freq, phase, spectrum=None, coherence=None):
+            calls.append(spectrum)
 
     monkeypatch.setattr(field_radio, "_get_emitter", lambda: _Stub())
     spectrum = [0.1] * 10
-    field_radio.apply_emission(_sig(), spectrum, color=(10, 20, 30))
-    assert calls[-1] == (spectrum, (10, 20, 30))
+    field_radio.apply_emission(_sig(), spectrum)
+    assert calls[-1] == spectrum
     # No spectrum ⇒ rhythm-only packet, flag clear — never fabricated.
     field_radio.apply_emission(_sig())
-    assert calls[-1] == (None, None)
+    assert calls[-1] is None
 
 
 def test_hex_to_ip_little_endian() -> None:
@@ -200,33 +200,16 @@ def test_payload_roundtrip_rhythm_only() -> None:
     assert d["carrier_freq"] == pytest.approx(5.5, abs=0.01)
 
 
-def test_payload_roundtrip_with_color() -> None:
-    em = _bare_emitter_for_payload()
-    spectrum = [0.0] * 9 + [0.9]  # epsilon-dominant
-    em.set_rhythm(10.0, 0.0, spectrum=spectrum, coherence=0.8, color=(200, 30, 250))
-    pkt = em._build_payload().ljust(field_radio._PAYLOAD_LEN, b"\x00")
-    d = field_radio.decode_packet(pkt)
-    assert d is not None
-    assert d["color"] == "#C81EFA"
-    assert d["spectrum"] is not None
-
-
-def test_color_requires_spectrum() -> None:
-    """A color with no spectrum is a claim without content — dropped."""
-    em = _bare_emitter_for_payload()
-    em.set_rhythm(5.0, 0.0, spectrum=None, color=(1, 2, 3))
-    assert em._color is None
-    pkt = em._build_payload().ljust(field_radio._PAYLOAD_LEN, b"\x00")
-    d = field_radio.decode_packet(pkt)
-    assert d is not None and d["color"] is None
-
-
 def test_decode_rejects_foreign_packets() -> None:
     assert field_radio.decode_packet(b"") is None
     assert field_radio.decode_packet(b"NOTGNFD" + b"\x00" * 20) is None
     # Right magic, wrong version.
     bad = b"GNFD" + bytes([99, 0]) + b"\x00" * 20
     assert field_radio.decode_packet(bad) is None
+    # v2 carried the retired color field — rejected by version, not
+    # silently decoded with the field missing.
+    v2 = b"GNFD" + bytes([2, 0]) + b"\x00" * 20
+    assert field_radio.decode_packet(v2) is None
 
 
 def test_set_rhythm_spectrum_validation() -> None:

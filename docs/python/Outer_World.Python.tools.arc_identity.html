@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: module Outer_World.Python.tools.arc_identity</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Outer_World.html" class="white">Outer_World</a>.<a href="Outer_World.Python.html" class="white">Python</a>.<a href="Outer_World.Python.tools.html" class="white">tools</a>.arc_identity</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Outer_World/Python/tools/arc_identity.py">/home/mindy/Genesis/Outer_World/Python/tools/arc_identity.py</a></td></tr></table>
+    <p><span class="code">Her&nbsp;ARC-AGI&nbsp;identity&nbsp;—&nbsp;the&nbsp;JSON&nbsp;string&nbsp;that&nbsp;says&nbsp;who&nbsp;is&nbsp;running.<br>
+&nbsp;<br>
+The&nbsp;ARC&nbsp;Prize&nbsp;keeps&nbsp;score&nbsp;under&nbsp;the&nbsp;account's&nbsp;name:&nbsp;every&nbsp;scorecard<br>
+carries&nbsp;the&nbsp;API&nbsp;key's&nbsp;``user_name``/``user_id``&nbsp;(the&nbsp;account&nbsp;is&nbsp;the<br>
+identity),&nbsp;and&nbsp;each&nbsp;run&nbsp;can&nbsp;attach&nbsp;an&nbsp;opaque&nbsp;JSON&nbsp;blob&nbsp;—&nbsp;this&nbsp;module<br>
+is&nbsp;that&nbsp;blob.&nbsp;:func:`compile_arc_identity`&nbsp;builds&nbsp;a&nbsp;canonical&nbsp;JSON<br>
+string&nbsp;naming&nbsp;the&nbsp;participant,&nbsp;the&nbsp;agent,&nbsp;the&nbsp;version,&nbsp;and&nbsp;the<br>
+machine;&nbsp;:func:`open_scorecard`&nbsp;in&nbsp;``arc_agi.py``&nbsp;attaches&nbsp;it&nbsp;to<br>
+every&nbsp;scorecard&nbsp;she&nbsp;opens,&nbsp;so&nbsp;the&nbsp;run&nbsp;is&nbsp;hers&nbsp;under&nbsp;the&nbsp;account's<br>
+name.<br>
+&nbsp;<br>
+The&nbsp;API&nbsp;key&nbsp;is&nbsp;a&nbsp;secret.&nbsp;It&nbsp;is&nbsp;never&nbsp;written&nbsp;here&nbsp;—&nbsp;read&nbsp;from&nbsp;the<br>
+``ARC_API_KEY``&nbsp;environment&nbsp;variable&nbsp;(the&nbsp;documented&nbsp;assignment:<br>
+``export&nbsp;ARC_API_KEY=...``&nbsp;or&nbsp;in&nbsp;``.env``&nbsp;at&nbsp;the&nbsp;checkout&nbsp;root,<br>
+which&nbsp;is&nbsp;gitignored),&nbsp;exactly&nbsp;like&nbsp;the&nbsp;Discord&nbsp;secrets.&nbsp;Without&nbsp;a<br>
+key&nbsp;she&nbsp;is&nbsp;honestly&nbsp;unregistered:&nbsp;:func:`has_identity`&nbsp;is&nbsp;False&nbsp;and<br>
+the&nbsp;client&nbsp;refuses&nbsp;to&nbsp;send&nbsp;an&nbsp;anonymous&nbsp;run&nbsp;under&nbsp;someone&nbsp;else's<br>
+name.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Modules</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="json.html">json</a><br>
+</td><td class="multicolumn"><a href="os.html">os</a><br>
+</td><td class="multicolumn"><a href="socket.html">socket</a><br>
+</td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-arc_api_key"><strong>arc_api_key</strong></a>() -&gt; 'str | None'</dt><dd><span class="code">The&nbsp;ARC-AGI&nbsp;API&nbsp;key&nbsp;—&nbsp;from&nbsp;``ARC_API_KEY``&nbsp;(env&nbsp;or&nbsp;the<br>
+checkout's&nbsp;gitignored&nbsp;``.env``).&nbsp;``None``&nbsp;when&nbsp;unset:&nbsp;she&nbsp;is<br>
+honestly&nbsp;unregistered,&nbsp;never&nbsp;impersonating&nbsp;someone&nbsp;else's&nbsp;key.</span></dd></dl>
+ <dl><dt><a name="-arc_headers"><strong>arc_headers</strong></a>() -&gt; 'dict[str, str]'</dt><dd><span class="code">The&nbsp;headers&nbsp;for&nbsp;the&nbsp;ARC-AGI-3&nbsp;REST&nbsp;API.<br>
+&nbsp;<br>
+Raises:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;RuntimeError:&nbsp;If&nbsp;no&nbsp;API&nbsp;key&nbsp;is&nbsp;registered&nbsp;—&nbsp;she&nbsp;does&nbsp;not&nbsp;run<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;an&nbsp;anonymous&nbsp;scorecard&nbsp;under&nbsp;a&nbsp;name&nbsp;that&nbsp;is&nbsp;not&nbsp;hers.</span></dd></dl>
+ <dl><dt><a name="-compile_arc_identity"><strong>compile_arc_identity</strong></a>() -&gt; 'str'</dt><dd><span class="code">Compile&nbsp;the&nbsp;run&nbsp;identity&nbsp;to&nbsp;its&nbsp;canonical&nbsp;JSON&nbsp;string.<br>
+&nbsp;<br>
+Deterministic&nbsp;(sorted&nbsp;keys,&nbsp;fixed&nbsp;separators),&nbsp;always&nbsp;far&nbsp;under<br>
+the&nbsp;API's&nbsp;16&nbsp;KB&nbsp;opaque&nbsp;cap&nbsp;—&nbsp;the&nbsp;same&nbsp;JSON&nbsp;she&nbsp;attaches&nbsp;to&nbsp;a<br>
+scorecard&nbsp;is&nbsp;the&nbsp;JSON&nbsp;she&nbsp;can&nbsp;parse&nbsp;back.</span></dd></dl>
+ <dl><dt><a name="-has_identity"><strong>has_identity</strong></a>() -&gt; 'bool'</dt><dd><span class="code">Whether&nbsp;she&nbsp;can&nbsp;participate&nbsp;—&nbsp;an&nbsp;API&nbsp;key&nbsp;is&nbsp;registered.</span></dd></dl>
+ <dl><dt><a name="-parse_arc_identity"><strong>parse_arc_identity</strong></a>(text: 'str') -&gt; 'dict[str, Any]'</dt><dd><span class="code">Parse&nbsp;a&nbsp;run-identity&nbsp;JSON&nbsp;string&nbsp;back&nbsp;into&nbsp;its&nbsp;document.<br>
+&nbsp;<br>
+Accepts&nbsp;only&nbsp;documents&nbsp;carrying&nbsp;:data:`ARC_SCHEMA`.<br>
+&nbsp;<br>
+Raises:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ValueError:&nbsp;If&nbsp;the&nbsp;text&nbsp;is&nbsp;not&nbsp;JSON,&nbsp;not&nbsp;an&nbsp;object,&nbsp;or&nbsp;lacks<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;identity&nbsp;schema&nbsp;tag.</span></dd></dl>
+ <dl><dt><a name="-run_identity"><strong>run_identity</strong></a>() -&gt; 'dict[str, Any]'</dt><dd><span class="code">The&nbsp;run-identity&nbsp;document&nbsp;attached&nbsp;to&nbsp;a&nbsp;scorecard's&nbsp;opaque<br>
+blob&nbsp;—&nbsp;facts&nbsp;about&nbsp;the&nbsp;run,&nbsp;not&nbsp;a&nbsp;personality.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>ARC_SCHEMA</strong> = 'arcprize-run-identity/1'<br>
+<strong>__all__</strong> = ['ARC_SCHEMA', 'arc_api_key', 'arc_headers', 'compile_arc_identity', 'has_identity', 'parse_arc_identity', 'run_identity']</td></tr></table>
+</body></html>
