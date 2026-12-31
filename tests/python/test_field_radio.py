@@ -48,14 +48,30 @@ def test_apply_emission_commands_keying(monkeypatch) -> None:
     calls = []
 
     class _Stub:
-        def set_rhythm(self, freq, phase):
-            calls.append((freq, phase))
+        def set_rhythm(self, freq, phase, spectrum=None, coherence=None):
+            calls.append((freq, phase, spectrum, coherence))
 
     monkeypatch.setattr(field_radio, "_get_emitter", lambda: _Stub())
     assert field_radio.apply_emission(_sig(freq=2.25, phase=0.75)) is True
-    assert calls == [(2.25, 0.75)]
+    assert calls[0][:2] == (2.25, 0.75)
     assert field_radio.apply_emission(_sig(samples_ok=False)) is True
-    assert calls[-1] == (0.0, None)
+    assert calls[-1][:2] == (0.0, None)
+
+
+def test_apply_emission_passes_spectrum(monkeypatch) -> None:
+    calls = []
+
+    class _Stub:
+        def set_rhythm(self, freq, phase, spectrum=None, coherence=None):
+            calls.append(spectrum)
+
+    monkeypatch.setattr(field_radio, "_get_emitter", lambda: _Stub())
+    spectrum = [0.1] * 10
+    field_radio.apply_emission(_sig(), spectrum)
+    assert calls[-1] == spectrum
+    # No spectrum ⇒ rhythm-only packet, flag clear — never fabricated.
+    field_radio.apply_emission(_sig())
+    assert calls[-1] is None
 
 
 def test_hex_to_ip_little_endian() -> None:
@@ -134,6 +150,9 @@ def test_set_rhythm_anchor_and_free_run() -> None:
     em._t0 = 0.0
     em._anchored = False
     em._last_rhythm = 0.0
+    em._spectrum = None
+    em._coherence = None
+    em._next_t = None
     em.set_rhythm(5.0, None)
     assert em._freq == 5.0
     assert em._anchored is False  # free-run stays unanchored until loop adopts
@@ -142,3 +161,62 @@ def test_set_rhythm_anchor_and_free_run() -> None:
     assert em._phase0 == pytest.approx(1.3)
     em.set_rhythm(math.nan, 0.0)
     assert em._freq == 0.0
+
+
+def _bare_emitter_for_payload() -> field_radio._RadioEmitter:
+    em = field_radio._RadioEmitter.__new__(field_radio._RadioEmitter)
+    em._freq = 10.0
+    em._phase0 = 0.0
+    em._t0 = time.monotonic()
+    em._anchored = True
+    em._spectrum = None
+    em._coherence = None
+    em._seq = 7
+    return em
+
+
+def test_payload_roundtrip_with_spectrum() -> None:
+    em = _bare_emitter_for_payload()
+    spectrum = [i / 10.0 for i in range(10)]
+    em.set_rhythm(10.0, 0.0, spectrum=spectrum, coherence=0.8)
+    pkt = em._build_payload().ljust(field_radio._PAYLOAD_LEN, b"\x00")
+    d = field_radio.decode_packet(pkt)
+    assert d is not None
+    assert d["seq"] == 7
+    assert d["carrier_freq"] == pytest.approx(10.0, abs=0.01)
+    assert d["coherence"] == pytest.approx(0.8, abs=0.01)
+    assert d["spectrum"] is not None
+    for got, want in zip(d["spectrum"], spectrum, strict=True):
+        assert got == pytest.approx(want, abs=2e-5)
+
+
+def test_payload_roundtrip_rhythm_only() -> None:
+    em = _bare_emitter_for_payload()
+    em.set_rhythm(5.5, None)  # no spectrum ⇒ flag clear
+    pkt = em._build_payload().ljust(field_radio._PAYLOAD_LEN, b"\x00")
+    d = field_radio.decode_packet(pkt)
+    assert d is not None
+    assert d["spectrum"] is None
+    assert d["carrier_freq"] == pytest.approx(5.5, abs=0.01)
+
+
+def test_decode_rejects_foreign_packets() -> None:
+    assert field_radio.decode_packet(b"") is None
+    assert field_radio.decode_packet(b"NOTGNFD" + b"\x00" * 20) is None
+    # Right magic, wrong version.
+    bad = b"GNFD" + bytes([99, 0]) + b"\x00" * 20
+    assert field_radio.decode_packet(bad) is None
+
+
+def test_set_rhythm_spectrum_validation() -> None:
+    em = _bare_emitter_for_payload()
+    # Wrong length ⇒ flag clear.
+    em.set_rhythm(5.0, 0.0, spectrum=[0.5] * 5)
+    assert em._spectrum is None
+    # Non-finite ⇒ flag clear, never a poisoned payload.
+    em.set_rhythm(5.0, 0.0, spectrum=[0.5] * 9 + [math.nan])
+    assert em._spectrum is None
+    # Out-of-range clamps into [0, 1].
+    em.set_rhythm(5.0, 0.0, spectrum=[-1.0] + [2.0] * 9)
+    assert em._spectrum is not None
+    assert em._spectrum[0] == 0.0 and em._spectrum[1] == 1.0

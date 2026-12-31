@@ -117,16 +117,25 @@ class _FailingClient:
 
 @pytest.fixture(autouse=True)
 def _no_audio(monkeypatch):
-    """Isolate the acoustic channel: apply_field_stimulus tries it
-    independently, and on a machine with a live mic it would open
-    real hardware mid-test. Stub it absent by default."""
+    """Isolate the acoustic and emission channels: apply_field_stimulus
+    tries each independently, and on a machine with live devices it
+    would open real hardware — and the radio emitter would send real
+    packets — mid-test. Stub them absent by default."""
     import sys
     import types
 
-    mod = types.ModuleType("Inner_World.Python.field_audio")
-    mod.apply_audio_stimulus = lambda: False  # type: ignore[attr-defined]
-    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_audio", mod)
-    return mod
+    audio = types.ModuleType("Inner_World.Python.field_audio")
+    audio.apply_audio_stimulus = lambda: False  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_audio", audio)
+
+    sound = types.ModuleType("Inner_World.Python.field_sound")
+    sound.apply_emission = lambda sig: False  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_sound", sound)
+
+    radio = types.ModuleType("Inner_World.Python.field_radio")
+    radio.apply_emission = lambda sig, spectrum=None: False  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "Inner_World.Python.field_radio", radio)
+    return audio
 
 
 def test_absent_channel_injects_nothing() -> None:
