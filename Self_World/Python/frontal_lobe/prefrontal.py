@@ -5589,8 +5589,13 @@ class FrontalLobe:
         meta_pred = self.reflection.metacognitive_model.last_prediction
         meta_hedge_threshold = 0.2
         if meta_pred is not None:
-            p_sc = meta_pred.p_insight_type.get("self_correction", 0.0)
-            if p_sc > 0.3:
+            # p_self_correction is the joint probability that a
+            # self-correction insight occurs (p_insight × conditional
+            # type rate) — the canonical signal shared with
+            # MetacognitiveFeedback.predicted_self_correction. Using
+            # the conditional p_insight_type entry here would hedge
+            # even when an insight itself is unlikely.
+            if meta_pred.p_self_correction > 0.3:
                 # Predicted self-correction → raise threshold from 0.2
                 # to 0.35. It hedges at moderate confidence too.
                 meta_hedge_threshold = 0.35

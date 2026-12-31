@@ -128,6 +128,7 @@ class ProjectsMixin:  # noqa: V102 — wired via mind.py (Mind inherits Projects
             network=self.brain.frontal.network,
             max_entries=max_entries,
             max_relations=max_relations,
+            should_stop=getattr(self, "_shutdown_requested", None),
         )
 
     def list_projects(self) -> list[dict]:
@@ -147,11 +148,15 @@ class ProjectsMixin:  # noqa: V102 — wired via mind.py (Mind inherits Projects
         compresses the project into the archive directory and removes
         the expanded files.
         """
-        return _archive_project(name, self.data_dir)
+        return _archive_project(
+            name, self.data_dir, should_stop=getattr(self, "_shutdown_requested", None)
+        )
 
     def restore_project(self, name: str) -> bool:
         """Restore an archived project from its ``.tar.zst`` archive."""
-        return _restore_project(name, self.data_dir)
+        return _restore_project(
+            name, self.data_dir, should_stop=getattr(self, "_shutdown_requested", None)
+        )
 
     def manage_projects(self) -> list[str]:  # noqa: V105 — wired via genesis_cli.py
         """Autonomously manage project storage to stay within bounds.
@@ -160,7 +165,9 @@ class ProjectsMixin:  # noqa: V102 — wired via mind.py (Mind inherits Projects
         large or too numerous. Returns the list of project names it
         archived.
         """
-        return manage_project_lifecycle(self.data_dir)
+        return manage_project_lifecycle(
+            self.data_dir, should_stop=getattr(self, "_shutdown_requested", None)
+        )
 
     def _projects_status_summary(self) -> dict[str, Any]:
         """Return a compact summary of its project portfolio for status().

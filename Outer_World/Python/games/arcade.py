@@ -479,8 +479,17 @@ class Arcade:
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"arcade._drop_motor_fields {name}: {e!r}")
 
-    def play(self, max_moves: int = BOUT_MOVES) -> str:
-        """One bout of play she chose: explore, remember, try to win."""
+    def play(
+        self,
+        max_moves: int = BOUT_MOVES,
+        should_stop: Callable[[], bool] | None = None,
+    ) -> str:
+        """One bout of play she chose: explore, remember, try to win.
+
+        ``should_stop`` is polled between moves — a true answer ends
+        the bout early (shutdown) rather than playing out all
+        ``max_moves`` inside the metronome's join budget.
+        """
         game_id = self.pick()
         if game_id is None:
             return f"the arcade is closed right now ({self.last_error or 'no games offered'})"
@@ -493,6 +502,8 @@ class Arcade:
         memory = self._memory(game_id)
         start_level, made = session.board.levels_completed, 0
         for _ in range(max_moves):
+            if should_stop is not None and should_stop():
+                break
             board = session.board
             if board is None or board.won:
                 break
@@ -652,7 +663,9 @@ class Arcade:
             (
                 "arcade_play",
                 "Play a bout of the open (or chosen) game",
-                lambda moves=BOUT_MOVES: self.play(int(moves)),
+                lambda moves=BOUT_MOVES, should_stop=None: self.play(
+                    int(moves), should_stop=should_stop
+                ),
             ),
             (
                 "arcade_leave",

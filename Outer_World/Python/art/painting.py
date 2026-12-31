@@ -24,6 +24,7 @@ from __future__ import annotations
 import colorsys
 import itertools
 import math
+from collections.abc import Callable
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -59,17 +60,21 @@ class Painter:
         self,
         canvas: Canvas,
         emotion: EmotionalState | None = None,
+        should_stop: Callable[[], bool] | None = None,
     ) -> DrawingResult | None:
         """One sitting at the program. Returns the finished drawing.
 
         ``emotion`` leans the rolls — her state bends the palette and
         the mark energy, never fences them. A neutral state is the
-        identity lean.
+        identity lean. ``should_stop`` ends the sitting early — the
+        partial piece still finishes, it just holds fewer marks.
         """
         if not canvas.new_sheet(paper=self._pick_paper()):
             return None
         lean = self._lean(emotion)
         for _ in range(self._sitting_length(lean)):
+            if should_stop is not None and should_stop():
+                break
             self._one_move(canvas, lean)
         return canvas.finish()
 

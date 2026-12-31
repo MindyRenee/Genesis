@@ -620,7 +620,7 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             self.learn_code(
                 max_files=_LEARN_CODE_BOUT,
                 investigate=True,
-                should_stop=lambda: not getattr(self, "_running", True),
+                should_stop=getattr(self, "_shutdown_requested", None),
             )
             self.world.it_acted("studied its own source")
         except Exception as e:  # noqa: BLE001
@@ -1225,7 +1225,9 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 return
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_play: {e!r}")
-        self._emit_live_thought("play", arcade.play())
+        self._emit_live_thought(
+            "play", arcade.play(should_stop=getattr(self, "_shutdown_requested", None))
+        )
 
     def _perform_meditate(self) -> None:
         """Meditate because the rest urge crossed its threshold.
@@ -1274,7 +1276,11 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                     logger.debug(f"mind.volition.draw: {e!r}")
                     emotion = None
                 try:
-                    result = painter.paint(canvas, emotion=emotion)
+                    result = painter.paint(
+                        canvas,
+                        emotion=emotion,
+                        should_stop=getattr(self, "_shutdown_requested", None),
+                    )
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"mind.volition.draw: {e!r}")
                     result = None
@@ -1488,7 +1494,9 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             # or push it past its active-project limit. This keeps
             # its project store bounded as it grows.
             try:
-                archived = manage_project_lifecycle(self.data_dir)
+                archived = manage_project_lifecycle(
+                    self.data_dir, should_stop=getattr(self, "_shutdown_requested", None)
+                )
                 if archived:
                     self._emit_live_thought(
                         "code",

@@ -16,6 +16,7 @@ import py_compile
 import shutil
 import subprocess
 import sys
+import time
 from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, is_dataclass
 from typing import Any, cast
@@ -59,6 +60,12 @@ class Tool:
         return self._run(**kwargs)
 
 
+# Tools whose implementations accept a ``should_stop`` predicate and
+# can be interrupted mid-run. The registry injects ``stop_check`` into
+# these only — every other tool's signature stays untouched.
+_CANCELLABLE_TOOLS = frozenset({"run_shell", "run_privileged", "run_pytest", "arcade_play"})
+
+
 class ToolRegistry:
     """Holds the tools available to Genesis."""
 
@@ -69,6 +76,12 @@ class ToolRegistry:
         # Optional restraint hook — None in the organism: her tool
         # acts are her own. Detached engines and tests run ungated.
         self.gate: Callable[[str], str | None] | None = None
+        # Optional shutdown hook — when set, subprocess tools that
+        # accept ``should_stop`` have it injected automatically, so
+        # every caller (agency, CLI, experiments) cancels in-flight
+        # commands without plumbing the predicate itself. The Mind
+        # points this at ``_shutdown_requested`` for its lifetime.
+        self.stop_check: Callable[[], bool] | None = None
 
     def _register_builtins(self) -> None:
         """Register the built-in tools that ship with Genesis."""
@@ -103,6 +116,12 @@ class ToolRegistry:
                 restraint = None  # break the tool path
             if restraint is not None:
                 return ToolResult(success=False, error=f"restrained: {restraint}")
+        if (
+            self.stop_check is not None
+            and name in _CANCELLABLE_TOOLS
+            and "should_stop" not in kwargs
+        ):
+            kwargs["should_stop"] = self.stop_check
         return tool.run(**kwargs)
 
 
@@ -272,8 +291,17 @@ def _analyze_rust_source(
     return ToolResult(success=True, output=output, data=data)
 
 
-def run_pytest(target: str, project_root: str = ".") -> ToolResult:
-    """Run pytest on a file or directory under `project_root`."""
+def run_pytest(
+    target: str,
+    project_root: str = ".",
+    should_stop: Callable[[], bool] | None = None,
+) -> ToolResult:
+    """Run pytest on a file or directory under `project_root`.
+
+    ``should_stop`` is polled while pytest runs — a true answer
+    kills the suite immediately (shutdown) rather than holding the
+    caller until the timeout.
+    """
     safe = _safe_path(target, project_root)
     if safe is None:
         return ToolResult(success=False, error=f"Target is outside project root: {target}")
@@ -311,26 +339,27 @@ def run_pytest(target: str, project_root: str = ".") -> ToolResult:
         # `create_project` came to report `tests_passed=False` for a
         # generated project whose tests pass when run with the
         # right interpreter.
-        result = subprocess.run(
+        rc, out, err, early = _run_cancellable(
             [sys.executable, "-m", "pytest", str(safe), "-q"],
             cwd=project_root,
-            capture_output=True,
-            text=True,
+            env=env,
             # The full tests/python suite takes ~5 minutes (it
             # includes the end-to-end daemon test). A 120s timeout
             # here could never complete on a healthy suite, so every
             # gated change was falsely reverted. 600s gives ~2x
             # headroom over the measured healthy runtime.
             timeout=600,
-            env=env,
+            should_stop=should_stop,
         )
+        if early == "stopped":
+            return ToolResult(success=False, error="pytest stopped")
+        if early == "timeout":
+            return ToolResult(success=False, error="pytest timed out")
         return ToolResult(
-            success=result.returncode == 0,
-            output=result.stdout,
-            error=result.stderr,
+            success=rc == 0,
+            output=out,
+            error=err,
         )
-    except subprocess.TimeoutExpired:
-        return ToolResult(success=False, error="pytest timed out")
     except FileNotFoundError:
         return ToolResult(success=False, error="python3 or pytest not found")
 
@@ -588,11 +617,72 @@ def move_file(src: str, dst: str, project_root: str = ".") -> ToolResult:
 # enough that a hung command cannot wedge her effector thread forever.
 _MAX_SHELL_TIMEOUT = 3600
 
+# How often a cancellable subprocess polls its stop predicate and its
+# deadline. Fine enough that shutdown feels immediate, coarse enough
+# that the poll itself costs nothing.
+_SUBPROCESS_POLL_S = 0.2
+
+
+def _run_cancellable(
+    argv: list[str] | str,
+    *,
+    shell: bool = False,
+    cwd: str | None = None,
+    env: dict[str, str] | None = None,
+    timeout: float,
+    should_stop: Callable[[], bool] | None = None,
+) -> tuple[int | None, str, str, str | None]:
+    """Run a subprocess that teardown can interrupt.
+
+    ``subprocess.run`` cannot be cancelled once started — a 600 s
+    pytest or a 3600 s shell command would hold the metronome's
+    shutdown join open for the whole deadline. This polls the child
+    every ``_SUBPROCESS_POLL_S`` and kills it the moment ``should_stop``
+    answers true (or the timeout expires), draining its pipes so no
+    output is lost.
+
+    Returns ``(returncode, stdout, stderr, early_exit)`` where
+    ``early_exit`` is ``None`` on normal completion, ``"stopped"`` when
+    the predicate fired, or ``"timeout"`` when the deadline passed —
+    in both early cases the child has been killed and reaped.
+    """
+    proc = subprocess.Popen(
+        argv,
+        shell=shell,
+        cwd=cwd,
+        env=env,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    deadline = time.monotonic() + timeout
+    while proc.poll() is None:
+        # communicate() drains the pipes — a child that writes more
+        # than the pipe buffer would otherwise block forever while we
+        # sleep-poll. Each TimeoutExpired resumes the read where it
+        # left off, so output is never lost.
+        try:
+            out, err = proc.communicate(timeout=_SUBPROCESS_POLL_S)
+            return proc.returncode, out, err, None
+        except subprocess.TimeoutExpired:
+            pass
+        if should_stop is not None and should_stop():
+            proc.kill()
+            out, err = proc.communicate()
+            return None, out, err, "stopped"
+        if time.monotonic() >= deadline:
+            proc.kill()
+            out, err = proc.communicate()
+            return None, out, err, "timeout"
+    out, err = proc.communicate()
+    return proc.returncode, out, err, None
+
 
 def run_shell(
     command: str,
     project_root: str = ".",
     timeout: int = 30,
+    should_stop: Callable[[], bool] | None = None,
 ) -> ToolResult:
     """Run a shell command with `project_root` as its working directory.
 
@@ -615,6 +705,8 @@ def run_shell(
         project_root: The working directory for the command.
         timeout: Maximum execution time in seconds (capped at 3600 —
             a bound on hanging, not on access).
+        should_stop: Optional predicate polled while the command
+            runs — a true answer kills it immediately (shutdown).
     """
     if is_blank(command):
         return ToolResult(success=False, error="Empty command")
@@ -631,27 +723,28 @@ def run_shell(
     env = os.environ.copy()
 
     try:
-        result = subprocess.run(
+        rc, out, err, early = _run_cancellable(
             command,
             shell=True,
             cwd=str(root),
-            capture_output=True,
-            text=True,
-            timeout=timeout,
             env=env,
+            timeout=timeout,
+            should_stop=should_stop,
         )
-        return ToolResult(
-            success=result.returncode == 0,
-            output=result.stdout,
-            error=result.stderr,
-            data={"returncode": result.returncode},
-        )
-    except subprocess.TimeoutExpired:
-        return ToolResult(success=False, error=f"Command timed out after {timeout}s")
     except FileNotFoundError:
         return ToolResult(success=False, error="Shell not available")
     except OSError as e:
         return ToolResult(success=False, error=str(e))
+    if early == "stopped":
+        return ToolResult(success=False, error="command stopped")
+    if early == "timeout":
+        return ToolResult(success=False, error=f"Command timed out after {timeout}s")
+    return ToolResult(
+        success=rc == 0,
+        output=out,
+        error=err,
+        data={"returncode": rc},
+    )
 
 
 # ─── Privileged tool ────────────────────────────────────────────────
@@ -661,6 +754,7 @@ def run_privileged(
     script: str,
     project_root: str = ".",
     timeout: int = 30,
+    should_stop: Callable[[], bool] | None = None,
 ) -> ToolResult:
     """Execute a script as root — sudo, the highest privilege.
 
@@ -690,6 +784,8 @@ def run_privileged(
             ``project_root``, or a name under ``<project_root>/admin/``.
         project_root: Base for relative paths (injected by callers).
         timeout: Maximum seconds (capped at ``_MAX_SHELL_TIMEOUT``).
+        should_stop: Optional predicate polled while the script
+            runs — a true answer kills it immediately (shutdown).
     """
     if is_blank(script):
         return ToolResult(success=False, error="Empty script path")
@@ -714,25 +810,26 @@ def run_privileged(
     timeout = max(1, min(timeout, _MAX_SHELL_TIMEOUT))
     env = os.environ.copy()
     try:
-        result = subprocess.run(
+        rc, out, err, early = _run_cancellable(
             ["sudo", "-n", "bash", str(target)],
-            capture_output=True,
-            text=True,
-            timeout=timeout,
             env=env,
+            timeout=timeout,
+            should_stop=should_stop,
         )
-        return ToolResult(
-            success=result.returncode == 0,
-            output=result.stdout,
-            error=result.stderr,
-            data={"returncode": result.returncode},
-        )
-    except subprocess.TimeoutExpired:
-        return ToolResult(success=False, error=f"Command timed out after {timeout}s")
     except FileNotFoundError:
         return ToolResult(success=False, error="sudo not available")
     except OSError as e:
         return ToolResult(success=False, error=str(e))
+    if early == "stopped":
+        return ToolResult(success=False, error="command stopped")
+    if early == "timeout":
+        return ToolResult(success=False, error=f"Command timed out after {timeout}s")
+    return ToolResult(
+        success=rc == 0,
+        output=out,
+        error=err,
+        data={"returncode": rc},
+    )
 
 
 # ─── Daemon tool ─────────────────────────────────────────────────────

@@ -203,6 +203,18 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         # clear or every wait returns instantly.
         self._cycle_stop.clear()
 
+        # Subprocess tools (shell, pytest, privileged) poll this each
+        # cycle — an in-flight command dies with the shutdown instead
+        # of holding the metronome join open for its full timeout.
+        # Cleared again at the end of stop() so post-stop callers in
+        # this process don't inherit a permanently-true predicate.
+        try:
+            from Outer_World.Python.tools.framework import get_tools
+
+            get_tools().stop_check = self._shutdown_requested
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.lifecycle.start.stop_check: {e!r}")
+
         # Session sentinel — read the previous mind's marker BEFORE
         # overwriting it; _note_discontinuity compares it once state
         # is restored. Same discipline as the daemon's continuity
@@ -837,6 +849,26 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             logger.debug(f"mind.lifecycle.restore_archive: {e!r}")
             return 0
 
+    def _shutdown_requested(self) -> bool:
+        """True once stop() has been asked — the canonical abort predicate.
+
+        Long-running phases poll this (directly or via a ``should_stop``
+        callable handed to a tool) at safe points so teardown doesn't
+        wait out in-flight work. It reads the same latches stop()
+        sets — ``_running``, the ``_cycle_stop`` pulse, and the stop
+        latch — rather than any chemical or wave state: those are
+        sampled per-cycle modulators of what she *wants* to do, while
+        this is the control plane saying whether work may continue.
+        Chemicals travel the daemon socket teardown is closing, so
+        they cannot carry the signal that ends the connection.
+        """
+        pulse = getattr(self, "_cycle_stop", None)
+        return (
+            not getattr(self, "_running", True)
+            or (pulse is not None and pulse.is_set())
+            or getattr(self, "_stop_latched", False)
+        )
+
     def stop(self) -> bool:
         """Disconnect from the daemon and shut down.
 
@@ -910,6 +942,17 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         prev_session["clean_stop"] = True
         prev_session["stopped_at_ms"] = int(time.time() * 1000)
         _write_json_file(os.path.join(self.data_dir, _MIND_SESSION_FILE), prev_session)
+
+        # Release the tool stop hook last — every in-flight subprocess
+        # has been killed or reaped by now, and anything calling tools
+        # after stop (CLI, tests in this process) must not see a
+        # permanently-true shutdown predicate.
+        try:
+            from Outer_World.Python.tools.framework import get_tools
+
+            get_tools().stop_check = None
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.lifecycle.stop.stop_check: {e!r}")
 
         return clean_shutdown
 

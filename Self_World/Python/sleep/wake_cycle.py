@@ -476,7 +476,7 @@ class SleepMixin:
                 # shutdown join budget.
                 horn.consolidate(
                     decay=0.05 * consolidation_intensity,
-                    should_stop=lambda: not getattr(self, "_running", True),
+                    should_stop=getattr(self, "_shutdown_requested", None),
                 )
             if n > 0:
                 self._emit_live_thought(

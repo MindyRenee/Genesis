@@ -13,16 +13,15 @@ surprise* back into cognition.
 
 The model is a stack of levels, each predicting the level below:
 
-- **Level 0** (object): the actual cognitive-process outcomes — did
-  reflection produce an insight? what type? what confidence? This is
-  observed, not predicted.
-- **Level 1** (meta): a generative model predicting level-0 outcomes
-  from pre-reflection features. Its prediction error is
+- **Level 0** (object-level): a generative model predicting the
+  cognitive-process outcomes — will reflection produce an insight?
+  what type? what confidence? Its prediction error is
   *metacognitive surprise* — "I didn't expect to learn that about
   myself."
-- **Level 2** (meta-meta): a generative model predicting level-1's
-  metacognitive surprise. "I didn't expect to be surprised about my
-  own cognition."
+- **Level 1** (meta): a generative model predicting level-0's
+  surprise. "I didn't expect to be surprised about my own
+  cognition."
+- **Level 2** (meta-meta): predicts level-1's surprise.
 - **Level N**: predicts level N-1's prediction error.
 
 The model models itself modeling the system. The recursion is real,
@@ -48,9 +47,9 @@ self-terminates:
   infinite stacking, and the finite feature space means a higher
   level eventually can't extract more signal.
 
-In practice the tower settles at 2–4 levels: level 1 is almost always
-useful (predicting reflection outcomes), level 2 is often useful
-(predicting when it'll be surprised by itself), and higher levels
+In practice the tower settles at 1–3 levels: level 0 is always
+present (predicting reflection outcomes), level 1 appears when the
+object-level model is persistently surprised, and higher levels
 appear only during periods of genuine cognitive unpredictability.
 
 # The feedback loop
@@ -109,6 +108,7 @@ import math
 import time
 from collections import deque
 from dataclasses import dataclass, field
+from functools import lru_cache
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -124,15 +124,46 @@ __all__ = [
 logger = logging.getLogger(__name__)
 
 
-# ─── Constants ────────────────────────────────────────────────────
+# ─── Feature/target layout ────────────────────────────────────────
+#
+# The feature and target dimensions are derived from the actual
+# vocabularies (``Intent``, ``BrainWave``, ``INSIGHT_TYPES``) rather
+# than hardcoded, so adding an intent or band extends the model
+# automatically. ``load_from_dict`` migrates older, narrower weight
+# matrices by zero-padding.
+#
+# Feature layout (``_extract_features``):
+#   - intent one-hot:        len(Intent)      dims
+#   - thought confidence:    1                dim   [0, 1]
+#   - emotion valence:       1                dim   [0, 1]
+#   - emotion arousal:       1                dim   [0, 1]
+#   - wave-band powers:      len(BrainWave)   dims  [0, 1] each
+#   - recent outcome rates:  3                dims  [0, 1]
+#   - interaction maturity:  1                dim   [0, 1]
+#   - error-monitor caution: 1                dim   [0, 1]
+#
+# Target layout for level 0 (``_insight_targets``). The first five
+# slots are the legacy targets, kept in their original positions so
+# weight matrices persisted by older versions stay aligned:
+#   - slot 0: p_insight            — P(≥1 insight this cycle)
+#   - slot 1: self-correction rate — fraction of insights that are
+#     self_corrections (0 when no insights)
+#   - slot 2: mean confidence      — mean insight confidence
+#     (0.5 prior when no insights)
+#   - slot 3: normalized count     — min(1, count / COUNT_NORM)
+#   - slot 4: gap rate             — fraction of insights that are
+#     gaps (0 when no insights)
+# Slots 5+ hold the rates of the remaining insight types in
+# ``INSIGHT_TYPES`` order (pattern, growth, mood). Together the type
+# slots form a learned distribution over insight types — replacing
+# the old hardcoded 0.4/0.4/0.2 split of the remaining mass.
+# For levels N>0 only slot 0 is active: it predicts the surprise EMA
+# of level N-1.
 
-# The number of pre-reflection features. See ``_extract_features``.
-# 19 intent one-hot + 1 confidence + 1 valence + 1 arousal + 5 brain
-# waves + 3 recent rates + 1 maturity + 1 caution = 32.
-NUM_FEATURES: int = 32
-
-# The number of predicted targets. See ``MetacognitivePrediction``.
-NUM_TARGETS: int = 5
+COUNT_NORM: float = 5.0
+# Legacy target slots for the two types that had dedicated targets
+# before per-type rates were generalized.
+_TYPE_RATE_LEGACY_SLOTS: dict[str, int] = {"self_correction": 1, "gap": 4}
 
 # Learning rate for level 1 (the object-level predictor). Higher =
 # faster adaptation, noisier. Lower = slower, more stable.
@@ -172,7 +203,36 @@ PRECISION_SURPRISE_THRESHOLD: float = 0.2
 
 # EMA decay for per-level surprise. Lower = longer memory of past
 # metacognitive surprise; higher = more reactive to recent surprise.
+# This is the level-0 rate; each higher level's EMA decays slower by
+# ``LEVEL_TIMESCALE_DECAY ** level``, so higher levels track slower
+# signals (the surprise of the level below) on a longer timescale.
 SURPRISE_EMA_DECAY: float = 0.2
+
+# Per-level timescale decay for the surprise EMA. Higher levels
+# integrate over longer windows — metacognition about metacognition
+# should not whipsaw on a single surprising cycle.
+LEVEL_TIMESCALE_DECAY: float = 0.6
+
+# Synaptic homeostasis: each delta-rule update also shrinks weights
+# toward zero by this factor. Without it, correlated features drive
+# weights into the ±WEIGHT_CLAMP rails and the model loses the ability
+# to unlearn stale associations. Kept small so learning dominates.
+HOMEOSTATIC_DECAY: float = 0.001
+
+# Hard clamps on weights and bias. Features are bounded, so these
+# bound the reachable output range and prevent runaway growth.
+WEIGHT_CLAMP: float = 2.0
+BIAS_CLAMP: float = 0.5
+
+# Bias learns at a fraction of the weight learning rate: the bias is
+# a single global offset per target, so it should track the running
+# mean slowly rather than chase every error.
+BIAS_LR_SCALE: float = 0.5
+
+# Joint-probability threshold for flagging a predicted
+# self-correction. Shared semantics with the cognition engine's
+# pre-hedge threshold in prefrontal.py.
+SELF_CORRECTION_HEDGE_THRESHOLD: float = 0.3
 
 # ─── Self-termination thresholds ──────────────────────────────────
 
@@ -218,6 +278,11 @@ INSIGHT_TYPES: tuple[str, ...] = (
     "mood",
 )
 
+# The number of predicted targets: five legacy slots plus one rate
+# per insight type not already covered by a legacy slot. See the
+# layout comment above.
+NUM_TARGETS: int = 5 + len(INSIGHT_TYPES) - len(_TYPE_RATE_LEGACY_SLOTS)
+
 
 # ─── Data classes ─────────────────────────────────────────────────
 
@@ -227,14 +292,21 @@ class MetacognitivePrediction:
     """A prediction about the outcome of the next reflection.
 
     All fields are in [0, 1] unless noted. These are the model's
-    *expectations* before reflection runs — what level 1 of the
+    *expectations* before reflection runs — what level 0 of the
     recursive model predicts will happen.
     """
 
     # Probability that reflection will produce at least one insight.
     p_insight: float = 0.5
-    # Probability distribution over insight types (sums to ~1).
+    # Predicted distribution over insight types, conditional on at
+    # least one insight occurring (sums to ~1).
     p_insight_type: dict[str, float] = field(default_factory=dict)
+    # Joint probability that a self-correction insight occurs:
+    # p_insight × P(self_correction | insight). This is the canonical
+    # "should we pre-hedge?" signal — consumers must use this rather
+    # than the conditional p_insight_type entry, which ignores how
+    # likely an insight is at all.
+    p_self_correction: float = 0.0
     # Expected mean confidence of produced insights.
     expected_confidence: float = 0.5
     # Expected number of insights (can exceed 1).
@@ -243,8 +315,9 @@ class MetacognitivePrediction:
     precision: float = 0.5
     # How many levels the recursive model currently has.
     depth: int = 1
-    # The level-1 surprise EMA at prediction time — how unpredictable
-    # its own cognition has been recently.
+    # Self-surprise EMA at prediction time — how unpredictable its
+    # own cognition has been recently (level 1's EMA when a meta
+    # level exists, else level 0's).
     self_surprise: float = 0.0
 
 
@@ -266,7 +339,8 @@ class MetacognitiveFeedback:
     # Distribution-level error (mean absolute error over insight-type
     # probabilities), in [0, 1].
     error_type_distribution: float = 0.0
-    # Aggregate level-1 surprise (RMS of per-target errors), [0, 1].
+    # Object-level surprise: level 0's RMS prediction error over all
+    # targets this cycle — the same quantity its surprise EMA tracks.
     level1_surprise: float = 0.0
     # Aggregate metacognitive surprise across all levels, [0, 1].
     # This is the feedback signal: high → deeper reflection next time.
@@ -276,8 +350,9 @@ class MetacognitiveFeedback:
     level_pruned: bool = False
     # Current depth after any spawn/prune.
     depth: int = 1
-    # Whether the model predicted a self-correction was likely. The
-    # cognition engine can use this to pre-hedge.
+    # Joint probability that a self-correction insight occurs
+    # (p_insight × P(self_correction | insight)) exceeded the hedge
+    # threshold. The cognition engine can use this to pre-hedge.
     predicted_self_correction: bool = False
     # Timestamp for logging.
     timestamp: int = field(default_factory=lambda: int(time.time() * 1000))
@@ -300,10 +375,12 @@ class _MetacognitiveLevel:
     # The level index: 0 = object-level (predicts outcomes), 1 = meta
     # (predicts level-0 surprise), 2 = meta-meta, etc.
     level: int
-    # Weight matrix: weights[target][feature]. Shape [NUM_TARGETS][NUM_FEATURES].
-    # For level 0, targets are the cognitive outcomes. For level N>0,
-    # target 0 is the level-(N-1) surprise and the rest are unused
-    # (kept for uniform shape).
+    # Weight matrix: weights[target][feature]. Shape
+    # [NUM_TARGETS][_num_features()]. For level 0, the targets are
+    # the cognitive outcomes (see the target-layout comment above).
+    # For level N>0 only slot 0 is active: it predicts the surprise
+    # EMA of level N-1; the remaining slots are kept for a uniform
+    # shape but never receive a learning signal.
     weights: list[list[float]]
     # Bias vector: bias[target]. Shape [NUM_TARGETS].
     bias: list[float]
@@ -318,18 +395,20 @@ class _MetacognitiveLevel:
     # When this reaches SPAWN_PERSISTENCE, a new level is spawned.
     consecutive_high_surprise: int
 
-    def predict(self, features: list[float]) -> list[float]:
+    def predict(self, features: list[float], n_targets: int = NUM_TARGETS) -> list[float]:
         """Predict the targets for this level from features.
 
-        Returns a list of NUM_TARGETS floats. For level 0, these are
-        the predicted cognitive outcomes. For level N>0, target 0 is
-        the predicted level-(N-1) surprise; the rest are unused.
+        Returns a list of ``n_targets`` floats (slots 0..n_targets-1).
+        For level 0 these are the predicted cognitive outcomes. For
+        level N>0 only slot 0 is meaningful: the predicted surprise
+        of level N-1, so callers pass ``n_targets=1``.
         """
-        out = [0.0] * NUM_TARGETS
-        for t in range(NUM_TARGETS):
+        n_features = _num_features()
+        out = [0.0] * n_targets
+        for t in range(n_targets):
             s = self.bias[t]
             row = self.weights[t]
-            for f in range(NUM_FEATURES):
+            for f in range(n_features):
                 s += row[f] * features[f]
             out[t] = s
         return out
@@ -339,42 +418,39 @@ class _MetacognitiveLevel:
         features: list[float],
         targets: list[float],
         lr: float,
+        n_targets: int = NUM_TARGETS,
     ) -> float:
         """Update this level's model via the delta rule.
 
-        Returns the RMS prediction error (surprise) for this level,
-        in [0, 1].
+        Only the first ``n_targets`` slots receive a learning signal;
+        the rest are inactive (used by levels N>0, which predict a
+        single scalar — the surprise of the level below). The returned
+        surprise is the RMS error over the *active* targets only, so a
+        single-target level's surprise is not diluted by dead slots.
         """
-        predicted = self.predict(features)
-        errors = [targets[t] - predicted[t] for t in range(NUM_TARGETS)]
-        # Update weights and bias: w += lr * error * feature
-        for t in range(NUM_TARGETS):
+        predicted = self.predict(features, n_targets)
+        errors = [targets[t] - predicted[t] for t in range(n_targets)]
+        # Homeostatic decay, then delta-rule update:
+        # w += lr * error * feature - HOMEOSTATIC_DECAY * w
+        for t in range(n_targets):
             e = errors[t]
             row = self.weights[t]
-            for f in range(NUM_FEATURES):
-                row[f] += lr * e * features[f]
-            self.bias[t] += lr * e * 0.5
-        # Clamp weights/bias to prevent runaway growth.
-        for t in range(NUM_TARGETS):
-            row = self.weights[t]
-            for f in range(NUM_FEATURES):
-                if row[f] > 2.0:
-                    row[f] = 2.0
-                elif row[f] < -2.0:
-                    row[f] = -2.0
-            if self.bias[t] > 0.5:
-                self.bias[t] = 0.5
-            elif self.bias[t] < -0.5:
-                self.bias[t] = -0.5
+            for f in range(_num_features()):
+                row[f] += lr * e * features[f] - HOMEOSTATIC_DECAY * row[f]
+                if row[f] > WEIGHT_CLAMP:
+                    row[f] = WEIGHT_CLAMP
+                elif row[f] < -WEIGHT_CLAMP:
+                    row[f] = -WEIGHT_CLAMP
+            self.bias[t] += lr * BIAS_LR_SCALE * e
+            if self.bias[t] > BIAS_CLAMP:
+                self.bias[t] = BIAS_CLAMP
+            elif self.bias[t] < -BIAS_CLAMP:
+                self.bias[t] = -BIAS_CLAMP
 
-        # RMS error, normalized to [0, 1].
+        # RMS error over active targets, clamped to [0, 1].
         sq_sum = sum(e * e for e in errors)
-        rms = math.sqrt(sq_sum / NUM_TARGETS)
-        if rms < 0.0:
-            rms = 0.0
-        elif rms > 1.0:
-            rms = 1.0
-        return rms
+        rms = math.sqrt(sq_sum / n_targets)
+        return _clamp01(rms)
 
     def update_precision(self, surprise: float, dt_scale: float = 1.0) -> None:
         """Adapt precision based on sustained surprise.
@@ -392,8 +468,14 @@ class _MetacognitiveLevel:
             self.precision = 1.0
 
     def update_surprise_ema(self, surprise: float) -> None:
-        """Update the EMA of this level's surprise."""
-        alpha = SURPRISE_EMA_DECAY
+        """Update the EMA of this level's surprise.
+
+        Higher levels integrate on a longer timescale: the EMA rate
+        decays by ``LEVEL_TIMESCALE_DECAY ** level``, so level N
+        tracks the (already-smoothed) surprise of level N-1 without
+        whipsawing on single cycles.
+        """
+        alpha = SURPRISE_EMA_DECAY * (LEVEL_TIMESCALE_DECAY**self.level)
         self.surprise_ema = self.surprise_ema * (1.0 - alpha) + surprise * alpha
         if self.surprise_ema < 0.0:
             self.surprise_ema = 0.0
@@ -402,17 +484,24 @@ class _MetacognitiveLevel:
 
 
 def _new_level(level: int) -> _MetacognitiveLevel:
-    """Create a fresh level with identity-ish initialization.
+    """Create a fresh level with uninformative initialization.
 
-    Weights start at zero (predict the mean) rather than identity,
-    because the targets are bounded [0,1] outcomes, not state vectors.
-    Bias starts at the prior mean of each target (0.5 for outcomes,
-    0.0 for surprise).
+    Weights start at zero (predict the prior mean encoded in the
+    bias). Bias starts at the prior mean of each target: for level 0,
+    the scalar targets get neutral priors and each insight-type rate
+    gets the uniform prior ``1 / len(INSIGHT_TYPES)``; higher levels
+    predict surprise, centered at 0.
     """
-    weights = [[0.0] * NUM_FEATURES for _ in range(NUM_TARGETS)]
-    # Level 0 predicts outcomes centered around 0.5; higher levels
-    # predict surprise centered around 0.
-    bias = [0.5 if level == 0 else 0.0] * NUM_TARGETS
+    n_features = _num_features()
+    weights = [[0.0] * n_features for _ in range(NUM_TARGETS)]
+    if level == 0:
+        # Scalar priors: p_insight 0.5, mean confidence 0.5,
+        # normalized count 0.2 (≈1 insight per cycle); every
+        # insight-type rate gets the uniform prior.
+        type_prior = 1.0 / len(INSIGHT_TYPES)
+        bias = [0.5 if t in (0, 2) else 0.2 if t == 3 else type_prior for t in range(NUM_TARGETS)]
+    else:
+        bias = [0.0] * NUM_TARGETS
     precision = max(
         MIN_PRECISION,
         BASE_PRECISION * (LEVEL_PRECISION_DECAY**level),
@@ -453,8 +542,8 @@ def _extract_features(
 ) -> list[float]:
     """Extract pre-reflection features from the cognitive state.
 
-    Returns a fixed-length list of NUM_FEATURES floats, all in [0, 1]
-    or [-1, 1]. The features are chosen to be predictive of
+    Returns a fixed-length list of ``_num_features()`` floats, all in
+    [0, 1] or [-1, 1]. The features are chosen to be predictive of
     reflection outcomes:
 
     - Intent one-hot (19 dims): what kind of speech act is this?
@@ -464,8 +553,8 @@ def _extract_features(
       gap insights.
     - Emotion valence/arousal: negative valence → more self-corrections;
       high arousal → more mood insights.
-    - Brain-wave dominant band one-hot (5 dims): gamma → deeper
-      reflection; delta → minimal reflection.
+    - Brain-wave band powers: the full oscillator state across all
+      bands; gamma → deeper reflection, delta → minimal reflection.
     - Recent insight rate, self-correction rate, gap rate: computed
       from the model's rolling outcome history (base rates).
     - Interaction count (maturity): log-scaled; early interactions
@@ -475,109 +564,91 @@ def _extract_features(
     The feature vector is dense and bounded, suitable for a linear
     predictor with delta-rule learning.
     """
-    features: list[float] = [0.0] * NUM_FEATURES
+    intents, bands = _vocab()
+    n_features = _num_features()
+    features: list[float] = [0.0] * n_features
     idx = 0
 
-    # Intent one-hot (19 dims). We use the Intent enum values in a
-    # fixed order. The Perception.intent is an Intent enum.
-    from Self_World.Python.perception import Intent
-
-    intent_order = list(Intent)
+    # Intent one-hot. The Perception.intent is an Intent enum; every
+    # member gets a slot so no speech act is invisible to the model.
     perception = state.perception
-    for i, intent in enumerate(intent_order):
-        if idx + i < NUM_FEATURES:
-            features[idx + i] = 1.0 if perception.intent == intent else 0.0
-    idx += len(intent_order)
+    for intent in intents:
+        features[idx] = 1.0 if perception.intent == intent else 0.0
+        idx += 1
 
     # Thought confidence [0, 1].
-    if idx < NUM_FEATURES:
-        features[idx] = max(0.0, min(1.0, state.thought.confidence))
-        idx += 1
+    features[idx] = _clamp01(state.thought.confidence)
+    idx += 1
 
     # Emotion valence [-1, 1] → [0, 1].
-    if idx < NUM_FEATURES:
-        features[idx] = (state.emotion.valence + 1.0) / 2.0
-        idx += 1
+    features[idx] = _clamp01((state.emotion.valence + 1.0) / 2.0)
+    idx += 1
 
     # Emotion arousal [0, 1].
-    if idx < NUM_FEATURES:
-        features[idx] = max(0.0, min(1.0, state.emotion.arousal))
-        idx += 1
+    features[idx] = _clamp01(state.emotion.arousal)
+    idx += 1
 
-    # Brain-wave dominant band one-hot (5 dims).
-    from Inner_World.Python.brain_waves import BrainWave
-
+    # Brain-wave band powers [0, 1] — the full oscillator state, not
+    # just the dominant band. A dominant-band one-hot would render
+    # every non-dominant band invisible and collapse to all-zeros
+    # whenever the dominant band fell outside a hand-picked subset.
     wave = state.brain_waves
-    bands = [BrainWave.DELTA, BrainWave.THETA, BrainWave.ALPHA, BrainWave.BETA2, BrainWave.GAMMA]
-    for i, band in enumerate(bands):
-        if idx + i < NUM_FEATURES:
-            features[idx + i] = 1.0 if (wave is not None and wave.dominant == band) else 0.0
-    idx += len(bands)
+    for band in bands:
+        power = wave.powers.get(band, 0.0) if wave is not None else 0.0
+        features[idx] = _clamp01(power)
+        idx += 1
 
     # Recent insight rate [0, 1] — fraction of recent interactions
     # that produced at least one insight. Computed from the model's
     # rolling outcome history. Before any history exists, use a
     # neutral prior.
-    if idx < NUM_FEATURES:
-        features[idx] = _outcome_rate(outcome_history, 0, 0.3)
-        idx += 1
+    features[idx] = _outcome_rate(outcome_history, 0, 0.3)
+    idx += 1
 
     # Recent self-correction rate [0, 1].
-    if idx < NUM_FEATURES:
-        features[idx] = _outcome_rate(outcome_history, 1, 0.1)
-        idx += 1
+    features[idx] = _outcome_rate(outcome_history, 1, 0.1)
+    idx += 1
 
     # Recent gap rate [0, 1].
-    if idx < NUM_FEATURES:
-        features[idx] = _outcome_rate(outcome_history, 2, 0.1)
-        idx += 1
+    features[idx] = _outcome_rate(outcome_history, 2, 0.1)
+    idx += 1
 
     # Interaction count (maturity) — log-scaled to [0, 1]. Early
     # interactions are noisier; the model can learn to discount its
     # own predictions when it's young.
-    if idx < NUM_FEATURES:
-        features[idx] = min(1.0, math.log1p(cycle_count) / math.log(100.0))
-        idx += 1
+    features[idx] = min(1.0, math.log1p(cycle_count) / math.log(100.0))
+    idx += 1
 
     # Error-monitor caution [0, 1].
     caution = state.error_monitor_caution
-    if idx < NUM_FEATURES:
-        features[idx] = max(0.0, min(1.0, caution)) if caution is not None else 0.0
-        idx += 1
-
-    # Pad remaining slots with 0 (reserved for future features).
+    features[idx] = _clamp01(caution) if caution is not None else 0.0
     return features
 
 
 def _insight_targets(insights: list[Insight]) -> list[float]:
     """Convert actual reflection outcomes into target values.
 
-    Returns a list of NUM_TARGETS floats:
-    - target 0: p_insight (1.0 if any insight, 0.0 otherwise)
-    - target 1: p_self_correction (fraction of insights that are
-      self_corrections, or 0 if no insights)
-    - target 2: mean confidence of insights (or 0.5 if none)
-    - target 3: normalized insight count (count / 5, clamped to [0,1])
-    - target 4: p_gap (fraction of insights that are gaps, or 0)
+    Returns a list of NUM_TARGETS floats in the legacy slot order
+    (see the target-layout comment): p_insight, self-correction rate,
+    mean confidence, normalized count, gap rate, then the rates of
+    the remaining insight types in ``INSIGHT_TYPES`` order.
     """
-    if not insights:
-        return [0.0, 0.0, 0.5, 0.0, 0.0]
-
+    type_counts = dict.fromkeys(INSIGHT_TYPES, 0)
+    if insights:
+        for i in insights:
+            if i.type in type_counts:
+                type_counts[i.type] += 1
     count = len(insights)
-    p_insight = 1.0
-    n_self_correction = sum(1 for i in insights if i.type == "self_correction")
-    n_gap = sum(1 for i in insights if i.type == "gap")
-    p_self_correction = n_self_correction / count
-    p_gap = n_gap / count
-    mean_conf = sum(i.confidence for i in insights) / count
-    norm_count = min(1.0, count / 5.0)
-    return [
-        p_insight,
-        p_self_correction,
-        mean_conf,
-        norm_count,
-        p_gap,
-    ]
+    total = count if count > 0 else 1
+    rates = {t: type_counts[t] / total for t in INSIGHT_TYPES}
+    slots = _type_rate_slots()
+    targets = [0.0] * NUM_TARGETS
+    targets[0] = 1.0 if insights else 0.0
+    targets[2] = sum(i.confidence for i in insights) / total if insights else 0.5
+    targets[3] = min(1.0, count / COUNT_NORM)
+    for t, slot in slots.items():
+        targets[slot] = rates[t]
+    return targets
 
 
 def _type_distribution(insights: list[Insight]) -> dict[str, float]:
@@ -588,7 +659,14 @@ def _type_distribution(insights: list[Insight]) -> dict[str, float]:
     for i in insights:
         if i.type in counts:
             counts[i.type] += 1
-    total = len(insights)
+    # Denominator is the number of *recognized* insights, not
+    # len(insights): an insight whose type is outside INSIGHT_TYPES
+    # has no slot in the distribution, and counting it would leave
+    # the distribution summing to <1 (or divide by zero if every
+    # insight were unrecognized).
+    total = sum(counts.values())
+    if total == 0:
+        return dict.fromkeys(INSIGHT_TYPES, 0.0)
     return {t: counts[t] / total for t in INSIGHT_TYPES}
 
 
@@ -638,13 +716,16 @@ class CognitiveProcessModel:
         self.feedback: MetacognitiveFeedback | None = None
         # The most recent prediction, kept for logging/introspection.
         self.last_prediction: MetacognitivePrediction | None = None
-        # Rolling history of level-1 surprise for spawn/prune decisions.
-        self._surprise_history: deque[float] = deque(maxlen=50)
         # Rolling history of recent reflection outcomes, for feature
         # extraction. Each entry is (had_insight, had_self_correction,
         # had_gap). This lets the model compute recent rates without
         # needing a reference to the reflection engine.
         self._outcome_history: deque[tuple[bool, bool, bool]] = deque(maxlen=20)
+        # Feature vector computed by the most recent predict() call.
+        # update() reuses it so the model is always trained on exactly
+        # the inputs it predicted from — reflection may mutate the
+        # cognitive state between the two calls.
+        self._pending_features: list[float] | None = None
         # Total number of reflection cycles processed.
         self.cycle_count: int = 0
 
@@ -658,50 +739,51 @@ class CognitiveProcessModel:
         from pre-reflection features.
         """
         features = _extract_features(state, self._outcome_history, self.cycle_count)
+        self._pending_features = features
         level0 = self._levels[0]
         raw = level0.predict(features)
 
         # Map raw predictions to the MetacognitivePrediction fields.
-        # raw[0] = p_insight, raw[1] = p_self_correction,
-        # raw[2] = mean_confidence, raw[3] = norm_count, raw[4] = p_gap
-        # Map raw predictions to [0, 1] via clamping. We use clamping
-        # (not sigmoid) so the prediction space matches the target
-        # space: the model learns to predict raw=0.0 for "no insight"
-        # and raw=1.0 for "insight", and clamping preserves those
-        # values. Sigmoid would map raw=0.0 → 0.5, making it impossible
-        # to predict values near 0 or 1.
+        # Slots: 0=p_insight, 1=self_correction rate, 2=mean_confidence,
+        # 3=norm_count, 4=gap rate, 5+=remaining type rates.
+        #
+        # We use clamping (not sigmoid) so the prediction space matches
+        # the target space: the model learns to predict raw=0.0 for
+        # "no insight" and raw=1.0 for "insight", and clamping
+        # preserves those values. Sigmoid would map raw=0.0 → 0.5,
+        # making it impossible to predict values near 0 or 1.
         p_insight = _clamp01(raw[0])
-        p_self_correction = _clamp01(raw[1])
-        p_gap = _clamp01(raw[4])
         expected_confidence = _clamp01(raw[2])
-        expected_count = max(0.0, raw[3]) * 5.0  # un-normalize
+        expected_count = _clamp01(raw[3]) * COUNT_NORM
 
-        # Build the insight-type distribution from the per-type
-        # probabilities. We have p_self_correction and p_gap directly;
-        # the remaining mass is split among pattern/growth/mood using
-        # a learned prior (uniform for now; the model learns via the
-        # bias terms).
-        remaining = max(0.0, 1.0 - p_self_correction - p_gap)
-        p_type = {
-            "self_correction": p_self_correction,
-            "gap": p_gap,
-            "pattern": remaining * 0.4,
-            "growth": remaining * 0.4,
-            "mood": remaining * 0.2,
-        }
-        # Normalize to sum to 1.
+        # The type distribution comes straight from the learned
+        # per-type rate targets — the model itself predicts how the
+        # next batch of insights will be distributed. Rates are
+        # normalized to a proper distribution; if the model predicts
+        # ~no insight mass at all, fall back to the uniform prior.
+        slots = _type_rate_slots()
+        p_type = {t: _clamp01(raw[slot]) for t, slot in slots.items()}
         total = sum(p_type.values())
-        if total > 0:
+        if total > 1e-9:
             p_type = {k: v / total for k, v in p_type.items()}
+        else:
+            p_type = dict.fromkeys(INSIGHT_TYPES, 1.0 / len(INSIGHT_TYPES))
+        p_self_correction = p_insight * p_type.get("self_correction", 0.0)
 
-        # Aggregate self-surprise across all levels above 0.
-        self_surprise = 0.0
+        # Self-surprise: how unpredictable its own cognition has been
+        # recently. With a meta level present, that's level 1's EMA;
+        # with only the object level, level 0's own surprise EMA is
+        # the honest signal — reporting 0.0 would falsely claim the
+        # cognition is perfectly predictable.
         if len(self._levels) > 1:
             self_surprise = self._levels[1].surprise_ema
+        else:
+            self_surprise = level0.surprise_ema
 
         pred = MetacognitivePrediction(
             p_insight=p_insight,
             p_insight_type=p_type,
+            p_self_correction=p_self_correction,
             expected_confidence=expected_confidence,
             expected_count=expected_count,
             precision=level0.precision,
@@ -711,8 +793,13 @@ class CognitiveProcessModel:
         self.last_prediction = pred
         return pred
 
-    def _update_levels(self, features: list[float], targets: list[float]) -> None:
+    def _update_levels(self, features: list[float], targets: list[float]) -> float:
         """Update level 0 and all higher levels via the delta rule.
+
+        Returns level 0's surprise (RMS prediction error over all its
+        targets) — the same quantity its surprise EMA tracks, so the
+        feedback signal and the spawn/prune dynamics can never
+        disagree about how surprising the cycle was.
 
         Learning rate is NOT multiplied by precision. Precision is a
         confidence signal (how much to trust predictions), not a
@@ -735,20 +822,19 @@ class CognitiveProcessModel:
         level0.update_precision(surprise0)
 
         # ── Update higher levels ──
+        # Level N>0 has a single active target: the surprise EMA of
+        # level N-1 (already updated this cycle, since we ascend).
+        # n_targets=1 keeps dead slots out of both the gradient and
+        # the surprise RMS.
         for n in range(1, len(self._levels)):
             level = self._levels[n]
             below = self._levels[n - 1]
-            # The target for this level is the surprise of the level
-            # below, in slot 0. Other slots are unused (set to the
-            # level's own prediction so error is 0 — no learning on
-            # unused slots).
-            level_targets = level.predict(features)
-            level_targets[0] = below.surprise_ema
             lr_n = BASE_LEARNING_RATE * (LEVEL_LR_DECAY**n)
-            surprise_n = level.update(features, level_targets, lr_n)
+            surprise_n = level.update(features, [below.surprise_ema], lr_n, n_targets=1)
             level.observations += 1
             level.update_surprise_ema(surprise_n)
             level.update_precision(surprise_n)
+        return surprise0
 
     def _spawn_or_prune_levels(self) -> tuple[bool, bool]:
         """Spawn or prune metacognitive levels based on surprise.
@@ -759,7 +845,13 @@ class CognitiveProcessModel:
         pruned = False
         top = self._levels[-1]
         if top.surprise_ema > SPAWN_THRESHOLD:
-            top.consecutive_high_surprise += 1
+            # Cap at SPAWN_PERSISTENCE — counting beyond the spawn
+            # condition is meaningless and keeps the int bounded when
+            # the tower is already at MAX_LEVELS.
+            top.consecutive_high_surprise = min(
+                top.consecutive_high_surprise + 1,
+                SPAWN_PERSISTENCE,
+            )
         else:
             top.consecutive_high_surprise = 0
 
@@ -777,6 +869,12 @@ class CognitiveProcessModel:
         # Prune: if a non-top, non-base level has become predictable,
         # remove it. We prune the highest such level (closest to top)
         # to keep the tower coherent.
+        #
+        # Levels above the pruned one are re-initialized: level N is
+        # defined as "a model of level N-1's surprise", so removing a
+        # level silently changes what every level above it was trained
+        # to predict. Resetting them is cheaper than carrying stale
+        # weights — they relearn the new target within a few cycles.
         if len(self._levels) > 1:
             for n in range(len(self._levels) - 1, 0, -1):
                 lvl = self._levels[n]
@@ -788,6 +886,8 @@ class CognitiveProcessModel:
                         n,
                         lvl.surprise_ema,
                     )
+                    for above in range(n, len(self._levels)):
+                        self._levels[above] = _new_level(above)
                     break
         return spawned, pruned
 
@@ -795,6 +895,7 @@ class CognitiveProcessModel:
         self,
         insights: list[Insight],
         prediction: MetacognitivePrediction,
+        level0_surprise: float,
         spawned: bool,
         pruned: bool,
     ) -> MetacognitiveFeedback:
@@ -806,12 +907,21 @@ class CognitiveProcessModel:
 
         error_insight = actual_p_insight - prediction.p_insight
         error_confidence = actual_mean_conf - prediction.expected_confidence
-        error_count = (actual_count / 5.0) - (prediction.expected_count / 5.0)
-        error_type = _distribution_error(prediction.p_insight_type, actual_type_dist)
+        error_count = min(1.0, actual_count / COUNT_NORM) - (prediction.expected_count / COUNT_NORM)
+        # The type distribution is conditional on an insight
+        # occurring. On cycles with no insights there is no
+        # distribution to compare against — reporting the distance to
+        # an all-zeros vector would fabricate a constant ~0.2 "error"
+        # that says nothing about the model.
+        error_type = (
+            _distribution_error(prediction.p_insight_type, actual_type_dist) if insights else 0.0
+        )
 
-        # Level-1 surprise = RMS of per-target errors.
-        level1_surprise = math.sqrt((error_insight**2 + error_confidence**2 + error_count**2) / 3.0)
-        level1_surprise = max(0.0, min(1.0, level1_surprise))
+        # Level-1 surprise is level 0's own RMS prediction error over
+        # all its targets — the same quantity its surprise EMA
+        # tracks. The scalar error_* fields above remain as an
+        # interpretable decomposition of that surprise.
+        level1_surprise = level0_surprise
 
         # Aggregate metacognitive surprise across all levels: weighted
         # sum of each level's surprise EMA, with higher levels weighted
@@ -829,7 +939,10 @@ class CognitiveProcessModel:
             meta_surprise = 0.0
         meta_surprise = max(0.0, min(1.0, meta_surprise))
 
-        predicted_self_correction = prediction.p_insight_type.get("self_correction", 0.0) > 0.3
+        # predicted_self_correction is the joint probability computed
+        # at predict() time — the canonical signal shared with the
+        # cognition engine's pre-hedge threshold.
+        predicted_self_correction = prediction.p_self_correction > SELF_CORRECTION_HEDGE_THRESHOLD
 
         return MetacognitiveFeedback(
             error_insight=error_insight,
@@ -857,8 +970,15 @@ class CognitiveProcessModel:
         spawns or prunes a level. Returns the feedback signal for the
         cognition engine.
         """
+        # Train on the same features the prediction was made from.
+        # If update() is called without a preceding predict() (or the
+        # pending features were consumed), fall back to re-extracting
+        # with the same cycle_count predict() would have seen.
+        features = self._pending_features
+        if features is None:
+            features = _extract_features(state, self._outcome_history, self.cycle_count)
+        self._pending_features = None
         self.cycle_count += 1
-        features = _extract_features(state, self._outcome_history, self.cycle_count)
         targets = _insight_targets(insights)
 
         # Record the outcome for future feature extraction (recent
@@ -868,11 +988,10 @@ class CognitiveProcessModel:
         had_gap = any(i.type == "gap" for i in insights)
         self._outcome_history.append((had_insight, had_self_correction, had_gap))
 
-        self._update_levels(features, targets)
+        level0_surprise = self._update_levels(features, targets)
         spawned, pruned = self._spawn_or_prune_levels()
-        fb = self._compute_feedback(insights, prediction, spawned, pruned)
+        fb = self._compute_feedback(insights, prediction, level0_surprise, spawned, pruned)
         self.feedback = fb
-        self._surprise_history.append(fb.level1_surprise)
         return fb
 
     # ── Introspection ────────────────────────────────────────────
@@ -936,12 +1055,26 @@ class CognitiveProcessModel:
         }
 
     def load_from_dict(self, data: dict[str, Any]) -> None:
-        """Restore the model from a serialized dict."""
-        self.cycle_count = data.get("cycle_count", 0)
+        """Restore the model from a serialized dict.
+
+        Transient per-cycle state is always cleared: ``feedback``,
+        ``last_prediction``, and the pending feature vector describe
+        the *previous* runtime's last cycle, not the restored one.
+        Leaving them in place would let the cognition engine act on
+        metacognitive signals from before the restore.
+        """
+        self.feedback = None
+        self.last_prediction = None
+        self._pending_features = None
+        self.cycle_count = _safe_int(data.get("cycle_count"), 0)
         # Restore outcome history (backward compatible: missing key → empty).
         history = data.get("outcome_history", [])
         self._outcome_history = deque(
-            ((bool(o[0]), bool(o[1]), bool(o[2])) for o in history if len(o) >= 3),
+            (
+                (bool(o[0]), bool(o[1]), bool(o[2]))
+                for o in history
+                if isinstance(o, (list, tuple)) and len(o) >= 3
+            ),
             maxlen=20,
         )
         levels_data = data.get("levels", [])
@@ -950,22 +1083,104 @@ class CognitiveProcessModel:
             self._levels = [_new_level(0)]
             return
         self._levels = []
-        for ld in levels_data:
-            lvl = _MetacognitiveLevel(
-                level=ld.get("level", len(self._levels)),
-                weights=ld.get("weights", [[0.0] * NUM_FEATURES for _ in range(NUM_TARGETS)]),
-                bias=ld.get("bias", [0.5] * NUM_TARGETS),
-                precision=max(MIN_PRECISION, min(1.0, ld.get("precision", BASE_PRECISION))),
-                surprise_ema=max(0.0, min(1.0, ld.get("surprise_ema", 0.0))),
-                observations=ld.get("observations", 0),
-                consecutive_high_surprise=ld.get("consecutive_high_surprise", 0),
-            )
+        for i, ld in enumerate(levels_data[:MAX_LEVELS]):
+            lvl = _migrate_level(ld, i)
             self._levels.append(lvl)
         if not self._levels:
             self._levels = [_new_level(0)]
+        # Ensure level indices are contiguous 0..N-1. A saved tower
+        # with gaps (from an older prune bug or hand-edited data)
+        # would give levels the wrong "level below" semantics.
+        for i, lvl in enumerate(self._levels):
+            lvl.level = i
 
 
 # ─── Helpers ──────────────────────────────────────────────────────
+
+
+@lru_cache(maxsize=1)
+def _vocab() -> tuple[tuple[Any, ...], tuple[Any, ...]]:
+    """Return (intents, brain-wave bands) in stable enum order.
+
+    Imported lazily so this module stays cheap to load; the result is
+    cached because the vocabularies are fixed at runtime.
+    """
+    from Inner_World.Python.brain_waves import BrainWave
+    from Self_World.Python.perception import Intent
+
+    return tuple(Intent), tuple(BrainWave)
+
+
+@lru_cache(maxsize=1)
+def _num_features() -> int:
+    """Total feature count for the current vocabularies."""
+    intents, bands = _vocab()
+    # intents + confidence + valence + arousal + bands
+    # + 3 outcome rates + maturity + caution
+    return len(intents) + len(bands) + 8
+
+
+@lru_cache(maxsize=1)
+def _type_rate_slots() -> dict[str, int]:
+    """Map each insight type to its target slot.
+
+    ``self_correction`` and ``gap`` occupy their legacy dedicated
+    slots; every other type gets a slot from 5 upward in
+    ``INSIGHT_TYPES`` order. New insight types extend the target
+    vector automatically (and ``NUM_TARGETS`` with them).
+    """
+    slots = dict(_TYPE_RATE_LEGACY_SLOTS)
+    next_slot = 5
+    for t in INSIGHT_TYPES:
+        if t not in slots:
+            slots[t] = next_slot
+            next_slot += 1
+    return slots
+
+
+def _migrate_level(ld: dict[str, Any], index: int) -> _MetacognitiveLevel:
+    """Build a level from serialized data, migrating older shapes.
+
+    Weight matrices and bias vectors saved by older versions may have
+    fewer targets (NUM_TARGETS grew when per-type rates were added)
+    or fewer features (NUM_FEATURES grew when all brain-wave bands
+    were encoded). Overlapping entries are preserved; new entries
+    keep the fresh-level priors so old models degrade gracefully
+    instead of crashing or silently misaligning features.
+    """
+    fresh = _new_level(index)
+    saved_weights = ld.get("weights")
+    if isinstance(saved_weights, list):
+        for t in range(min(len(saved_weights), NUM_TARGETS)):
+            row = saved_weights[t]
+            if isinstance(row, list):
+                n = min(len(row), _num_features())
+                fresh.weights[t][:n] = [_safe_float(v, 0.0) for v in row[:n]]
+    saved_bias = ld.get("bias")
+    if isinstance(saved_bias, list):
+        n = min(len(saved_bias), NUM_TARGETS)
+        fresh.bias[:n] = [_safe_float(v, 0.0) for v in saved_bias[:n]]
+    fresh.precision = max(MIN_PRECISION, min(1.0, _safe_float(ld.get("precision"), BASE_PRECISION)))
+    fresh.surprise_ema = max(0.0, min(1.0, _safe_float(ld.get("surprise_ema"), 0.0)))
+    fresh.observations = _safe_int(ld.get("observations"), 0)
+    fresh.consecutive_high_surprise = _safe_int(ld.get("consecutive_high_surprise"), 0)
+    return fresh
+
+
+def _safe_float(value: Any, default: float) -> float:
+    """Coerce a persisted value to float, falling back on corrupt data."""
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
+def _safe_int(value: Any, default: int) -> int:
+    """Coerce a persisted value to int, falling back on corrupt data."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return default
 
 
 def _clamp01(x: float) -> float:

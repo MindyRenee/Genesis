@@ -62,11 +62,12 @@ import re
 import shutil
 import subprocess
 import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
-from Outer_World.Python.tools.framework import get_tools
+from Outer_World.Python.tools.framework import _run_cancellable, get_tools
 
 from .project_composer import (
     _MAX_ENTRIES,
@@ -200,6 +201,7 @@ def create_project(
     program: str = DEFAULT_WINDOWS_PROGRAM,
     max_entries: int = _MAX_ENTRIES,
     max_relations: int = _MAX_ENTRIES,
+    should_stop: Callable[[], bool] | None = None,
 ) -> ProjectResult:
     """Create a Python project from a description.
 
@@ -241,6 +243,9 @@ def create_project(
             any other program gets generic open-and-run steps.
         max_entries: Maximum knowledge entries to embed in the project.
         max_relations: Maximum typed relations to embed in the project.
+        should_stop: Optional predicate polled between steps — a true
+            answer abandons the build (and kills a running pytest)
+            rather than holding a shutdown open through verification.
 
     Returns:
         A ProjectResult describing what was created.
@@ -279,6 +284,7 @@ def create_project(
         name,
         projects_root,
         files_to_write,
+        should_stop=should_stop,
     )
 
 
@@ -353,9 +359,13 @@ def _write_and_verify(
     name: str,
     projects_root: str,
     files_to_write: list[tuple[str, str]],
+    should_stop: Callable[[], bool] | None = None,
 ) -> ProjectResult:
     """Write project files, then compile and test."""
     for rel_path, content in files_to_write:
+        if should_stop is not None and should_stop():
+            result.error = "stopped"
+            return result
         write_result = tools.run(
             "write_file",
             path=rel_path,
@@ -370,7 +380,7 @@ def _write_and_verify(
             return result
 
     # Compile and test
-    return _compile_and_test(result, tools, name, projects_root)
+    return _compile_and_test(result, tools, name, projects_root, should_stop=should_stop)
 
 
 def _compile_and_test(
@@ -378,8 +388,12 @@ def _compile_and_test(
     tools: Any,
     name: str,
     projects_root: str,
+    should_stop: Callable[[], bool] | None = None,
 ) -> ProjectResult:
     """Compile the main module and run tests, updating result in place."""
+    if should_stop is not None and should_stop():
+        result.error = "stopped"
+        return result
     compile_result = tools.run(
         "compile_python",
         path=f"{name}/src/{name}/main.py",
@@ -389,10 +403,14 @@ def _compile_and_test(
     if not compile_result.success:
         result.error = f"Compile failed: {compile_result.error}"
 
+    if should_stop is not None and should_stop():
+        result.error = "stopped"
+        return result
     test_result = tools.run(
         "run_pytest",
         target=f"{name}/tests",
         project_root=projects_root,
+        should_stop=should_stop,
     )
     result.tests_passed = test_result.success
     return result
@@ -486,7 +504,11 @@ def _archive_dir(data_dir: str) -> Path:
     return archive
 
 
-def archive_project(name: str, data_dir: str) -> bool:
+def archive_project(
+    name: str,
+    data_dir: str,
+    should_stop: Callable[[], bool] | None = None,
+) -> bool:
     """Archive a project to ``.tar.zst`` and remove the expanded directory.
 
     Compresses ``<data_dir>/projects/<name>/`` into
@@ -511,16 +533,17 @@ def archive_project(name: str, data_dir: str) -> bool:
 
     try:
         # tar --zstd -cf <archive> -C <projects> <name>
-        result = subprocess.run(
+        rc, _out, err, early = _run_cancellable(
             ["tar", "--zstd", "-cf", str(archive_path), "-C", str(projects_dir), name],
-            capture_output=True,
-            text=True,
             timeout=120,
+            should_stop=should_stop,
         )
-        if result.returncode != 0:
-            logger.debug(f"archive_project: tar failed: {result.stderr}")
+        if early == "stopped":
             return False
-    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        if rc != 0:
+            logger.debug(f"archive_project: tar failed: {err}")
+            return False
+    except (OSError, subprocess.SubprocessError) as e:
         logger.debug(f"workstation.project_creator.archive_project: {e!r}")
         return False
 
@@ -541,7 +564,11 @@ def archive_project(name: str, data_dir: str) -> bool:
     return True
 
 
-def restore_project(name: str, data_dir: str) -> bool:
+def restore_project(
+    name: str,
+    data_dir: str,
+    should_stop: Callable[[], bool] | None = None,
+) -> bool:
     """Restore an archived project from its ``.tar.zst`` archive.
 
     Extracts ``<data_dir>/projects/.archive/<name>.tar.zst`` back into
@@ -566,16 +593,17 @@ def restore_project(name: str, data_dir: str) -> bool:
         return False
 
     try:
-        result = subprocess.run(
+        rc, _out, err, early = _run_cancellable(
             ["tar", "--zstd", "-xf", str(archive_path), "-C", str(projects_dir)],
-            capture_output=True,
-            text=True,
             timeout=120,
+            should_stop=should_stop,
         )
-        if result.returncode != 0:
-            logger.debug(f"restore_project: tar failed: {result.stderr}")
+        if early == "stopped":
             return False
-    except (subprocess.TimeoutExpired, FileNotFoundError) as e:
+        if rc != 0:
+            logger.debug(f"restore_project: tar failed: {err}")
+            return False
+    except (OSError, subprocess.SubprocessError) as e:
         logger.debug(f"workstation.project_creator.restore_project: {e!r}")
         return False
 
@@ -788,6 +816,7 @@ def manage_project_lifecycle(
     max_size_bytes: int = MAX_PROJECT_SIZE_BYTES,
     max_active: int = 20,
     max_archives: int = 20,
+    should_stop: Callable[[], bool] | None = None,
 ) -> list[str]:
     """Autonomously manage project storage to stay within bounds.
 
@@ -828,8 +857,10 @@ def manage_project_lifecycle(
 
     # Archive oversized projects
     for name, size, _mtime in active:
+        if should_stop is not None and should_stop():
+            return archived
         if size > max_size_bytes:
-            if archive_project(name, data_dir):
+            if archive_project(name, data_dir, should_stop=should_stop):
                 archived.append(name)
 
     # Re-gather active (some may have just been archived)
@@ -849,7 +880,9 @@ def manage_project_lifecycle(
         remaining.sort(key=lambda x: x[1])
         to_archive = remaining[: len(remaining) - max_active]
         for name, _mtime in to_archive:
-            if archive_project(name, data_dir):
+            if should_stop is not None and should_stop():
+                return archived
+            if archive_project(name, data_dir, should_stop=should_stop):
                 archived.append(name)
 
     # Bound the archive itself: keep the newest ``max_archives`` backups
