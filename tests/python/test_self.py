@@ -2164,6 +2164,13 @@ def test_reflection_learning() -> None:
     net = ConceptNetwork()
     reflector = Reflection(net)
 
+    # Growth means a concept was *created* since the last reflection —
+    # an absent topic is a gap, not learning that never happened.
+    net.add_concept("test")
+    # created_at has ms resolution; a same-millisecond tie is not
+    # "newer", so mark the previous reflection just before it.
+    reflector._last_reflect_ms -= 1
+
     state = _make_state(
         intent=Intent.QUESTION,
         confidence=0.3,
