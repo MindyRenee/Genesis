@@ -119,6 +119,7 @@ import hashlib
 import json
 import math
 import re
+import sqlite3
 from array import array
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -169,6 +170,50 @@ _TILT_FREQ = 0.30
 # numerically identity — skip the FFT pair entirely.
 _Z_EPS = 0.05
 _PROPAGATION_K = _TWO_PI / _OPTICAL_LAMBDA
+
+# ── sqlite persistence ─────────────────────────────────────────────
+# The live store format. Episodes and coordinates are rows — append-
+# mostly data that grows with the corpus — while the superposed
+# bucket/junction fields are a small geometry-bounded set of blobs
+# (~64 buckets × dim × 8 B ≈ 1 MB at dim=2048). Saves are incremental:
+# dirty-tracked rows upsert, fields rewrite only when placements
+# touched them. WAL keeps readers unblocked during the write
+# transaction; a crash can lose at most the uncommitted save, same
+# durability boundary the npz format had.
+_SQLITE_SCHEMA = """
+CREATE TABLE IF NOT EXISTS meta (
+    key TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS episodes (
+    id INTEGER PRIMARY KEY,
+    ts INTEGER NOT NULL,
+    text TEXT NOT NULL,
+    sal REAL NOT NULL,
+    emo BLOB,
+    etype INTEGER NOT NULL,
+    smod INTEGER NOT NULL,
+    comp INTEGER NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_episodes_ts ON episodes(ts);
+CREATE TABLE IF NOT EXISTS coords (
+    id INTEGER PRIMARY KEY,
+    x REAL NOT NULL,
+    r REAL NOT NULL,
+    theta REAL NOT NULL,
+    shell INTEGER NOT NULL,
+    bucket INTEGER NOT NULL,
+    horn INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS fields (
+    kind TEXT NOT NULL,
+    fkey INTEGER NOT NULL,
+    cnt INTEGER NOT NULL,
+    vec BLOB NOT NULL,
+    PRIMARY KEY (kind, fkey)
+);
+"""
+_SQLITE_SCHEMA_VERSION = 1
 
 
 @dataclass(frozen=True, slots=True)
@@ -289,6 +334,13 @@ class GabrielHornMemory:
         # — minutes at corpus scale — so it runs lazily on the first
         # geometric operation, never at load or on the search path.
         self._optics_pending = False
+        # Incremental-persistence dirty sets — what changed since the
+        # last sqlite flush. _place_contrib marks every touched
+        # coordinate and flags the optics; record mutations mark the
+        # episode row. A quiet save writes only meta.
+        self._dirty_records: set[int] = set()
+        self._dirty_coords: set[int] = set()
+        self._optics_dirty = False
 
     # ── geometry ────────────────────────────────────────────────────
 
@@ -379,6 +431,8 @@ class GabrielHornMemory:
             horn=horn,
         )
         self._coords[coord.episode_id] = coord
+        self._dirty_coords.add(coord.episode_id)
+        self._optics_dirty = True
         return coord
 
     def _place_encode_batch(
@@ -735,6 +789,7 @@ class GabrielHornMemory:
             event_type=int(event_type),
             source_module=int(source_module),
         )
+        self._dirty_records.add(ep_id)
         self._vec_cache.pop(ep_id, None)
         self._throat_trace.pop(ep_id, None)
         if self._alloc_floor is not None and ep_id >= self._alloc_floor:
@@ -804,6 +859,7 @@ class GabrielHornMemory:
                 text=stored,
                 salience=sal,
             )
+            self._dirty_records.add(ep_id)
             if self._token_index is not None:
                 for tok in set(self._tokens(stored)):
                     self._token_index.setdefault(tok, array("q")).append(ep_id)
@@ -971,6 +1027,7 @@ class GabrielHornMemory:
             contrib = self._key_vector_for(episode_id) * self._content_vector_for(episode_id)
         vec += np.complex64(self._radius(self.junction_x)) * contrib
         self._junction_counts[bucket] += 1
+        self._optics_dirty = True
 
     def _throat_read(self, episode_id: int, theta: float) -> np.ndarray | None:
         """Read back what the throat superposition preserved.
@@ -1111,6 +1168,7 @@ class GabrielHornMemory:
                     # lattice at r_j bandwidth, so it is compressed
                     # whether or not its text exceeded the budget.
                     rec.compressed = True
+                    self._dirty_records.add(c.episode_id)
                     kept = self._retained_text(rec.text, self._radius(self.junction_x))
                     if kept != rec.text:
                         rec.text = kept
@@ -1197,6 +1255,139 @@ class GabrielHornMemory:
         return block
 
     def save(self, path: str | Path) -> None:
+        """Persist the store. ``.npz`` writes the legacy array dump;
+        everything else writes the incremental sqlite store — the
+        live format. Suffix dispatch keeps ``.npz`` usable for
+        exports and the legacy roundtrip test."""
+        target = Path(path)
+        if target.suffix == ".npz":
+            self._save_npz(target)
+            return
+        if target.suffix not in (".sqlite", ".sqlite3", ".db"):
+            target = target.with_suffix(".sqlite")
+        self._save_sqlite(target)
+
+    def _save_sqlite(self, target: Path) -> None:
+        """Incremental flush: upsert only rows dirtied since the last
+        save, rewrite the geometry-bounded field blobs only when
+        placements touched them. A quiet save is a handful of meta
+        upserts — no O(store) rewrite."""
+        target.parent.mkdir(parents=True, exist_ok=True)
+        con = sqlite3.connect(target, timeout=30.0)
+        try:
+            con.execute("PRAGMA journal_mode=WAL")
+            con.execute("PRAGMA synchronous=FULL")
+            con.execute("PRAGMA busy_timeout=30000")
+            con.executescript(_SQLITE_SCHEMA)
+            meta = {
+                "schema_version": str(_SQLITE_SCHEMA_VERSION),
+                "optics_version": "2",
+                "optics_pending": "1" if self._optics_pending else "0",
+                "dim": str(self.dim),
+                "depth_scale": repr(self.depth_scale),
+                "salience_pull": repr(self.salience_pull),
+                "base_buckets": str(self.base_buckets),
+                "min_buckets": str(self.min_buckets),
+                "junction_x": repr(self.junction_x),
+                "max_text_chars": str(self.max_text_chars),
+                "mouth_x": repr(self.mouth_x),
+                "direction": str(self._dir),
+            }
+            with con:
+                con.executemany(
+                    "INSERT INTO meta(key, value) VALUES(?, ?) "
+                    "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                    meta.items(),
+                )
+                for eid in self._dirty_records:
+                    rec = self._records.get(eid)
+                    if rec is None:
+                        continue
+                    emo = (
+                        np.asarray(rec.emotional_tag, dtype=np.float64).tobytes()
+                        if rec.emotional_tag
+                        else None
+                    )
+                    con.execute(
+                        "INSERT INTO episodes"
+                        "(id, ts, text, sal, emo, etype, smod, comp)"
+                        " VALUES(?, ?, ?, ?, ?, ?, ?, ?) "
+                        "ON CONFLICT(id) DO UPDATE SET"
+                        " ts=excluded.ts, text=excluded.text, sal=excluded.sal,"
+                        " emo=excluded.emo, etype=excluded.etype,"
+                        " smod=excluded.smod, comp=excluded.comp",
+                        (
+                            eid,
+                            rec.timestamp,
+                            rec.text,
+                            rec.salience,
+                            emo,
+                            rec.event_type,
+                            rec.source_module,
+                            1 if rec.compressed else 0,
+                        ),
+                    )
+                for eid in self._dirty_coords:
+                    coord = self._coords.get(eid)
+                    if coord is None:
+                        continue
+                    con.execute(
+                        "INSERT INTO coords"
+                        "(id, x, r, theta, shell, bucket, horn)"
+                        " VALUES(?, ?, ?, ?, ?, ?, ?) "
+                        "ON CONFLICT(id) DO UPDATE SET"
+                        " x=excluded.x, r=excluded.r, theta=excluded.theta,"
+                        " shell=excluded.shell, bucket=excluded.bucket,"
+                        " horn=excluded.horn",
+                        (
+                            eid,
+                            coord.x,
+                            coord.r,
+                            coord.theta,
+                            coord.shell,
+                            coord.bucket,
+                            coord.horn,
+                        ),
+                    )
+                if self._optics_dirty and not self._optics_pending:
+                    # Fields are geometry-bounded (shells × angular
+                    # buckets per shell + the throat lattice) — a few
+                    # MB at most — so a full rewrite beats tracking
+                    # per-key dirt across a consolidate pass that
+                    # touches every bucket anyway.
+                    con.execute("DELETE FROM fields")
+                    rows = [
+                        (
+                            "bucket",
+                            self._bucket_key_encode(*k),
+                            self._bucket_counts[k],
+                            self._buckets[k].astype(np.complex64, copy=False).tobytes(),
+                        )
+                        for k in self._buckets
+                    ]
+                    rows += [
+                        (
+                            "junction",
+                            int(k),
+                            self._junction_counts[k],
+                            self._junction[k].astype(np.complex64, copy=False).tobytes(),
+                        )
+                        for k in self._junction
+                    ]
+                    con.executemany(
+                        "INSERT INTO fields(kind, fkey, cnt, vec) VALUES(?, ?, ?, ?)",
+                        rows,
+                    )
+            # Bound the WAL between saves — the store is single-writer,
+            # so a checkpoint on close keeps the directory clean.
+            con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+        finally:
+            con.close()
+        self._dirty_records.clear()
+        self._dirty_coords.clear()
+        self._optics_dirty = False
+
+    def _save_npz(self, target: Path) -> None:
         """Persist the store as ``.npz`` — coords, records, and the
         bucket/junction superpositions themselves.
 
@@ -1206,10 +1397,6 @@ class GabrielHornMemory:
         re-measured from the junction lattice — so load is O(buckets),
         not O(episodes × tokenization).
         """
-        target = Path(path)
-        if target.suffix != ".npz":
-            target = target.with_suffix(".npz")
-
         coords = list(self._coords.values())
         records = list(self._records.values())
         bk_keys = list(self._buckets)
@@ -1286,21 +1473,10 @@ class GabrielHornMemory:
         else:
             self._dir = 1
         self._r_floor = self.min_buckets / self.base_buckets
-        self._buckets.clear()
-        self._bucket_counts.clear()
-        self._junction.clear()
-        self._junction_counts.clear()
-        self._throat_trace.clear()
-        self._coords.clear()
-        self._records.clear()
-        self._vec_cache.clear()
-        self._key_cache.clear()
-        self._token_index = None
-        self._token_param_cache.clear()
-        self._alloc_floor = None
         # dim may differ from the constructor's — rebuild optics grids.
         self._optics_ready = False
         self._optics_pending = False
+        self._reset_runtime_state()
 
         blob = data["rec_text_blob"].tobytes()
         offs = data["rec_text_off"]
@@ -1376,6 +1552,12 @@ class GabrielHornMemory:
             # geometric operation via _ensure_buckets_ready — load and
             # search must not pay an O(episodes) FFT pass.
             self._optics_pending = True
+        # Everything just loaded differs from any sqlite file on disk
+        # — the dirty sets must reflect that or a format-converting
+        # save would write meta only and lose the store.
+        self._dirty_records.update(self._records)
+        self._dirty_coords.update(self._coords)
+        self._optics_dirty = True
         return len(self._coords)
 
     def _ensure_buckets_ready(self) -> None:
@@ -1440,14 +1622,126 @@ class GabrielHornMemory:
                 )
 
     def load(self, path: str | Path) -> int:
-        """Restore the store. ``.npz`` is the current format; legacy
-        ``.json`` saves still load (coords + records, buckets rebuilt)."""
+        """Restore the store. Dispatch is by magic bytes, not suffix:
+        sqlite is the live format, ``.npz`` and legacy ``.json`` still
+        load (coords + records, buckets rebuilt where needed)."""
         target = Path(path)
         with target.open("rb") as fh:
-            magic = fh.read(4)
+            magic = fh.read(16)
         if magic[:2] == b"PK":
             return self._load_npz(target)
+        if magic.startswith(b"SQLite format 3"):
+            return self._load_sqlite(target)
         return self._load_json(target)
+
+    def _reset_runtime_state(self) -> None:
+        """Clear every in-memory structure before a load repopulates
+        it — shared by all three format loaders."""
+        self._buckets.clear()
+        self._bucket_counts.clear()
+        self._junction.clear()
+        self._junction_counts.clear()
+        self._throat_trace.clear()
+        self._coords.clear()
+        self._records.clear()
+        self._vec_cache.clear()
+        self._key_cache.clear()
+        self._token_index = None
+        self._token_param_cache.clear()
+        self._alloc_floor = None
+        self._dirty_records.clear()
+        self._dirty_coords.clear()
+        self._optics_dirty = False
+
+    def _load_sqlite(self, target: Path) -> int:
+        """Restore from the incremental sqlite store.
+
+        Records and coordinates come back as rows; the field blobs
+        restore the superposed bucket/junction states directly (same
+        contract as the npz path — vectors are never recomputed).
+        ``optics_pending`` in meta means the fields were never written
+        (a legacy npz migration that hasn't rebuilt yet), so the
+        propagated-field superpositions are rebuilt lazily on the
+        first geometric operation exactly as a legacy npz would be.
+        """
+        con = sqlite3.connect(f"file:{target}?mode=ro", uri=True)
+        try:
+            meta = dict(con.execute("SELECT key, value FROM meta"))
+            if not meta:
+                return 0
+            self.dim = int(meta["dim"])
+            self.depth_scale = float(meta["depth_scale"])
+            self.salience_pull = float(meta["salience_pull"])
+            self.base_buckets = int(meta["base_buckets"])
+            self.min_buckets = int(meta["min_buckets"])
+            self.junction_x = float(meta["junction_x"])
+            self.max_text_chars = int(meta["max_text_chars"])
+            self.mouth_x = float(meta["mouth_x"])
+            self._dir = 1 if int(meta.get("direction", "1")) >= 0 else -1
+            self._r_floor = self.min_buckets / self.base_buckets
+            self._optics_ready = False
+            self._optics_pending = False
+            self._reset_runtime_state()
+
+            for eid, ts, text, sal, emo, et, sm, comp in con.execute(
+                "SELECT id, ts, text, sal, emo, etype, smod, comp FROM episodes"
+            ):
+                tag = (
+                    [float(v) for v in np.frombuffer(emo, dtype="<f8")]
+                    if emo
+                    else []
+                )
+                self._records[int(eid)] = HornRecord(
+                    episode_id=int(eid),
+                    timestamp=int(ts),
+                    text=text,
+                    salience=float(sal),
+                    emotional_tag=tag,
+                    event_type=int(et),
+                    source_module=int(sm),
+                    compressed=bool(comp),
+                )
+
+            for eid, x, r, th, sh, bk, hn in con.execute(
+                "SELECT id, x, r, theta, shell, bucket, horn FROM coords"
+            ):
+                self._coords[int(eid)] = HornCoordinate(
+                    episode_id=int(eid),
+                    x=float(x),
+                    r=float(r),
+                    theta=float(th),
+                    shell=int(sh),
+                    bucket=int(bk),
+                    horn=int(hn),
+                )
+
+            legacy_optics = (
+                meta.get("optics_pending") == "1"
+                or int(meta.get("optics_version", "0")) < 2
+            )
+            if not legacy_optics:
+                for kind, fkey, cnt, vec in con.execute(
+                    "SELECT kind, fkey, cnt, vec FROM fields"
+                ):
+                    arr = np.frombuffer(vec, dtype=np.complex64).copy()
+                    if kind == "bucket":
+                        bkey = self._bucket_key_decode(int(fkey))
+                        self._buckets[bkey] = arr
+                        self._bucket_counts[bkey] = int(cnt)
+                    else:
+                        self._junction[int(fkey)] = arr
+                        self._junction_counts[int(fkey)] = int(cnt)
+                # Re-measure mirror-side traces from the restored
+                # throat — needs only keys + junction, no content
+                # vectors (same contract as the npz path).
+                for coord in self._coords.values():
+                    if coord.horn == 1:
+                        self._throat_read(coord.episode_id, coord.theta)
+            else:
+                self._optics_pending = True
+            return len(self._coords)
+        finally:
+            con.close()
 
     def _load_json(self, target: Path) -> int:
         """Restore from a legacy JSON save (rebuilds buckets from coords)."""
@@ -1462,20 +1756,9 @@ class GabrielHornMemory:
         self.mouth_x = self.depth_scale
         self._dir = 1 if int(data.get("direction", 1)) >= 0 else -1
         self._r_floor = self.min_buckets / self.base_buckets
-        self._buckets.clear()
-        self._bucket_counts.clear()
-        self._junction.clear()
-        self._junction_counts.clear()
-        self._throat_trace.clear()
-        self._coords.clear()
-        self._records.clear()
-        self._vec_cache.clear()
-        self._key_cache.clear()
-        self._token_index = None
-        self._token_param_cache.clear()
-        self._alloc_floor = None
         self._optics_ready = False
         self._optics_pending = False
+        self._reset_runtime_state()
         for rec in data.get("records", []):
             self._records[int(rec["episode_id"])] = HornRecord(
                 episode_id=int(rec["episode_id"]),
@@ -1528,6 +1811,10 @@ class GabrielHornMemory:
                 horn=coord.horn,
                 v_override=v_override,
             )
+        # Pass-3 placements marked coords/optics dirty already; the
+        # records were populated directly and still need marking so a
+        # sqlite save can't lose them.
+        self._dirty_records.update(self._records)
         return len(self._coords)
 
     def stats(self) -> dict[str, float | int]:

@@ -1841,7 +1841,7 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             # same cadence, same failure domain.
             horn = getattr(self, "horn_memory", None)
             if horn is not None:
-                horn.save(os.path.join(self.data_dir, "horn_memory.npz"))
+                horn.save(os.path.join(self.data_dir, "horn_memory.sqlite"))
             method_library = getattr(self.brain.frontal, "method_library", None)
             if method_library is not None:
                 method_library.save()

@@ -331,14 +331,25 @@ class Mind(
         from Inner_World.Python.latent_spaces.gabriels_horn import GabrielHornMemory
 
         self.horn_memory = GabrielHornMemory()
-        horn_state = Path(self.data_dir) / "horn_memory.npz"
-        if horn_state.exists():
-            try:
+        horn_state = Path(self.data_dir) / "horn_memory.sqlite"
+        legacy_state = Path(self.data_dir) / "horn_memory.npz"
+        try:
+            if horn_state.exists():
                 loaded = self.horn_memory.load(horn_state)
-                if loaded:
-                    logger.info("Gabriel's horn restored %d episodes", loaded)
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"mind.horn_memory.load: {e!r}")
+            elif legacy_state.exists():
+                # One-time format migration: the npz still loads
+                # (legacy optics pending rebuild stays lazy), and the
+                # next lifecycle save persists the sqlite store. The
+                # npz file itself is left in place — nothing is
+                # removed, ever.
+                loaded = self.horn_memory.load(legacy_state)
+                self.horn_memory.save(horn_state)
+            else:
+                loaded = 0
+            if loaded:
+                logger.info("Gabriel's horn restored %d episodes", loaded)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.horn_memory.load: {e!r}")
 
         # Memory engine — wired with the shared network, an emotion
         # callback, and the horn store so deliberate episodes are

@@ -103,9 +103,14 @@ floored at the throat bandwidth, so every fidelity budget \(em
 bucket count, superposition weight, retained text \(em compresses
 toward its minimum exactly where the horns meet. Its state persists
 as
+.IR horn_memory.sqlite
+in the data dir — an incremental store: episodes and coordinates are
+dirty-tracked rows upserted per save, and the geometry-bounded
+bucket/junction field blobs rewrite only when placements touched
+them, so a quiet save costs a few meta writes rather than a full
+corpus rewrite. A legacy
 .IR horn_memory.npz
-in the data dir; the Rust mirror of the coordinate geometry lives in
-.BR store/gabriels_horn.rs .
+is migrated automatically on first boot and left in place.
 .PP
 The horn is the episodic store recall queries first. Each record's
 content is a deterministic complex phasor sum over its tokens,
@@ -243,7 +248,7 @@ The mind's serialized state.
 .I $DATA_DIR/core_state.bin
 The body's mmap'd state.
 .TP
-.I $DATA_DIR/ltm_store.* , $DATA_DIR/stm_ring.bin , $DATA_DIR/holographic_graph.npz , $DATA_DIR/horn_memory.npz
+.I $DATA_DIR/ltm_store.* , $DATA_DIR/stm_ring.bin , $DATA_DIR/holographic_graph.npz , $DATA_DIR/horn_memory.sqlite
 The body's and the associative stores' persistence.
 .SH SEE ALSO
 .BR genesis (1),

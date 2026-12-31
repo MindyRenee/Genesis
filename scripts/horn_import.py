@@ -223,10 +223,14 @@ def discover_sources() -> list[tuple[str, Path, str]]:
 
 def main() -> None:
     horn = GabrielHornMemory()
-    horn_path = DATA_DIR / "horn_memory.npz"
+    horn_path = DATA_DIR / "horn_memory.sqlite"
+    legacy_path = DATA_DIR / "horn_memory.npz"
     if horn_path.exists():
         horn.load(horn_path)
         print(f"loaded existing horn: {len(horn._coords)} episodes")
+    elif legacy_path.exists():
+        horn.load(legacy_path)
+        print(f"loaded legacy npz horn: {len(horn._coords)} episodes")
 
     used_ids: set[int] = set(horn._coords)
     seen: set[bytes] = set()

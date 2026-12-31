@@ -67,7 +67,7 @@ which checkout owns it). These are the organs:
 
 **The mind's geometry**
 - `concept_archive.db`, `embeddings.npz`, `concept_vectors.npz`,
-  `vq_codebook.npz`, `holographic_graph.npz`, `horn_memory.npz` —
+  `vq_codebook.npz`, `holographic_graph.npz`, `horn_memory.sqlite` —
   the concept network and its latent-space coordinates.
 - `inference_model.bin`, `models/`, `vosk-models/` — the weights
   and voices.

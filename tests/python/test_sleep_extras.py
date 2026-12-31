@@ -724,6 +724,10 @@ def _make_mind(episodes: dict[int, str], concepts: list[str]) -> Mind:
     socket_path = os.path.join(data_dir, "genesis.sock")
     mind = Mind(socket_path)
     mind.client = _MockDreamClient(episodes)  # type: ignore[assignment]
+    # Retrieval routes through the memory facade (_fetch_episode),
+    # which holds its own client reference from construction — the
+    # mock must sit there too or daemon fetches hit the dead socket.
+    mind.memory.client = mind.client  # type: ignore[assignment]
     mind.brain.frontal = _MockDreamCognition(concepts)  # type: ignore[assignment]
     return mind
 

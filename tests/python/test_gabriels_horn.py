@@ -154,6 +154,92 @@ def test_save_load_roundtrip(tmp_path) -> None:
     assert set(restored._throat_trace) == {1, 2}
 
 
+def test_save_load_sqlite_roundtrip(tmp_path) -> None:
+    horn = GabrielHornMemory(depth_scale=4.0)
+    _store(horn, 1, "persist me " + "across " * 40)
+    horn.store_episode(
+        2,
+        timestamp=0,
+        text="and me " + "restarts " * 40,
+        salience=0.9,
+        emotional_tag=[0.5, -0.2],
+    )
+    for _ in range(60):
+        horn.consolidate(decay=0.3)
+    path = tmp_path / "horn_memory.sqlite"
+    horn.save(path)
+
+    restored = GabrielHornMemory(depth_scale=4.0)
+    assert restored.load(path) == 2
+    for eid in (1, 2):
+        c, rc = restored._coords[eid], restored._records[eid]
+        hc, hr = horn._coords[eid], horn._records[eid]
+        assert (c.x, c.r, c.theta, c.shell, c.bucket, c.horn) == (
+            hc.x, hc.r, hc.theta, hc.shell, hc.bucket, hc.horn
+        )
+        assert (rc.text, rc.salience, rc.compressed) == (
+            hr.text, hr.salience, hr.compressed
+        )
+        assert rc.emotional_tag == hr.emotional_tag
+    assert sum(restored._junction_counts.values()) == sum(
+        horn._junction_counts.values()
+    )
+    assert set(restored._throat_trace) == set(horn._throat_trace)
+    # Recall and search resolve identically off the sqlite store.
+    assert restored.recall(1) is not None
+    assert restored.search("persist", limit=1)[0]["episode_id"] == 1
+
+
+def test_npz_to_sqlite_conversion_carries_everything(tmp_path) -> None:
+    """Loading npz then saving sqlite must flush the whole store —
+    dirty sets track the sqlite file, not the in-memory state."""
+    horn = GabrielHornMemory(depth_scale=4.0)
+    _store(horn, 1, "convert me " + "fully " * 40)
+    _store(horn, 2, "and me too " + "please " * 40)
+    npz_path = tmp_path / "horn_memory.npz"
+    sqlite_path = tmp_path / "horn_memory.sqlite"
+    horn.save(npz_path)
+
+    converted = GabrielHornMemory(depth_scale=4.0)
+    assert converted.load(npz_path) == 2
+    converted.save(sqlite_path)
+
+    restored = GabrielHornMemory(depth_scale=4.0)
+    assert restored.load(sqlite_path) == 2
+    assert set(restored._records) == {1, 2}
+    assert set(restored._coords) == {1, 2}
+
+
+def test_sqlite_save_is_incremental(tmp_path) -> None:
+    """A quiet save writes no episode/coord rows — only meta."""
+    import sqlite3
+
+    horn = GabrielHornMemory(depth_scale=4.0)
+    _store(horn, 1, "first memory about gardens")
+    path = tmp_path / "horn_memory.sqlite"
+    horn.save(path)
+    horn.save(path)  # nothing changed since — must stay fast/correct
+
+    con = sqlite3.connect(path)
+    try:
+        n_ep = con.execute("SELECT COUNT(*) FROM episodes").fetchone()[0]
+        n_co = con.execute("SELECT COUNT(*) FROM coords").fetchone()[0]
+        n_f = con.execute("SELECT COUNT(*) FROM fields").fetchone()[0]
+    finally:
+        con.close()
+    assert n_ep == 1 and n_co == 1 and n_f > 0
+
+    # A new episode dirties exactly its own rows.
+    _store(horn, 2, "second memory about engines")
+    horn.save(path)
+    con = sqlite3.connect(path)
+    try:
+        assert con.execute("SELECT COUNT(*) FROM episodes").fetchone()[0] == 2
+        assert con.execute("SELECT COUNT(*) FROM coords").fetchone()[0] == 2
+    finally:
+        con.close()
+
+
 def test_search_and_recall() -> None:
     horn = GabrielHornMemory(depth_scale=4.0)
     _store(horn, 1, "the garden had tomatoes and basil")
