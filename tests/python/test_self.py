@@ -332,6 +332,24 @@ def test_record_prediction_stores_last_error() -> None:
     assert monitor.last_error.expected == "a"
 
 
+def test_mismatch_compound_labels_partial_overlap() -> None:
+    """Compound labels sharing a token score as partial, not total, mismatch."""
+    monitor = ErrorMonitor()
+    # "greeting_question" vs "greeting" → distance 0.5, not 1.0 —
+    # intent variants from the same pattern category are near-misses.
+    assert monitor.mismatch("greeting_question", "greeting") == 0.5
+    assert monitor.mismatch("greeting", "greeting") == 0.0
+    assert monitor.mismatch("greeting", "emotion") == 1.0
+
+
+def test_mismatch_is_unscaled() -> None:
+    """mismatch() returns the raw discrepancy, without confidence scaling."""
+    monitor = ErrorMonitor()
+    assert monitor.mismatch("a", "b") == 1.0
+    scaled = monitor.record_prediction("a", "b", confidence=0.2)
+    assert scaled.error_magnitude < monitor.mismatch("a", "b")
+
+
 # ═══════════════════════════════════════════════════════════════════
 # compute_error_signal
 # ═══════════════════════════════════════════════════════════════════

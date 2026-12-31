@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import os
 import re
 import tempfile
@@ -2335,8 +2336,16 @@ class PatternWeights:
         self.pattern_weights: dict[str, float] = dict(weights) if weights else {}
 
     def get(self, pattern_name: str) -> float:
-        """Return the weight for a pattern category (default 1.0)."""
-        return self.pattern_weights.get(pattern_name, self.DEFAULT_WEIGHT)
+        """Return the weight for a pattern category (default 1.0).
+
+        Values are clamped to ``[MIN_WEIGHT, MAX_WEIGHT]`` on read so
+        weights injected outside the update path (constructor dicts,
+        hand-edited files) cannot escape the learned range.
+        """
+        weight = self.pattern_weights.get(pattern_name, self.DEFAULT_WEIGHT)
+        if not isinstance(weight, int | float) or not math.isfinite(weight):
+            return self.DEFAULT_WEIGHT
+        return max(self.MIN_WEIGHT, min(self.MAX_WEIGHT, weight))
 
     def update_pattern_weight(self, pattern_name: str, outcome: float) -> None:
         """Update a pattern's weight based on a conversational outcome.
@@ -2395,11 +2404,20 @@ class PatternWeights:
             with open(path, encoding="utf-8") as f:
                 data = json.load(f)
             loaded = data.get("weights", data) if isinstance(data, dict) else {}
-            self.pattern_weights = {
-                k: float(v)
-                for k, v in loaded.items()
-                if isinstance(k, str) and isinstance(v, int | float)
-            }
+            if not isinstance(loaded, dict):
+                logger.warning("Pattern weights file %s has a non-dict 'weights' field", path)
+                return
+            weights: dict[str, float] = {}
+            for key, value in loaded.items():
+                if not isinstance(key, str):
+                    continue
+                try:
+                    weight = float(value)
+                except (TypeError, ValueError):
+                    continue
+                if math.isfinite(weight):
+                    weights[key] = max(self.MIN_WEIGHT, min(self.MAX_WEIGHT, weight))
+            self.pattern_weights = weights
         except (OSError, json.JSONDecodeError, ValueError):
             logger.warning("Failed to load pattern weights from %s", path, exc_info=True)
 

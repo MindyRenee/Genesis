@@ -6177,7 +6177,7 @@ class FrontalLobe:
             context=perception.intent.value,
             confidence=prediction.confidence,
         )
-        self._update_pattern_weights(perception, monitor_error.error_magnitude)
+        self._update_pattern_weights(prediction, perception)
         # Self-esteem feedback: correctly predicting the user's
         # intent is an achievement; getting it wrong is a small
         # failure. This connects its predictive accuracy to its
@@ -6194,21 +6194,29 @@ class FrontalLobe:
             )
         return monitor_error
 
-    def _update_pattern_weights(self, perception: Perception, error_magnitude: float) -> None:
+    def _update_pattern_weights(self, prediction: Prediction, perception: Perception) -> None:
         """Goldstone perceptual learning over intent patterns.
 
         The categories that matched this utterance are nudged by how
         wrong the intent prediction turned out to be: a clean read
-        strengthens them, a misread weakens them. This is the
-        outcome half of the ``pattern_weights`` argument ``perceive``
-        already accepts — reliable patterns come to dominate the
-        probabilistic intent distribution.
+        strengthens them, a misread weakens them. The outcome is the
+        raw semantic mismatch between the predicted and perceived
+        intent — not the confidence-discounted ERN magnitude — so a
+        misread weakens the patterns even when the transition model
+        was unsure it would be right. This is the outcome half of
+        the ``pattern_weights`` argument ``perceive`` already accepts
+        — reliable patterns come to dominate the probabilistic
+        intent distribution.
         """
         pw = getattr(self, "_pattern_weights", None)
         names = getattr(perception, "matched_patterns", None)
         if pw is None or not names:
             return
-        outcome = max(-1.0, min(1.0, 1.0 - 2.0 * float(error_magnitude)))
+        predicted = prediction.expected_intents[0][0] if prediction.expected_intents else None
+        if predicted is None:
+            return
+        mismatch = self.error_monitor.mismatch(predicted, perception.intent.value)
+        outcome = max(-1.0, min(1.0, 1.0 - 2.0 * mismatch))
         for name in names:
             pw.update_pattern_weight(name, outcome)
 

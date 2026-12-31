@@ -52,6 +52,7 @@ directives that feed back into the cognition engine.
 
 from __future__ import annotations
 
+import re
 import time
 from collections import Counter, deque
 from dataclasses import dataclass, field
@@ -1193,6 +1194,18 @@ class ErrorMonitor:
         for channel in self._channel_demand:
             self._channel_demand[channel] *= decay
 
+    def mismatch(self, expected: str, actual: str) -> float:
+        """Raw semantic mismatch between two outcome strings (0..1).
+
+        This is the discrepancy :meth:`record_prediction` scales by
+        confidence to produce the ERN magnitude. Callers that need
+        the discrepancy itself — perceptual learning, where a wrong
+        read is wrong regardless of how confident the predictor was —
+        should use this rather than dividing the scaled magnitude
+        back out.
+        """
+        return self._compute_mismatch(expected, actual)
+
     def _compute_mismatch(self, expected: str, actual: str) -> float:
         """Compute the mismatch between expected and actual outcomes.
 
@@ -1211,8 +1224,8 @@ class ErrorMonitor:
         if expected.lower().strip() == actual.lower().strip():
             return 0.0
 
-        expected_words = set(expected.lower().split())
-        actual_words = set(actual.lower().split())
+        expected_words = set(re.findall(r"[a-z0-9]+", expected.lower()))
+        actual_words = set(re.findall(r"[a-z0-9]+", actual.lower()))
 
         if not expected_words and not actual_words:
             return 0.0

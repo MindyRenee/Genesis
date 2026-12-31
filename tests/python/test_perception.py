@@ -1,5 +1,6 @@
 """Perception bundle tests — perception, vision, visual cortex."""
 
+import json
 import logging
 import os
 import sys
@@ -502,6 +503,58 @@ def test_pattern_weights_load_missing_file() -> None:
     pw.load_weights("/nonexistent/path/weights.json")
     # Should not raise, weights remain default
     assert abs(pw.get("any") - 1.0) < 1e-9
+
+
+def test_pattern_weights_get_clamps_range() -> None:
+    """get() clamps out-of-range weights to [MIN_WEIGHT, MAX_WEIGHT]."""
+    pw = PatternWeights(weights={"greeting": 50.0, "farewell": -3.0})
+    assert pw.get("greeting") == PatternWeights.MAX_WEIGHT
+    assert pw.get("farewell") == PatternWeights.MIN_WEIGHT
+
+
+def test_pattern_weights_load_clamps_range() -> None:
+    """load_weights clamps persisted weights into the valid range."""
+    pw = PatternWeights()
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
+        path = f.name
+    try:
+        with open(path, "w") as f:
+            json.dump({"weights": {"greeting": 50.0, "farewell": -3.0, "emotion": 1.2}}, f)
+        pw.load_weights(path)
+        assert pw.get("greeting") == PatternWeights.MAX_WEIGHT
+        assert pw.get("farewell") == PatternWeights.MIN_WEIGHT
+        assert abs(pw.get("emotion") - 1.2) < 1e-9
+    finally:
+        os.unlink(path)
+
+
+def test_pattern_weights_load_rejects_non_finite() -> None:
+    """load_weights skips NaN/inf weights instead of poisoning scoring."""
+    pw = PatternWeights()
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
+        path = f.name
+    try:
+        with open(path, "w") as f:
+            json.dump({"weights": {"greeting": float("nan"), "emotion": 1.5}}, f)
+        pw.load_weights(path)
+        assert abs(pw.get("greeting") - PatternWeights.DEFAULT_WEIGHT) < 1e-9
+        assert abs(pw.get("emotion") - 1.5) < 1e-9
+    finally:
+        os.unlink(path)
+
+
+def test_pattern_weights_load_non_dict_weights() -> None:
+    """A non-dict 'weights' field is ignored, leaving weights untouched."""
+    pw = PatternWeights(weights={"greeting": 1.5})
+    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as f:
+        path = f.name
+    try:
+        with open(path, "w") as f:
+            json.dump({"weights": [1.0, 2.0]}, f)
+        pw.load_weights(path)
+        assert abs(pw.get("greeting") - 1.5) < 1e-9
+    finally:
+        os.unlink(path)
 
 
 # ═══════════════════════════════════════════════════════════════════
