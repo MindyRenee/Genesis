@@ -425,6 +425,9 @@ def _apply_evoked_resets(sig: FieldProbeSignature) -> None:
 # tick — prompt, not the 5 s staleness fade.
 _emit_consent_until = 0.0
 _emit_consent_lock = threading.Lock()
+# Last gate reading — the open/close edges are what get logged;
+# the per-tick state itself is silence, not news.
+_emit_consented_prev = False
 
 
 def grant_emission(seconds: float) -> None:
@@ -436,13 +439,34 @@ def grant_emission(seconds: float) -> None:
     """
     global _emit_consent_until
     with _emit_consent_lock:
+        was_open = time.monotonic() < _emit_consent_until
         _emit_consent_until = max(_emit_consent_until, time.monotonic() + max(0.0, seconds))
+    if was_open:
+        logger.debug("emission consent extended — %.0fs", seconds)
+    else:
+        logger.info("emission consent granted — %.0fs window", seconds)
 
 
 def emission_consented() -> bool:
     """Whether an emission consent window is currently open."""
     with _emit_consent_lock:
         return time.monotonic() < _emit_consent_until
+
+
+def _emission_gate() -> tuple[bool, bool]:
+    """(consented, gate_changed) — the edge, for transition logging.
+
+    ``apply_field_stimulus`` asks every tick; only the flips are
+    events worth a log line — a granted window droning for its full
+    length is the designed behavior, a gate that never closes is
+    the bug this exists to catch.
+    """
+    global _emit_consented_prev
+    with _emit_consent_lock:
+        consented = time.monotonic() < _emit_consent_until
+        changed = consented != _emit_consented_prev
+        _emit_consented_prev = consented
+        return consented, changed
 
 
 def _current_spectrum() -> list[float] | None:
@@ -566,10 +590,20 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
                 from dataclasses import replace
 
                 emit_sig = replace(sig, carrier_freq=centroid)
-            if emission_consented():
+            consented, gate_changed = _emission_gate()
+            if consented:
+                if gate_changed:
+                    lit = sum(1 for v in (spectrum or []) if v > 0.5)
+                    logger.info(
+                        "field emission open — carrier %.2f Hz, %d bands lit",
+                        emit_sig.carrier_freq,
+                        lit,
+                    )
                 _sound_emit(emit_sig, spectrum)
                 _radio_emit(emit_sig, spectrum, color=color)
             else:
+                if gate_changed:
+                    logger.info("field emission closed — emitters silenced")
                 _sound_silence()
                 _radio_silence()
         except Exception as e:  # noqa: BLE001 — absent channel, any cause

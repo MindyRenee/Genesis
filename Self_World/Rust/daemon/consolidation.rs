@@ -332,10 +332,17 @@ pub fn compute_compact_tag(full_tag: &[f32; LTM_TAG_SIZE]) -> [f32; 4] {
     // Positive: DA 0.25, SRT 0.25, OXY 0.10, END 0.15, NE 0.10
     // Negative: CORT -0.35, glutamate excess -0.15
     // Synergy: DA × SRT × 0.10
+    // Serotonin stress buffer: elevated 5-HT tone softens the cortisol
+    // valence drag (SEROTONIN_STRESS_BUFFER × normalized excess), the
+    // same term recompute_derived applies.
     let glu_excess = (glu - 0.70).max(0.0);
     let da_srt_synergy = da * srt * 0.10;
+    let srt_base =
+        crate::neurochemical::spec::spec(crate::neurochemical::serotonin::INDEX).baseline;
+    let srt_excess = ((srt - srt_base) / (1.0 - srt_base)).clamp(0.0, 1.0);
     let valence = da * 0.25 + srt * 0.25 + oxy * 0.10 + end * 0.15 + ne * 0.10
         - crate::state::neurochemical::cortisol_stress_fraction(cort) * 0.35
+            * (1.0 - crate::state::neurochemical::SEROTONIN_STRESS_BUFFER * srt_excess)
         - glu_excess * 0.15
         + da_srt_synergy;
 

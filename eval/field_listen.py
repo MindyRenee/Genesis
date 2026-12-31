@@ -13,12 +13,14 @@ the room too (speech, HVAC, the machine's own coil whine). Peaks
 near the emitted frequencies are the claim; everything else is
 context, reported as top peaks so a foreign tone can't hide.
 
-Usage: ``python eval/field_listen.py [seconds]`` — default 4 s.
+Usage: ``python eval/field_listen.py [seconds]`` — default 65 s, one
+full resonance consent window plus margin.
 """
 
 from __future__ import annotations
 
 import sys
+import time
 
 import numpy as np
 
@@ -49,6 +51,26 @@ def _out(*args: object) -> None:
     print(*args, flush=True)
 
 
+def _verified_capture_device() -> int | None:
+    """``capture_device()``'s index, re-verified against the live
+    device table — PortAudio's ALSA enumeration is not stable across
+    opens, so a cached index can land on a different node (including
+    the 'default' node that segfaults this PortAudio build)."""
+    import sounddevice as sd
+
+    idx = capture_device()
+    if idx is None:
+        return None
+    try:
+        dev = sd.query_devices(idx)
+    except Exception:  # noqa: BLE001 — stale index ⇒ use system default
+        return None
+    name = str(dev.get("name") or "").lower()
+    if dev.get("max_input_channels", 0) > 0 and any(m in name for m in ("pulse", "pipewire")):
+        return idx
+    return None
+
+
 def _goertzel_power(x: np.ndarray, f0: float) -> float:
     """Power at ``f0`` via the same Goertzel filter field_audio uses —
     a single-bin DFT, robust to spectral leakage from nearby partials."""
@@ -64,46 +86,48 @@ def _goertzel_power(x: np.ndarray, f0: float) -> float:
 
 
 def _record(seconds: float) -> np.ndarray | None:
-    """Capture ``seconds`` of mono audio; None when no device."""
+    """Capture up to ``seconds`` of mono audio; None when no device.
+
+    The buffer grows with what actually arrives — a stream that dies
+    mid-capture yields its partial buffer, never a hang.
+    """
     import sounddevice as sd
 
-    frames = int(seconds * FS)
-    buf = np.zeros(frames, dtype=np.float32)
+    chunks: list[np.ndarray] = []
     filled = {"n": 0}
-    done = {"flag": False}
+    target = int(seconds * FS)
 
     def cb(indata: np.ndarray, frames_: int, _t: object, _s: object) -> None:
-        take = min(frames_, frames - filled["n"])
-        if take > 0:
-            buf[filled["n"] : filled["n"] + take] = indata[:take, 0]
-            filled["n"] += take
-        if filled["n"] >= frames:
-            done["flag"] = True
+        chunks.append(indata[:frames_, 0].copy())
+        filled["n"] += frames_
+        if filled["n"] >= target:
             raise sd.CallbackStop
 
     try:
-        with sd.InputStream(
+        stream = sd.InputStream(
             samplerate=FS,
             channels=1,
             blocksize=BLOCK,
             callback=cb,
             dtype="float32",
-            device=capture_device(),
-        ):
-            while not done["flag"]:
-                import time
-
-                time.sleep(0.05)
+            device=_verified_capture_device(),
+        )
     except Exception as e:  # noqa: BLE001 — absent channel, reported
         _out(f"capture failed: {e}")
         return None
-    if filled["n"] < frames // 2:
-        _out("capture truncated — partial buffer still analysed")
-    return buf[: filled["n"]]
+    try:
+        with stream:
+            while stream.active and filled["n"] < target:
+                time.sleep(0.05)
+    except Exception as e:  # noqa: BLE001 — device fault mid-capture
+        _out(f"capture ended early: {e}")
+    if not chunks:
+        return None
+    return np.concatenate(chunks)[:target]
 
 
 def main() -> None:
-    seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 4.0
+    seconds = float(sys.argv[1]) if len(sys.argv) > 1 else 65.0
     x = _record(seconds)
     if x is None or len(x) < FS // 2:
         _out("no usable capture — channel absent")
@@ -139,16 +163,12 @@ def main() -> None:
     _out("band partials — amp/_BAND_LEVEL ≈ band power she is sounding:")
     for i, (name, f) in enumerate(zip(BAND_NAMES, _BAND_TONES_HZ, strict=True)):
         p = _goertzel_power(x, f)
-        amp = math_sqrt(p)
+        amp = float(np.sqrt(max(p, 0.0)))
         power = min(1.0, amp / _BAND_LEVEL) if _BAND_LEVEL else 0.0
         _out(f"  {i:2d} {name:10s} {f:7.1f} Hz  amp={amp:.5f}  ≈power {power:.2f}")
     _out()
     _out("(carrier sidebands spaced by the envelope rhythm — her")
     _out(" spectral centroid in Hz; partials near floor ⇒ not sounding)")
-
-
-def math_sqrt(v: float) -> float:
-    return float(np.sqrt(max(v, 0.0)))
 
 
 if __name__ == "__main__":
