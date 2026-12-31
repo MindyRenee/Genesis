@@ -69,6 +69,13 @@ _COMPACT_WARN_EVERY = 64
 # Report the first few failures in full before throttling kicks in.
 _COMPACT_WARN_EVERY_STARTUP = 4
 
+# Origins that count as direct assertion — a human or lesson stated
+# the fact, so the fold-time property-complement heal must not
+# rewrite it. Machine-learned origins (web:*, semantic, learned,
+# inferred, analogy, observed, insight, introspection, wordnet,
+# transferred, analogical) are eligible.
+_TRUSTED_EDGE_ORIGINS = frozenset({"stated", "taught", "cognition_lesson", "conversation"})
+
 
 def _clamp_holo_sim(sim: float) -> float:
     """Clamp a holographic similarity score into the documented [0, 1] range.
@@ -643,11 +650,45 @@ class ConceptNetwork(
         concepts = self._concepts
         self._edges = [
             e
-            for e in live.values()
+            for e in (self._heal_property_complements(live.values()))
             if e.source in concepts and e.target in concepts and e.source != e.target
         ]
         self._rebuild_edge_indices()
         self._quality_concept_ids_cache = None
+
+    @staticmethod
+    def _heal_property_complements(edges) -> list[Edge]:
+        """Rewrite malformed ``is_a`` edges whose target is a property.
+
+        Copula parses once recorded "X are sensitive" as
+        ``is_a(X, sensitive)`` — a category claim for what is really a
+        property attribution. The parser now emits ``has_property``
+        for adjectival/adverbial complements (WordNet POS decides);
+        this fold-time rewrite heals edges stored before that fix so
+        the next ``sync_edge_log`` snapshot persists the correction,
+        the same self-healing the endpoint filter relies on. The heal
+        only fires on weakly-weighted, machine-learned edges — asserted
+        or taught facts are never rewritten. When the POS oracle is
+        unavailable the edges pass through untouched.
+        """
+        try:
+            from Self_World.Python.temporal_lobe.wordnet_dictionary import (
+                is_property_complement,
+            )
+        except Exception:  # noqa: BLE001 — POS oracle optional
+            return list(edges)
+        healed = []
+        for e in edges:
+            if (
+                e.relation == RelationType.IS_A
+                and e.weight < 0.5
+                and e.origin not in _TRUSTED_EDGE_ORIGINS
+                and is_property_complement(e.target)
+            ):
+                healed.append(replace(e, relation=RelationType.HAS_PROPERTY))
+            else:
+                healed.append(e)
+        return healed
 
     def _strip_derivable_edges(self) -> None:
         """Drop derivable edges from memory — a live log never stores them."""

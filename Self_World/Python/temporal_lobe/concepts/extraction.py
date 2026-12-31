@@ -49,6 +49,49 @@ def _plausible_entity(name: str) -> bool:
     return len(name) >= 3 and name[0].isalpha() and not any(ch.isdigit() for ch in name)
 
 
+def _is_property_complement(word: str) -> bool:
+    """Lazy WordNet-backed copula-complement check.
+
+    ``wordnet_dictionary`` is imported lazily: the concepts package is
+    a dependency of much of temporal_lobe, and a top-level import
+    would couple parse order to NLTK availability.
+    """
+    try:
+        from Self_World.Python.temporal_lobe.wordnet_dictionary import (
+            is_property_complement,
+        )
+    except Exception:  # noqa: BLE001 — POS oracle optional
+        return False
+    return is_property_complement(word)
+
+
+# The span between a pattern's subject and object groups for the
+# bare plural copula: " are ", " are a ", " were the ". Anything
+# longer (" is a kind of ", " denotes ", " include ") marks a
+# keyword or article'd pattern whose object is a noun phrase.
+_BARE_PLURAL_COPULA_RE = re.compile(r"^\s+(?:are|were)\s+(?:(?:a|an|the)\s+)?$")
+
+
+def _is_bare_plural_copula(m: re.Match, clause: str, group_order: tuple[int, int, int]) -> bool:
+    """True when the matched IS_A pattern is the bare plural copula.
+
+    Only ``X are Y`` / ``X were Y`` admits an adjectival complement;
+    every other IS_A pattern (``is a kind of``, ``types of X include``,
+    ``is a|an|the``, ``denotes``, ``known as``) constructs its object
+    as a noun phrase where IS_A is correct by form.
+    """
+    g_subj, g_obj = group_order[0], group_order[2]
+    s1, e1 = m.span(g_subj)
+    s2, e2 = m.span(g_obj)
+    if e1 <= s2:
+        between = clause[e1:s2]
+    elif e2 <= s1:
+        between = clause[e2:s1]
+    else:
+        return False
+    return bool(_BARE_PLURAL_COPULA_RE.fullmatch(between))
+
+
 class ExtractionMixin:
     """Mixin for :class:`ConceptNetwork` — see module docstring."""
 
@@ -705,6 +748,15 @@ class ExtractionMixin:
             if primary_subj in _FUNCTION_WORDS:
                 continue
 
+            # A bare plural copula ("X are Y") with an adjectival
+            # complement is a property attribution, not a category
+            # claim — "eyes are sensitive" recorded as
+            # ``is_a(eyes, sensitive)`` was recited as "eyes is a kind
+            # of sensitive". Keyword patterns ("is a kind of", "types
+            # of X include") and article'd complements keep IS_A:
+            # their objects are noun phrases by construction.
+            is_bare_plural_copula = _is_bare_plural_copula(m, clause, group_order)
+
             # Emit one edge per (subject_item, object_item) pair.
             for subj in subj_items:
                 if subj in _FUNCTION_WORDS:
@@ -718,7 +770,14 @@ class ExtractionMixin:
                     if pair_key in seen_pairs:
                         continue
                     seen_pairs.add(pair_key)
-                    results.append((subj, rel_type, tgt))
+                    eff_rel = rel_type
+                    if (
+                        rel_type == RelationType.IS_A
+                        and is_bare_plural_copula
+                        and _is_property_complement(tgt)
+                    ):
+                        eff_rel = RelationType.HAS_PROPERTY
+                    results.append((subj, eff_rel, tgt))
 
             break  # one pattern per clause
 

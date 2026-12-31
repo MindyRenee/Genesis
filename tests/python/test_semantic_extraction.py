@@ -8,6 +8,8 @@ somatosensory system") that were stored as concept-network edges. The
 article must be a complete word: ``(?:(?:a|an|the)\s+)?``.
 """
 
+import pytest
+
 from Inner_World.Python.memory.semantic import SemanticMemory
 
 
@@ -52,3 +54,40 @@ def test_legitimate_articles_still_strip() -> None:
         (f.subject, f.relation, f.object) for f in memory.extract_facts("The brain has the cortex.")
     }
     assert ("brain", "has_property", "cortex") in facts
+
+
+def _wordnet_pos_oracle_available() -> bool:
+    try:
+        from nltk.corpus import wordnet as wn
+
+        return bool(wn.synsets("sensitive"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def test_copula_property_complement_is_has_property() -> None:
+    """ "Eyes are sensitive" is a property, not a category.
+
+    The plural copula pattern once emitted ``is_a(eyes, sensitive)``;
+    she recited it as "eyes is a kind of sensitive". WordNet POS
+    routes adjectival complements to ``has_property``.
+    """
+    if not _wordnet_pos_oracle_available():
+        pytest.skip("WordNet corpus unavailable")
+    memory = SemanticMemory()
+    facts = {
+        (f.subject, f.relation, f.object)
+        for f in memory.extract_facts("My eyes are sensitive.")
+        if f.subject == "eyes"
+    }
+    assert ("eyes", "has_property", "sensitive") in facts
+    assert not any(rel == "is_a" and obj == "sensitive" for _, rel, obj in facts)
+
+
+def test_copula_category_complement_stays_is_a() -> None:
+    """Noun-dominant complements keep is_a even with the oracle live."""
+    if not _wordnet_pos_oracle_available():
+        pytest.skip("WordNet corpus unavailable")
+    memory = SemanticMemory()
+    facts = {(f.subject, f.relation, f.object) for f in memory.extract_facts("Cats are mammals.")}
+    assert ("cats", "is_a", "mammals") in facts

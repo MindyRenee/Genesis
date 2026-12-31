@@ -88,6 +88,7 @@ pub struct SystemEngine {
 }
 
 impl SystemEngine {
+    /// Zero.
     pub fn zero(layer_count: usize, dimension: usize) -> Self {
         Self {
             couplings: vec![vec![vec![vec![0.0; dimension]; dimension]; layer_count]; layer_count],

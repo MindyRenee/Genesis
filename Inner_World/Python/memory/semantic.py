@@ -748,6 +748,8 @@ class SemanticMemory:
     def _extract_is_a_facts(self, clause: str, now_ms: int, facts: list[Fact]) -> None:
         """Extract is_a facts (indefinite, plural, relational) from the clause."""
         # "X is a/an Y" / "X was a/an Y" → is_a (indefinite category).
+        # The article marks a noun phrase — adjectival complements
+        # cannot appear here, so no property check is needed.
         for m in _IS_A_RE.finditer(clause):
             subj, obj = _normalise_pair(m.group(1), m.group(2))
             if subj and obj:
@@ -772,7 +774,7 @@ class SemanticMemory:
                 facts.append(
                     Fact(
                         subject=subj,
-                        relation="is_a",
+                        relation=_copula_relation(obj),
                         object=obj,
                         confidence=0.35,
                         extracted_at=now_ms,
@@ -1577,6 +1579,39 @@ def _strip_article(phrase: str) -> str:
         if phrase.startswith(article):
             return phrase[len(article) :].strip()
     return phrase
+
+
+_PROPERTY_HEAD_RE = regex.compile(
+    r"^(\p{L}[\w]*)\s+(?:to|of|in|on|for|with|by|from|at|as|than)\b",
+    re.IGNORECASE,
+)
+
+
+def _copula_relation(obj: str) -> str:
+    """Relation for a copula complement: is_a for categories,
+    has_property for adjectival/adverbial complements.
+
+    "Eyes are sensitive" attributes a property — storing it as
+    ``is_a(eyes, sensitive)`` produced category claims she recited
+    as knowledge ("eyes is a kind of sensitive"). WordNet POS
+    decides; when the oracle is unavailable the historical is_a
+    mapping stands. A multiword complement headed by a property
+    word plus a preposition ("sensitive to bright light") is still
+    a property attribution; other multiword objects are noun
+    phrases where is_a can stand.
+    """
+    try:
+        from Self_World.Python.temporal_lobe.wordnet_dictionary import (
+            is_property_complement,
+        )
+    except Exception:  # noqa: BLE001 — POS oracle optional
+        return "is_a"
+    if is_property_complement(obj):
+        return "has_property"
+    head = _PROPERTY_HEAD_RE.match(obj)
+    if head and is_property_complement(head.group(1)):
+        return "has_property"
+    return "is_a"
 
 
 def _relation_to_edge(relation: str) -> RelationType | None:

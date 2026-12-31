@@ -907,6 +907,67 @@ def test_parse_relationships_still_extracts_real_concepts() -> None:
     ), f"Should extract 'fire causes smoke', got {results}"
 
 
+def _wordnet_pos_oracle_available() -> bool:
+    """The copula-complement check is WordNet-backed; skip without it."""
+    try:
+        from nltk.corpus import wordnet as wn
+
+        return bool(wn.synsets("sensitive"))
+    except Exception:  # noqa: BLE001
+        return False
+
+
+def test_parse_relationships_property_complement_is_has_property() -> None:
+    """Adjectival copula complements are properties, not categories.
+
+    "Eyes are sensitive" used to parse as ``is_a(eyes, sensitive)`` —
+    a category claim she then recited as knowledge ("eyes is a kind
+    of sensitive"). WordNet POS routes property complements to
+    ``has_property``; real categories keep ``is_a``.
+    """
+    if not _wordnet_pos_oracle_available():
+        pytest.skip("WordNet corpus unavailable")
+    network = ConceptNetwork()
+
+    results = network.parse_relationships("The eyes are sensitive to bright light.")
+    assert ("eyes", RelationType.HAS_PROPERTY, "sensitive") in results, results
+
+    results = network.parse_relationships("Water is a liquid.")
+    assert ("water", RelationType.IS_A, "liquid") in results, results
+
+    results = network.parse_relationships("Cats are mammals.")
+    assert ("cats", RelationType.IS_A, "mammals") in results, results
+
+
+def test_edge_log_load_heals_property_complement_is_a() -> None:
+    """Stored ``is_a(X, <adjective>)`` edges reload as has_property.
+
+    Edges written before the parser fix carry the malformed relation
+    in the canonical log; the fold-time heal rewrites them so the
+    next snapshot persists the correction.
+    """
+    if not _wordnet_pos_oracle_available():
+        pytest.skip("WordNet corpus unavailable")
+    with tempfile.TemporaryDirectory() as tmpdir:
+        log = open_edge_log(tmpdir)
+        log.assert_edge("eyes", "sensitive", RelationType.IS_A, 0.35, "web:test", 1)
+        log.assert_edge("water", "liquid", RelationType.IS_A, 0.8, "stated", 1)
+        log.sync()
+
+        net = ConceptNetwork()
+        net.add_concept("eyes", confidence=0.5, origin="learned")
+        net.add_concept("sensitive", confidence=0.5, origin="learned")
+        net.add_concept("water", confidence=0.5, origin="learned")
+        net.add_concept("liquid", confidence=0.5, origin="learned")
+        net.attach_edge_log(log)
+
+        rels = {(e.source, e.relation, e.target) for e in net.get_edges("eyes", "out")}
+        assert ("eyes", RelationType.HAS_PROPERTY, "sensitive") in rels, rels
+        rels = {(e.source, e.relation, e.target) for e in net.get_edges("water", "out")}
+        assert ("water", RelationType.IS_A, "liquid") in rels, rels
+        log.close()
+
+
 # ═══════════════════════════════════════════════════════════════════
 # Cortical tick — continuous dynamical evolution
 # ═══════════════════════════════════════════════════════════════════
@@ -3338,15 +3399,18 @@ def test_reporting_prefix_trimmed_from_subject() -> None:
     """
     sm = SemanticMemory()
     facts = sm.extract_facts("i think that ferrets are cute")
-    assert _find(facts, "ferrets", "is_a", "cute")
+    # "cute" is a property complement — has_property when the WordNet
+    # POS oracle is available, is_a otherwise; either way the subject
+    # must be trimmed to "ferrets".
+    assert any(f.subject == "ferrets" and f.object == "cute" for f in facts)
     assert not any("think" in f.subject or "i " in f.subject for f in facts)
 
 
 def test_said_that_prefix_trimmed() -> None:
-    """ "She said that cats are nice" → is_a(cats, nice)."""
+    """ "She said that cats are nice" → fact about cats, not 'she said that cats'."""
     sm = SemanticMemory()
     facts = sm.extract_facts("she said that cats are nice")
-    assert _find(facts, "cats", "is_a", "nice")
+    assert any(f.subject == "cats" and f.object == "nice" for f in facts)
 
 
 def test_pronoun_subject_rejected() -> None:

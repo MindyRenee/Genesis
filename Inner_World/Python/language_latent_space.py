@@ -182,6 +182,13 @@ class LanguageLatentSpace:
     def observe(
         self, text: str, comprehension: Any, *, direction: str = "inbound"
     ) -> dict[str, Any]:
+        """Observe.
+
+        Args:
+            text: The text to process.
+            comprehension: The comprehension.
+            direction: The direction.
+        """
         with self._lock:
             return self._observe(text, comprehension, direction=direction)
 

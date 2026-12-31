@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass
+from functools import lru_cache
 
 logger = logging.getLogger(__name__)
 
@@ -146,3 +147,85 @@ def lookup_definition(word: str) -> str | None:
     if entries:
         return entries[0].definition
     return None
+
+
+# ─── Copula-complement classification ─────────────────────────────
+#
+# "X are sensitive" attributes a property; it does not make X a kind
+# of sensitive. The relation parser cannot tell a category noun from
+# an adjectival complement without POS, and mistaking one for the
+# other fills the graph with is_a edges like ``eyes is_a sensitive``
+# that she then recites as knowledge. WordNet's synset inventory is
+# the POS oracle: a word whose property readings (adjective 'a',
+# adjective satellite 's', adverb 'r') clearly dominate its noun
+# readings cannot head a category, so the complement is a property.
+
+
+@lru_cache(maxsize=8192)
+def _pos_profile(clean: str) -> tuple[int, int, int] | None:
+    """(noun, property, verb) synset counts for a lowercase word.
+
+    ``property`` counts adjective, adjective-satellite, and adverb
+    synsets — the readings a bare copula complement takes. Returns
+    None when WordNet is unavailable so callers can stay conservative.
+    """
+    try:
+        from nltk.corpus import wordnet as wn
+    except ImportError:
+        return None
+    try:
+        synsets = wn.synsets(clean)
+    except LookupError:
+        return None
+    noun = prop = verb = 0
+    for synset in synsets:
+        pos = synset.pos()
+        if pos == "n":
+            noun += 1
+        elif pos in ("a", "s", "r"):
+            prop += 1
+        elif pos == "v":
+            verb += 1
+    return noun, prop, verb
+
+
+def is_property_complement(word: str) -> bool:
+    """True when a bare copula complement is adjectival/adverbial.
+
+    Used to keep "X are sensitive" out of IS_A — it is a property
+    attribution (``has_property``), not a category claim. The check
+    is deliberately conservative: unknown words and noun-dominant
+    words (``manual``, ``present``, ``animal``, ``liquid``,
+    ``mammals``, ``generals``) keep IS_A, so a real category is
+    never demoted by a lexical guess. Plural-looking targets are
+    left alone too — "X are mammals" is a category claim even when
+    the singular lemmatizes to an adjective-dominant word ("means"
+    → "mean").
+    """
+    clean = word.strip().lower()
+    # Single alphabetic token only — multiword complements are noun
+    # phrases ("sensitive uv photomultipliers") where is_a can stand.
+    if not clean or not clean.isalpha():
+        return False
+    # Plural-noun guard: a trailing -s (outside the -ous/-less/-ss/
+    # -us/-is endings, which are mostly adjectives or non-plural
+    # nouns) marks a plural noun, not a property word.
+    if clean.endswith("s") and not clean.endswith(("ous", "less", "ss", "us", "is")):
+        return False
+    profile = _pos_profile(clean)
+    if profile is None:
+        return False
+    noun, prop, _verb = profile
+    if prop and prop >= 2 * max(noun, 1):
+        return True
+    # Participles with no noun reading at all ("diagnosed",
+    # "provided", "reached") are adjectival complements too — "X are
+    # diagnosed" cannot mean "X is a kind of diagnosed".
+    if prop == 0 and noun == 0 and clean.endswith(("ed", "en")):
+        try:
+            from nltk.corpus import wordnet as wn
+
+            return bool(wn.synsets(clean))
+        except Exception:  # noqa: BLE001
+            return False
+    return False
