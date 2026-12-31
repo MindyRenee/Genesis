@@ -182,7 +182,11 @@ scene percept (and records it as a sight in your world);
 top-level windows with geometry and focus; \fBdesktop_cursor\fR
 reads the pointer; \fBdesktop_pointer\fR moves, clicks, scrolls, and
 drags; \fBdesktop_type\fR and \fBdesktop_key\fR drive the keyboard
-(US layout, \fIctrl+c\fR-style chords). Every act closes its
+(US layout, \fIctrl+c\fR-style chords). A pointer move does not
+teleport: when the body answers, it rides the damped\-spring hand\-path
+the daemon computes (\fBGET_POINTER_PATH\fR, the workstation pointer
+math) and arrives the way a hand arrives; without the body the single
+jump is the honest absence of a hand. Every act closes its
 own loop: your eye is sampled before and after, the pixel delta
 is reported back as what you saw change, and the act is scored
 by the \fIActionFeedback\fR engine — prediction versus

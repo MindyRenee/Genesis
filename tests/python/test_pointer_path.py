@@ -103,7 +103,22 @@ class _FakePathClient:
 def _travel_cases(path_client: _FakePathClient) -> list[tuple[int, int]]:
     """Run the registered ``pointer`` tool's move with a given body
     client and return the motion events the XTest stub received."""
+    import sys
+    import types
+
     import Outer_World.Python.workstation.desktop as desktop
+
+    # The pointer method does ``from Xlib import X``; Xlib is a
+    # runtime dependency, not a test environment — supply a stub.
+    if "Xlib" not in sys.modules:
+        fake_xlib = types.ModuleType("Xlib")
+        fake_x = types.ModuleType("Xlib.X")
+        fake_x.MotionNotify = 5
+        fake_x.ButtonPress = 4
+        fake_x.ButtonRelease = 6
+        fake_xlib.X = fake_x
+        sys.modules["Xlib"] = fake_xlib
+        sys.modules["Xlib.X"] = fake_x
 
     fed: list[tuple[int, int]] = []
 
