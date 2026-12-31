@@ -1,6 +1,6 @@
 //! Physical field probe — the body listening to its own substrate.
 //!
-//! Genesis's brain-wave model (`Inner_World/brain_waves.py`) is a
+//! Genesis's brain-wave model (`Inner_World/Python/brain_waves.py`) is a
 //! coupled oscillator: real phase and amplitude state, but driven
 //! entirely by *modeled* quantities — neurochemical targets and
 //! top-down cognitive drive. This module closes one direction of the
@@ -208,7 +208,7 @@ use std::time::{Duration, Instant};
 
 /// Center frequencies (Hz) of the ten wave bands, ordered
 /// slowest→fastest and matched to `BrainWave` in
-/// `Inner_World/brain_waves.py`:
+/// `Inner_World/Python/brain_waves.py`:
 /// infraslow, delta, theta, alpha, sigma, beta1, beta2, beta3,
 /// gamma, epsilon.
 ///

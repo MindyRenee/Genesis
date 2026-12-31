@@ -1061,6 +1061,10 @@ class CoreState:
         min_size = _SNAPSHOT_V2_SIZE if version >= 2 else _SNAPSHOT_V1_SIZE
         if state_size < min_size:
             raise ValueError(f"CoreStateSnapshot state_size {state_size} smaller than v{version}")
+        if len(data) < state_size:
+            raise ValueError(
+                f"CoreStateSnapshot truncated: state_size {state_size}, got {len(data)}"
+            )
 
         created_at = _U64.unpack(data[16:24])[0]
         last_updated = _U64.unpack(data[24:32])[0]
@@ -1365,10 +1369,7 @@ class BodyState:
             "thermal_t85_s": -1.0,
             "thermal_t95_s": -1.0,
         }
-        if len(data) >= 58 and _U32.unpack(data[54:58])[0] == len(data) - 58:
-            desc_len = _U32.unpack(data[54:58])[0]
-            fields["description"] = data[58 : 58 + desc_len].decode("utf-8", errors="replace")
-        elif len(data) >= 153 and _U32.unpack(data[149:153])[0] == len(data) - 153:
+        if len(data) >= 153 and _U32.unpack(data[149:153])[0] == len(data) - 153:
             # v5 — the v4 layer plus the thermal forecast tail.
             # Checked before v4: on a v5 packet the bytes at
             # 120–148 are the thermal fields, not desc_len.
@@ -1459,6 +1460,9 @@ class BodyState:
             )
             desc_len = _U32.unpack(data[74:78])[0]
             fields["description"] = data[78 : 78 + desc_len].decode("utf-8", errors="replace")
+        elif len(data) >= 58 and _U32.unpack(data[54:58])[0] == len(data) - 58:
+            desc_len = _U32.unpack(data[54:58])[0]
+            fields["description"] = data[58 : 58 + desc_len].decode("utf-8", errors="replace")
         else:
             raise ValueError(f"BodyState desc_len inconsistent with packet size {len(data)}")
         return fields
@@ -2109,8 +2113,8 @@ class BodyControlState:
 
 @dataclass(frozen=True, slots=True)
 class FieldProbeSignature:
-    """The body's real measured substrate dynamics (v5: 328 B; v4: 308;
-    v3: 195; v2: 114; v1: 102).
+    """The body's real measured substrate dynamics (v6: 408 B; v5: 328;
+    v4: 308; v3: 195; v2: 114; v1: 102).
 
     Produced by the daemon's field-probe thread: band energies of real
     fast channels — instruction throughput, scheduler jitter, and
@@ -2287,7 +2291,11 @@ class FieldProbeSignature:
         present = data[307]
         fields: dict[str, Any] = {}
         if present & 0x01:
-            fields.update(rf_flux_bands=fbands, rf_bytes_s=scal[0], rf_sensor_hz=scal[4])
+            fields.update(rf_flux_bands=fbands, rf_bytes_s=scal[0])
+        # rf_sensor_hz is the RSSI/iw-station read cadence, not the
+        # wlan byte-flux channel — it is gated on those presence bits.
+        if present & 0x02 or present & 0x80:
+            fields["rf_sensor_hz"] = scal[4]
         if present & 0x02:
             fields.update(rf_rssi_bands=rbands, rf_rssi_dbm=scal[1])
         if present & 0x04:

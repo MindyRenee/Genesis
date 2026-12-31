@@ -5,7 +5,7 @@
 //! even-odd scanline conversion. This is the paper under the brush —
 //! geometry decides *where*, alpha decides *how much*.
 
-use crate::art::color::linear_to_srgb;
+use crate::outer_world::art::color::linear_to_srgb;
 
 /// One pixel: straight-alpha RGBA, each channel in `[0, 1]`, linear
 /// light (not gamma-encoded — encode at export, not at paint time).

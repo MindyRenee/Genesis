@@ -58,6 +58,7 @@ fn value_key(board: &str, mv: &str) -> String {
 }
 
 impl GameMemory {
+    /// New.
     pub fn new(game_id: impl Into<String>) -> Self {
         Self {
             game_id: game_id.into(),

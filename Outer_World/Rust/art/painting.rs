@@ -11,7 +11,7 @@
 //! side takes the roll as a parameter so the same math runs in tests
 //! and in her body without an RNG dependency.
 
-use crate::art::color::hsv_to_rgb;
+use crate::outer_world::art::color::hsv_to_rgb;
 
 /// Probability per mark that a sitting ends.
 pub const P_SIT_END: f64 = 0.12;

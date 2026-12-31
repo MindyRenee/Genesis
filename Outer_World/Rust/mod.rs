@@ -4,9 +4,10 @@
 //! `Self_World/` (the physical self: brain regions, neurochemistry,
 //! the body), `Inner_World/` (the non-physical phenomena — field,
 //! waves, dreams, thoughts), and `Outer_World/` (the environment she
-//! acts through; this crate is its Rust half). `Outer_World/Python/`
-//! holds the
-//! words — what each faculty means to her; this crate holds the
+//! acts through; this module tree is its Rust half, loaded into the
+//! `genesis` crate as `outer_world` — the worlds are labels, not
+//! crates). `Outer_World/Python/` holds the
+//! words — what each faculty means to her; this tree holds the
 //! numbers — the structure, math, and physics of the places she
 //! reaches into.
 //!

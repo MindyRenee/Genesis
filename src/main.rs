@@ -132,8 +132,7 @@ fn main() {
     // three waking binaries in one cargo call and marks that with
     // GENESIS_RUST_PREBUILT; rebuilding here would link the crate again.
     // A bare `cargo run` has no prebuild, so it builds only the daemon,
-    // the eye, and the body library — not the maintenance tools or
-    // outer-world crate.
+    // the eye, and the body library — not the maintenance tools.
     let rust_prebuilt = env::var("GENESIS_RUST_PREBUILT").as_deref() == Ok("1");
     // Consume the marker: the embedded mind and anything she spawns must
     // not inherit a skipped build.

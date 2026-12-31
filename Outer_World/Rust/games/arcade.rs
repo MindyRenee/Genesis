@@ -12,10 +12,10 @@
 //! scorecard's own `(baseline/actions)²` capped at 1.15, so her
 //! dopamine matches what she is actually scored on.
 
-use crate::games::memory::{
+use crate::outer_world::games::memory::{
     GameMemory, REWARD_GAME_OVER, REWARD_LEVEL, REWARD_NEW_BOARD, REWARD_NOTHING, REWARD_WIN,
 };
-use crate::games::sight::{Grid, see_change, see_objects, signature};
+use crate::outer_world::games::sight::{Grid, see_change, see_objects, signature};
 
 /// The pointing action — the game's mouse click at (x, y), x the
 /// column and y the row, both 0–63. The official docs say an agent

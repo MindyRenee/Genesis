@@ -239,7 +239,7 @@ pub struct TickLoop {
     /// measurement over the neural and field trajectories. Fed by the
     /// metered neuro tick and the field observe; nothing it computes
     /// feeds back into the body.
-    pub neural_meter: crate::brain_waves::NeurosyncronicityMeter,
+    pub neural_meter: crate::inner_world::brain_waves::NeurosyncronicityMeter,
     /// Most recent cross-system field integration result.
     last_field_integration: Option<FieldIntegration>,
     /// Metaplasticity boost multiplier from the last inference cycle.
@@ -331,7 +331,7 @@ impl TickLoop {
             inference_engine: ActiveInferenceEngine::new(),
             dyadic_model: DyadicAffectModel::new(),
             field_runtime: FieldRuntime::new().expect("field topology must be constructible"),
-            neural_meter: crate::brain_waves::NeurosyncronicityMeter::new(),
+            neural_meter: crate::inner_world::brain_waves::NeurosyncronicityMeter::new(),
             last_field_integration: None,
             metaplasticity_boost: 1.0,
             subcognitive_activity: 0.0,
@@ -393,7 +393,7 @@ impl TickLoop {
                 }
                 runtime
             },
-            neural_meter: crate::brain_waves::NeurosyncronicityMeter::new(),
+            neural_meter: crate::inner_world::brain_waves::NeurosyncronicityMeter::new(),
             last_field_integration: None,
             metaplasticity_boost: 1.0,
             subcognitive_activity: 0.0,
@@ -1366,7 +1366,7 @@ impl TickLoop {
     /// The neurosyncronicity reading — band powers, phases, PAC/PLV,
     /// and the latest field signature, measured off the body's own
     /// trajectories. Read-only; the mind's window into her rhythms.
-    pub fn neural_reading(&mut self) -> crate::brain_waves::NeurosyncronicityReading {
+    pub fn neural_reading(&mut self) -> crate::inner_world::brain_waves::NeurosyncronicityReading {
         self.neural_meter.reading()
     }
 

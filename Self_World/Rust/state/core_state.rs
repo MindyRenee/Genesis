@@ -320,7 +320,7 @@ impl GenesisCoreState {
     pub fn neuro_tick_metered(
         &mut self,
         params: &NeuroTickParams,
-        meter: &mut crate::brain_waves::NeurosyncronicityMeter,
+        meter: &mut crate::inner_world::brain_waves::NeurosyncronicityMeter,
     ) {
         self.neuro_tick_inner(params, Some(meter));
     }
@@ -328,7 +328,7 @@ impl GenesisCoreState {
     fn neuro_tick_inner(
         &mut self,
         params: &NeuroTickParams,
-        mut meter: Option<&mut crate::brain_waves::NeurosyncronicityMeter>,
+        mut meter: Option<&mut crate::inner_world::brain_waves::NeurosyncronicityMeter>,
     ) {
         // Region-specific SRT→DA coupling follows the cognitive zone:
         // deliberative zones drive the PFC (5-HT1A facilitatory) path,

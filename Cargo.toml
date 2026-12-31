@@ -113,6 +113,7 @@ strip = "symbols"
 # buys a large compile-time win.
 codegen-units = 16
 
-# Outer_World/Rust is a standalone crate with its own Cargo.toml —
-# build it from its own directory, not from here. The Self_/Inner_/
-# Outer_World folders are labels, not crates.
+# Outer_World/Rust is not a crate: the worlds are labels, not
+# crates. Its module tree is compiled into this crate as
+# `outer_world` (see the #[path] declaration in
+# Self_World/Rust/lib.rs), mirroring Outer_World/Python/.

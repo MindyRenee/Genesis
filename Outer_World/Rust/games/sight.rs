@@ -12,7 +12,7 @@
 use std::collections::{HashMap, VecDeque};
 use std::hash::{Hash, Hasher};
 
-use crate::art::color::{Rgb, rgb_to_hsv};
+use crate::outer_world::art::color::{Rgb, rgb_to_hsv};
 
 /// The ARC palette (index → RGB, channels in `[0, 1]`), as the
 /// official games draw it.
