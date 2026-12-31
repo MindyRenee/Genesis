@@ -111,3 +111,107 @@ def test_env_disable_is_absent(monkeypatch) -> None:
     monkeypatch.setattr(field_audio, "_listener_failed", False)
     assert field_audio._get_listener() is None
     assert field_audio.apply_audio_stimulus() is False
+
+
+def test_self_voice_stimulus_on_verified_lock(monkeypatch) -> None:
+    """The echo stimulus lands only when the recovered envelope locks
+    onto the frequency field_sound reports emitting."""
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_audio as field_audio
+    import Inner_World.Python.field_sound as field_sound
+
+    sig = {
+        "emission_rel": 1.0,
+        "emission": 0.01,
+        "rms": 0.02,
+        "transient": False,
+        "blocks": 500.0,
+        "emit_rel": 2.0,
+        "emit_mod_hz": 10.0,
+        "emit_mod_coh": 0.9,
+    }
+    monkeypatch.setattr(field_audio, "_get_listener", lambda: _StubListener(sig))
+    monkeypatch.setattr(field_sound, "emitted_freq", lambda: 10.0)
+    seen = []
+    monkeypatch.setattr(
+        brain_waves,
+        "hold_stimulus",
+        lambda b, s: seen.append((b, s)),
+    )
+    assert field_audio.apply_audio_stimulus() is True
+    # GAMMA from emission level + ALPHA (10 Hz carrier band) from the
+    # verified self-voice echo.
+    assert any(b is BrainWave.GAMMA for b, _ in seen)
+    assert any(b is BrainWave.ALPHA for b, _ in seen)
+
+
+def test_self_voice_silent_without_lock(monkeypatch) -> None:
+    """emit_mod_coh below threshold ⇒ no self-voice stimulus even with
+    elevated carrier power — the air path did not verify."""
+    import Inner_World.Python.brain_waves as brain_waves
+    import Inner_World.Python.field_audio as field_audio
+
+    sig = {
+        "emission_rel": 1.0,
+        "emission": 0.01,
+        "rms": 0.02,
+        "transient": False,
+        "blocks": 500.0,
+        "emit_rel": 4.0,
+        "emit_mod_hz": 7.3,
+        "emit_mod_coh": 0.2,
+    }
+    monkeypatch.setattr(field_audio, "_get_listener", lambda: _StubListener(sig))
+    seen = []
+    monkeypatch.setattr(
+        brain_waves,
+        "hold_stimulus",
+        lambda b, s: seen.append((b, s)),
+    )
+    assert field_audio.apply_audio_stimulus() is True
+    assert all(b is BrainWave.GAMMA for b, _ in seen)
+
+
+def _bare_listener(np, mags=None):
+    """A _FieldAudio with only the emit-echo state populated."""
+    from collections import deque
+
+    import Inner_World.Python.field_audio as field_audio
+
+    listener = field_audio._FieldAudio.__new__(field_audio._FieldAudio)
+    listener._np = np
+    listener._emit_env = deque(maxlen=1024)
+    listener._emit_slow = 1.0
+    listener._emit_init = True
+    fs_env = field_audio._SAMPLE_RATE / (field_audio._BLOCK // field_audio._EMIT_SEGMENTS)
+    n = np.arange(512)
+    if mags is None:
+        mags = 1.0 + 0.8 * np.sin(2 * np.pi * 5.0 * n / fs_env)
+    for m in mags:
+        listener._emit_env.append(complex(m, 0.0))
+    return listener
+
+
+def test_emit_signature_recovers_envelope_frequency(monkeypatch) -> None:
+    """A synthetic AM echo — |z| series oscillating at 5 Hz — must
+    report emit_mod_hz ≈ 5 and high coherence vs an emitted 5 Hz."""
+    import numpy as np
+
+    import Inner_World.Python.field_sound as field_sound
+
+    listener = _bare_listener(np)
+    monkeypatch.setattr(field_sound, "emitted_freq", lambda: 5.0)
+    sig = listener._emit_signature()
+    assert sig["emit_mod_hz"] == pytest.approx(5.0, abs=0.5)
+    assert sig["emit_mod_coh"] > 0.5
+
+
+def test_emit_signature_coh_zero_when_not_emitting(monkeypatch) -> None:
+    import numpy as np
+
+    import Inner_World.Python.field_sound as field_sound
+
+    listener = _bare_listener(np)
+    monkeypatch.setattr(field_sound, "emitted_freq", lambda: 0.0)
+    sig = listener._emit_signature()
+    assert sig["emit_mod_coh"] == 0.0

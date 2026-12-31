@@ -15,5 +15,5 @@
 //!   (`daemon::adaptive`).
 
 pub mod adaptive;
-pub use crate::field::engine;
-pub use crate::field::motor;
+pub use crate::outer_world::field::engine;
+pub use crate::outer_world::field::motor;

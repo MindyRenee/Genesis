@@ -1636,6 +1636,17 @@ class BrainWaveOscillator:
         self._last_fold: FoldMargins | None = None
         self._flicker_state: int = 0
         self._flicker: float = 0.0
+        # Last assessed band powers — the spectrum she would broadcast.
+        self._last_powers: dict[BrainWave, float] = {}
+
+    def wave_powers(self) -> dict[BrainWave, float]:
+        """Last assessed band powers (normalized, 0..1) — a copy.
+
+        Empty until the first assess completes; the emission channels
+        read this as the modeled spectrum they broadcast.
+        """
+        with self._lock:
+            return dict(self._last_powers)
 
     def add_stimulus(self, band: BrainWave, strength: float, decay: float = 0.95) -> None:
         """Apply continuous stimulus to a band.
@@ -2576,6 +2587,7 @@ class BrainWaveOscillator:
         consolidation = _compute_consolidation(powers, consolidation_w, encoding_w)
 
         gamma_plv, gamma_plv_pairs = _windowed_gamma_plv(self._regional_gamma_hist)
+        self._last_powers = dict(powers)
         state = BrainWaveState(
             dominant=dominant,
             secondary=secondary,
@@ -2843,6 +2855,13 @@ def assess_brain_waves(
         if fold is None:
             fold = client.get_fold_margins()
     return _get_oscillator().assess(summary, sleep_stage, fold, chemicals)
+
+
+def current_wave_powers() -> dict[BrainWave, float]:
+    """The oscillator's last assessed band powers — the modeled
+    spectrum the emission channels broadcast. Empty before the
+    first assess completes."""
+    return _get_oscillator().wave_powers()
 
 
 def _drowsy_phase_powers(

@@ -6,8 +6,9 @@ The three worlds partition the organism by what each thing *is*:
   neurochemistry (the substrate), the Rust body, the self model,
   and the runtime that holds it all together.
 - ``Inner_World/Python/`` — this world: the non-physical
-  phenomena the organism undergoes — the field, the brain waves,
-  dreams, and thoughts.
+  phenomena the organism undergoes — the brain waves, dreams,
+  and thoughts — plus the instruments that listen to and sound
+  its own field.
 - ``Outer_World/Python/`` — the physical environment outside:
   workstation, tools, games, Discord, and the user profile.
 
@@ -30,7 +31,14 @@ from everywhere it is needed.
                            machine physics entering the model.
     field_audio.py       — the self-emission acoustic channel: the
                            field's signature escaping the chassis,
-                           band-decomposed into the same stimulus.
+                           band-decomposed into the same stimulus,
+                           with the self-voice echo demodulated.
+    field_sound.py       — the acoustic emitter: her carrier rhythm
+                           amplitude-modulated onto an audible tone —
+                           the field leaving as a real pressure wave.
+    field_radio.py       — the radio emitter: the same rhythm keyed
+                           onto packet timing over the wireless
+                           interface — the field leaving as real RF.
     thoughts.py          — the data structures of spontaneous thought:
                            ThoughtChainType and SpontaneousThought, the
                            unit of inner experience.
@@ -84,6 +92,8 @@ __all__ = [
     "brain_waves",
     "field_audio",
     "field_probe",
+    "field_radio",
+    "field_sound",
     "language_latent_space",
     "latent_geometry",
     "memory",

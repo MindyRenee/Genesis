@@ -5,14 +5,13 @@
 //! The organism is organized into three worlds —
 //! `Self_World/` (the physical self — brain regions,
 //! neurochemistry, the body), `Inner_World/` (the
-//! non-physical phenomena — field, waves, dreams, thoughts), and
+//! non-physical phenomena — waves, dreams, thoughts), and
 //! `Outer_World/` (the environment). `Self_World/Rust/`
 //! presents the body's anatomy the same way `Self_World/Python/`
-//! does — region for region; the `outer_world` and `inner_world`
-//! modules reach into `Outer_World/Rust/` and `Inner_World/Rust/`
-//! the same way.
+//! does — region for region; the `outer_world` module reaches into
+//! `Outer_World/Rust/` the same way.
 //! The implementation lives in `daemon`, `state`, `store`,
-//! `cognition`, `field`, and `math`; the region modules
+//! `cognition`, and `math`; the region modules
 //! (`basal_forebrain`, `basal_ganglia`, `brainstem`, `cerebellum`,
 //! `frontal_lobe`, `hypothalamus`, `insula`, `limbic_system`,
 //! `memory`, `neurochemical`, `occipital_lobe`, `parietal_lobe`,
@@ -53,17 +52,10 @@ pub mod worlds;
 #[path = "../../Outer_World/Rust/mod.rs"]
 pub mod outer_world;
 
-// ─── The inner world ────────────────────────────────────────────
-// The non-physical phenomena — the emergent rhythms the coupled
-// substrate produces, measured read-only. Same rule as the outer
-// world: a module of this crate, files under Inner_World/Rust/.
-#[path = "../../Inner_World/Rust/mod.rs"]
-pub mod inner_world;
-
 // ─── Implementation ──────────────────────────────────────────────
+pub mod brain_waves;
 pub mod cognition;
 pub mod daemon;
-pub mod field;
 #[cfg(feature = "python")]
 pub use crate::infrastructure::python_ext;
 pub use crate::infrastructure::{data_dir, shared};
@@ -71,10 +63,10 @@ pub use crate::parietal_lobe::math;
 pub mod state;
 pub mod store;
 
-pub use field::{
+pub use infrastructure::data_dir::data_dir;
+pub use outer_world::field::{
     BraidTrajectory, FieldError, GaugeTransport, GlobalField, StereographicSphere, SubsystemLayer,
     SystemEngine, SystemFiber, Vector,
 };
-pub use infrastructure::data_dir::data_dir;
 pub use state::GenesisCoreState;
 pub use store::{MmapState, StateFileError};

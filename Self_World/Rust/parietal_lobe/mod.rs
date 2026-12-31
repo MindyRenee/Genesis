@@ -34,7 +34,7 @@ pub mod hand;
 pub mod spatial;
 
 pub mod tensor_slab;
-pub use crate::field::motor;
+pub use crate::outer_world::field::motor;
 pub use math::{
     abstract_algebra, algebra, arithmetic, axioms, calculus, combinatorics, complex_analysis,
     discrete, geometry, linear_algebra, number_sense, number_theory, proof, real_analysis,

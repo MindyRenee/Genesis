@@ -417,6 +417,25 @@ def _apply_evoked_resets(sig: FieldProbeSignature) -> None:
     _prev_signature = sig
 
 
+def _current_spectrum() -> list[float] | None:
+    """Wire-ordered modeled band powers for the emission payload.
+
+    The oscillator's last assessed powers mapped onto FIELD_BANDS
+    order — ``None`` when no assess has completed yet (the packet
+    then carries rhythm fields with the spectrum flag clear, never
+    a fabricated spectrum).
+    """
+    try:
+        from Inner_World.Python.brain_waves import current_wave_powers
+
+        powers = current_wave_powers()
+    except Exception:  # noqa: BLE001 — absent reading, not zeros
+        return None
+    if not powers:
+        return None
+    return [min(1.0, max(0.0, float(powers.get(b, 0.0)))) for b in _wire_order()]
+
+
 def apply_field_stimulus(client: GenesisClient) -> bool:
     """Inject every live real-physics channel as wave stimulus.
 
@@ -461,6 +480,19 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
             _apply_evoked_resets(sig)
             _apply_phase_lock(sig)
             _apply_rf_entrainment(sig)
+        # The echo channels — her rhythm driven back out through real
+        # actuators: sound into air (field_sound) and packet timing
+        # onto the radio (field_radio). Each is independently absent
+        # on its own device/route; neither failure reaches the
+        # oscillator. The radio additionally carries her modeled
+        # spectrum — the last assessed band powers in wire order.
+        try:
+            from Inner_World.Python import field_radio, field_sound
+
+            field_sound.apply_emission(sig)
+            field_radio.apply_emission(sig, _current_spectrum())
+        except Exception as e:  # noqa: BLE001 — absent channel, any cause
+            logger.debug("field emission failed: %s", e)
         applied = True
 
     try:

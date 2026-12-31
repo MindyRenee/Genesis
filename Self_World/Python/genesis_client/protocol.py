@@ -550,7 +550,7 @@ LIST_TENSORS = 43
 DROP_TENSOR = 44
 # Decode the published motor fields (`motor.spatial` +
 # `motor.actions`) into a concrete action/grid target on the daemon's
-# canonical 64×64 coordinate grid (`Self_World/Rust/field/motor.rs`). Response is
+# canonical 64×64 coordinate grid (`Outer_World/Rust/field/motor.rs`). Response is
 # a 14-byte base plus an additive 16-byte distribution tail when the
 # daemon reports field shape — see `tensor.unpack_motor_target`.
 GET_MOTOR_TARGET = 45

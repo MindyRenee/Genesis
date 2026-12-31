@@ -1706,9 +1706,12 @@ mod tests {
         let layer = &runtime.field.fibers[0].layers[0];
         let state = &layer.state;
         assert!(runtime.field.fibers[0].manifold.contains(state));
-        let canonical =
-            crate::field::canonical_lower(&runtime.field.fibers[0].manifold, state, layer.chart)
-                .unwrap();
+        let canonical = crate::outer_world::field::canonical_lower(
+            &runtime.field.fibers[0].manifold,
+            state,
+            layer.chart,
+        )
+        .unwrap();
         let k = runtime.field.fibers[0].manifold.curvature();
         let theta = 2.0 * (k.sqrt() * canonical.iter().map(|v| v * v).sum::<f64>().sqrt()).atan()
             / k.sqrt();

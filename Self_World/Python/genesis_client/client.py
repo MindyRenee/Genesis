@@ -998,7 +998,7 @@ class GenesisClient:
         center of mass and how far its major systems have spread
         from it.
 
-        The body's own field (Self_World/Rust/field/) pulls its fibers — body,
+        The body's own field (Outer_World/Rust/field/) pulls its fibers — body,
         prediction, agency — toward their Fréchet barycenter on a
         shared latent manifold; this returns that center, the
         measured disagreement about it, and the field's thermal

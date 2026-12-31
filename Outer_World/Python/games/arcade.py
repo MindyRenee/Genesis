@@ -410,7 +410,7 @@ class Arcade:
     # dispositions projected onto the board — pointing options land on
     # their target cells. The daemon decodes the argmax back through
     # ``get_motor_target``, so what she chose is readable as a field,
-    # not just a log line. Layouts mirror ``Self_World/Rust/field/motor.rs``.
+    # not just a log line. Layouts mirror ``Outer_World/Rust/field/motor.rs``.
 
     _MOTOR_SPATIAL = "motor.spatial"
     _MOTOR_ACTIONS = "motor.actions"

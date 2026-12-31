@@ -44,3 +44,27 @@ def capture_device() -> int | None:
         if any(marker in name for marker in _MIXED_NAMES) and dev.get("max_input_channels", 0) > 0:
             return index
     return None
+
+
+@functools.lru_cache(maxsize=1)
+def playback_device() -> int | None:
+    """PortAudio device index for shared playback, or ``None``.
+
+    Same mixed-endpoint preference as :func:`capture_device`, on the
+    output side: a pulse/pipewire sink mixes every writer, while the
+    ALSA ``default`` playback node can be exclusive. Returns ``None``
+    when no mixed endpoint exists or sounddevice is unavailable —
+    the caller then uses the system default output.
+    """
+    try:
+        import sounddevice as sd
+
+        devices = sd.query_devices()
+    except Exception as e:  # noqa: BLE001 — any probe failure means "use default"
+        logger.warning(f"audio device query failed: {e}")
+        return None
+    for index, dev in enumerate(devices):
+        name = str(dev.get("name") or "").lower()
+        if any(marker in name for marker in _MIXED_NAMES) and dev.get("max_output_channels", 0) > 0:
+            return index
+    return None

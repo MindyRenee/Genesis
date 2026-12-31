@@ -4639,7 +4639,7 @@ pub fn default_handler<L: LtmAccess>(
             }
         },
 
-        cmd::GET_MOTOR_TARGET => crate::field::motor::current_motor_target().encode(),
+        cmd::GET_MOTOR_TARGET => crate::outer_world::field::motor::current_motor_target().encode(),
 
         cmd::ANALYZE_CODE => {
             // [u16 path_len][path][u32 src_len][src] — the mind sends
@@ -5013,10 +5013,10 @@ where
                 // restarts.
                 let pose = if payload.is_empty() {
                     None
-                } else if payload.first() == Some(&crate::field::PLACE_POSE_TAG) {
-                    match crate::field::Placement::from_wire(
+                } else if payload.first() == Some(&crate::outer_world::field::PLACE_POSE_TAG) {
+                    match crate::outer_world::field::Placement::from_wire(
                         &payload[1..],
-                        crate::field::LATENT_DIMENSION,
+                        crate::outer_world::field::LATENT_DIMENSION,
                     ) {
                         Ok(p) => Some(p),
                         Err(e) => {
@@ -5031,7 +5031,10 @@ where
                             payload[i * 8..i * 8 + 8].try_into().unwrap_or_default(),
                         ));
                     }
-                    match crate::field::Placement::located(p, crate::field::LATENT_DIMENSION) {
+                    match crate::outer_world::field::Placement::located(
+                        p,
+                        crate::outer_world::field::LATENT_DIMENSION,
+                    ) {
                         Ok(pose) => Some(pose),
                         Err(e) => {
                             eprintln!("[ipc] PLACE_FIELD: location rejected: {e}");

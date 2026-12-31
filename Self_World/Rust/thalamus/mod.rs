@@ -21,6 +21,6 @@
 //!   them. The integrative substrate the tick loop drives.
 
 pub use crate::daemon::ipc;
-pub use crate::field::engine;
-pub use crate::field::runtime;
+pub use crate::outer_world::field::engine;
+pub use crate::outer_world::field::runtime;
 pub use crate::state::manifest;

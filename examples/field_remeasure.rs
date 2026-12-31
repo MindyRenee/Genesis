@@ -11,7 +11,7 @@
 //! excursion (sustained surprise) so both ends of the attenuation
 //! curve can be checked against the calibrated scale.
 
-use genesis::field::FieldRuntime;
+use genesis::outer_world::field::FieldRuntime;
 use genesis::state::GenesisCoreState;
 
 struct SplitMix64(u64);

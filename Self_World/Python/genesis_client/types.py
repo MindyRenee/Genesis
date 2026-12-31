@@ -2451,7 +2451,7 @@ class FieldState:
     from it.
 
     Parsed from the daemon's ``GET_INTERNALS`` map (``field.*``
-    keys). The body runs this field itself (Self_World/Rust/field/): the fibers
+    keys). The body runs this field itself (Outer_World/Rust/field/): the fibers
     — body, prediction, agency — each project their measured state
     into a shared 6-D latent space on a stereographic sphere
     (positive curvature; they live inside the hemisphere cap around
@@ -2467,7 +2467,7 @@ class FieldState:
     ``consensus_norm`` is ‖consensus‖ — how far the center has
     drifted from nominal (the sphere's pole).
 
-    The holographic readout (Self_World/Rust/field/tesseract.rs — the lattice
+    The holographic readout (Outer_World/Rust/field/tesseract.rs — the lattice
     inside the bulk: the 4-cube's two counter-rotating 16-cell
     demicubes, the 24-cell superposition at the center, the sixteen
     corner rays the superposition — the inner world — radiates

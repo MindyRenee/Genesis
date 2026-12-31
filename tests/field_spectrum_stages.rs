@@ -4,7 +4,7 @@
 //! integrates ~2 minutes of observations; the spectrum signature is
 //! read at the end.
 
-use genesis::field::FieldRuntime;
+use genesis::outer_world::field::FieldRuntime;
 use genesis::state::core_state::GenesisCoreState;
 
 use genesis::state::zones::MentalPhase;

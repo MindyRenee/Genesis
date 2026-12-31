@@ -380,7 +380,7 @@ fn main() {
     eprintln!("[genesis] Subcognitive initialized.");
     eprintln!(
         "[genesis]   provenance: 0x{:012x}",
-        genesis::field::provenance_fingerprint()
+        genesis::outer_world::field::provenance_fingerprint()
     );
 
     // ── Wake recovery ──

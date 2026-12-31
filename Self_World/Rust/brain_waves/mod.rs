@@ -38,7 +38,7 @@
 //! phase-locking pairs accumulate `⟨e^{iΔφ}⟩`. Both leak slowly, so
 //! the reading describes the recent past, not the whole run.
 
-use crate::field::spectrum::{FIELD_BANDS, SpectrumReading};
+use crate::outer_world::field::spectrum::{FIELD_BANDS, SpectrumReading};
 use crate::state::ions::IonState;
 use crate::state::neurochemical::NeurochemicalVector;
 

@@ -15,6 +15,7 @@
 
 pub mod art;
 pub mod discord;
+pub mod field;
 pub mod games;
 pub mod tools;
 pub mod workstation;
