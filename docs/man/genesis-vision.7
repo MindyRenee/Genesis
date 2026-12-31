@@ -127,14 +127,19 @@ experience-dependent "what" pathway, preserving the bidirectional
 predictive loop (\fBVisualCortex.imagine\fR).
 .IP \(bu 2
 .B Recognition and geometry
-run mind-side in Python, all under
-.I occipital_lobe
 object recognition (\fIobject_recognition\fR, the inferotemporal
-end of the ventral stream), face recognition
-(\fIrecognition\fR, the fusiform face area), epipolar two-view
+end of the ventral stream), epipolar two-view
 geometry (\fIepipolar\fR, MSTd), optic flow (\fImotion\fR, MT/V5),
 saliency (\fIsaliency\fR, LIP), and the calibrated egocentric
-spacetime bridge (\fIvisual_spacetime\fR). The dorsal "where"
+spacetime bridge (\fIvisual_spacetime\fR) run mind-side under
+.I occipital_lobe .
+Face recognition — the fusiform face area — lives in the body:
+.I Self_World/Rust/occipital_lobe/recognition.rs
+exposed as
+.IR genesis_body.FaceRecognizer ,
+with
+.I occipital_lobe/recognition.py
+as its words-side documentation. The dorsal "where"
 stream's spatial cognition stays in
 .IR parietal_lobe .
 .SS Ambient vision
@@ -155,34 +160,34 @@ frame. While asleep the relay closes before any of this runs.
 The scene reports a brightness measure derived from the HSV value
 channel. Illumination adaptation adjusts estimated chromatic balance.
 .SS Face detection and identity
-Face recognition is an optional mind-side faculty implemented in
-.I Self_World/Python/occipital_lobe/recognition.py
-using OpenCV YuNet for detection and SFace for 128-dimensional
-face embeddings. Detection and identity matching are separate:
-detecting a face does not establish who the person is.
+Face recognition lives in the body:
+.I Self_World/Rust/occipital_lobe/recognition.rs
+, exposed to the mind as
+.IR genesis_body.FaceRecognizer .
+Detection is classical — a YCbCr skin-locus mask segmented into
+connected components and filtered by area and aspect — with no
+model files and no learned weights. Identity is a 16x16 YCbCr
+patch embedding (luma for structure, chroma for skin tone and
+color-opponent shading) matched by cosine similarity. Detection
+and identity matching are separate: detecting a face does not
+establish who the person is.
 .PP
 The current source parameters are:
 .IP \(bu 2
-YuNet score threshold 0.6, non-maximum suppression threshold 0.3,
-and top-k limit 5000.
+Named identity cosine-similarity threshold 0.80; anonymous-cluster
+threshold 0.78. These sit higher than the retired SFace gates
+because patch embeddings separate people less cleanly — they are
+field-tunable constants, not camera settings or guarantees of
+identity.
 .IP \(bu 2
-Named identity cosine-similarity threshold 0.4. A higher threshold
-is stricter and can increase false negatives; lowering it can
-increase false matches.
-.IP \(bu 2
-Anonymous-cluster cosine-similarity threshold 0.45. A recurring
-unidentified face can receive a stable
-.I face:N
-key without a name.
-.IP \(bu 2
-At most 20 embeddings are retained per named identity and per
+At most 20 exemplars are retained per named identity and per
 anonymous cluster; at most 64 anonymous clusters are retained.
 A cluster is persisted only after at least two sightings.
 .PP
 .B /register-face
 registers the largest detected face in the current frame under the
-provided name. If no face is detected or the recognition models
-are unavailable, registration fails. The
+provided name. If no face is detected, registration fails — and it
+refuses when the frame already resolves to a different name. The
 .B /faces
 command reports known identities and recent sightings. These
 thresholds are implementation parameters, not camera brightness
@@ -192,21 +197,11 @@ Named embeddings are stored in
 .I $DATA_DIR/known_faces.json ;
 anonymous clusters are stored in
 .IR $DATA_DIR/face_clusters.json .
-The YuNet and SFace ONNX files must be present in
-.IR $DATA_DIR/models/
-as
-.I face_detection_yunet.onnx
-and
-.IR face_recognition_sface.onnx .
-They are published by the OpenCV model zoo
-.RI ( https://github.com/opencv/opencv_zoo ,
-.IR models/face_detection_yunet
-and
-.IR models/face_recognition_sface )
-under filenames carrying a date suffix; rename them to the two
-canonical names above. Model availability proves only that the
-models can be loaded; it does not prove successful recognition on a
-particular live camera, face, or lighting condition.
+The store keeps the retired registry's schema, so the files carry
+forward — though embeddings written under a different metric
+cannot be compared and are dropped at load, and she relearns faces
+organically through clusters and
+.BR /register-face .
 .SS Commands and diagnostics
 .TP
 .B /open-eyes
