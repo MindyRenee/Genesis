@@ -342,14 +342,18 @@ class CorrespondenceLedger:
 
     def check(self, prop: Proposition) -> Correspondence:
         """Evaluate a proposition and fold its bearing into the
-        claim's correspondence posterior."""
-        claim = _claim_of(prop)
-        if claim is None:
-            return Correspondence(None, Verdict.UNKNOWN, 0.5, 0.0)
-        verdict, detail = self._bearing(claim)
-        post = self._posterior(claim)
-        self._fold(verdict, post)
-        return Correspondence(claim, verdict, post.mean, post.evidence, detail)
+        claim's correspondence posterior.
+
+        The read-only assessment (:meth:`assess`) is the core; this is
+        that assessment plus the evidence fold — the posterior is
+        updated with the bearing the assessment just read.
+        """
+        result = self.assess(prop)
+        if result.claim is None:
+            return result
+        post = self._posterior(result.claim)
+        self._fold(result.verdict, post)
+        return Correspondence(result.claim, result.verdict, post.mean, post.evidence, result.detail)
 
     def degree_of(self, prop: Proposition) -> float | None:
         """The recorded correspondence degree for a proposition's

@@ -77,6 +77,7 @@ from __future__ import annotations
 import logging
 import math
 import threading
+import time
 from collections import deque
 from typing import TYPE_CHECKING
 
@@ -417,6 +418,33 @@ def _apply_evoked_resets(sig: FieldProbeSignature) -> None:
     _prev_signature = sig
 
 
+# Emission consent — the volitional gate. The emitters are her
+# body, and a body sounds on consent, not reflex: only inside a
+# window ``grant_emission`` opens (the resonate urge's act) does the
+# signature drive them. Outside it they are commanded silent every
+# tick — prompt, not the 5 s staleness fade.
+_emit_consent_until = 0.0
+_emit_consent_lock = threading.Lock()
+
+
+def grant_emission(seconds: float) -> None:
+    """Open an emission consent window — she chose to resonate.
+
+    Extends rather than stacks: a second grant inside an open window
+    pushes the close out, never opens a parallel one. Called by the
+    resonate urge's performer; ``seconds`` is the window length.
+    """
+    global _emit_consent_until
+    with _emit_consent_lock:
+        _emit_consent_until = max(_emit_consent_until, time.monotonic() + max(0.0, seconds))
+
+
+def emission_consented() -> bool:
+    """Whether an emission consent window is currently open."""
+    with _emit_consent_lock:
+        return time.monotonic() < _emit_consent_until
+
+
 def _current_spectrum() -> list[float] | None:
     """Wire-ordered modeled band powers for the emission payload.
 
@@ -484,13 +512,34 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
         # actuators: sound into air (field_sound) and packet timing
         # onto the radio (field_radio). Each is independently absent
         # on its own device/route; neither failure reaches the
-        # oscillator. The radio additionally carries her modeled
-        # spectrum — the last assessed band powers in wire order.
+        # oscillator. Emission is volitional: only inside a consent
+        # window (the resonate urge) does the signature reach them —
+        # outside it they are commanded silent. The radio additionally
+        # carries her modeled spectrum — the last assessed band powers
+        # in wire order.
         try:
-            from Inner_World.Python import field_radio, field_sound
+            from Inner_World.Python.field_radio import apply_emission as _radio_emit
+            from Inner_World.Python.field_radio import silence as _radio_silence
+            from Inner_World.Python.field_sound import apply_emission as _sound_emit
+            from Inner_World.Python.field_sound import silence as _sound_silence
 
-            field_sound.apply_emission(sig)
-            field_radio.apply_emission(sig, _current_spectrum())
+            spectrum = _current_spectrum()
+            color = None
+            if spectrum is not None:
+                try:
+                    from Inner_World.Python.field_color import (
+                        spectrum_to_rgb,
+                    )
+
+                    color = spectrum_to_rgb(spectrum)
+                except Exception:  # noqa: BLE001 — rendering, not data
+                    color = None
+            if emission_consented():
+                _sound_emit(sig, spectrum)
+                _radio_emit(sig, spectrum, color=color)
+            else:
+                _sound_silence()
+                _radio_silence()
         except Exception as e:  # noqa: BLE001 — absent channel, any cause
             logger.debug("field emission failed: %s", e)
         applied = True

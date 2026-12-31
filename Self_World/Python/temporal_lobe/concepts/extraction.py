@@ -392,11 +392,16 @@ class ExtractionMixin:
                 order.append(key)
         return [(first_name[key], seen_flag[key]) for key in order]
 
-    def learn_from_statement(self, subject: str, relation: str, obj: str) -> Edge | None:
+    def learn_from_statement(
+        self, subject: str, relation: str, obj: str, origin: str = "stated"
+    ) -> Edge | None:
         """Learn a relationship from a parsed statement.
 
         Attempts to map a natural language relation to a RelationType
-        and add it to the network.
+        and add it to the network. An already-mapped ``RelationType``
+        is accepted directly (the parse_relationships pipeline's
+        output); ``origin`` names the provenance of the edge (the
+        default "stated" marks a directly asserted fact).
         """
         relation_map = {
             "is": RelationType.IS_A,
@@ -429,7 +434,10 @@ class ExtractionMixin:
             "inhibits": RelationType.HARMS,
         }
 
-        rel = relation_map.get(relation.lower())
+        if isinstance(relation, RelationType):
+            rel = relation
+        else:
+            rel = relation_map.get(relation.lower())
         if rel is None:
             return None
 
@@ -438,7 +446,7 @@ class ExtractionMixin:
         if not _plausible_entity(subject) or not _plausible_entity(obj):
             return None
 
-        return self.add_edge(subject, obj, rel, origin="stated")
+        return self.add_edge(subject, obj, rel, origin=origin)
 
     def parse_relationships(self, text: str) -> list[tuple[str, RelationType, str]]:
         """Parse relationships from a natural language statement.

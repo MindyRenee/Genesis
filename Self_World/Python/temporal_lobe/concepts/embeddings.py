@@ -2599,10 +2599,20 @@ class EmbeddingStore:
         vb = self._pad_or_truncate_vector(vec_b, dim)
 
         if relation == "modifier":
-            # b modifies a: use circular convolution of a and b
-            # This binds the modifier (b) to the head (a) — the
-            # result is order-sensitive and preserves structure.
-            composed = self._circular_convolution(va, vb)
+            # b modifies a: the role-bound composition — bind the head
+            # (a) and the modifier (b) to their structural roles and
+            # combine, per compose_with_role's documented design
+            # ("the red car": compose(car, role='head') and compose(red,
+            # role='modifier'), then combine). The recursive fold is the
+            # combine step — normalized superposition of the two
+            # role-bound vectors.
+            head = self.compose_with_role(concept_a, "head")
+            modifier = self.compose_with_role(concept_b, "modifier")
+            if head is None or modifier is None:
+                return None
+            composed = self.compose_recursive([head, modifier], relation="compound")
+            if composed is None:
+                return None
         elif relation == "relation":
             # a is related to b: superposition (weighted sum). This is
             # NOT compositional — the result is order-invariant and

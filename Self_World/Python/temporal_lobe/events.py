@@ -113,6 +113,10 @@ class ExternalEvent:
     timestamp: float = field(default_factory=time.time)
     metadata: dict = field(default_factory=dict)
     percept: Any = None
+    # Which sensory channel carried this event — the SensoryModality
+    # value ("text", "audio", "visual", "temporal"). Defaults to "text"
+    # so every existing construction keeps its meaning.
+    modality: str = "text"
 
     @property
     def inbound(self) -> bool:

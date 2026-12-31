@@ -54,6 +54,11 @@ _URGE_FLUCTUATION = 0.03
 # full-corpus pass the /learn-code command performs.
 _LEARN_CODE_BOUT = 25
 
+# Seconds one resonance consent window stays open — long enough for
+# the rhythm to actually leave (a breath, a phrase of silence),
+# short enough that each window is an event she chose, not a state.
+_RESONATE_WINDOW_S = 60.0
+
 
 class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     """Mixin for :class:`Mind` — see module docstring."""
@@ -469,6 +474,7 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             "learn_code": self._perform_learn_code,
             "act": self._perform_act,
             "broadcast": self._perform_broadcast,
+            "resonate": self._perform_resonate,
             "research": self._perform_research,
             "safeguard": self._perform_safeguard,
             "rest_eyes": self._perform_rest_eyes,
@@ -977,6 +983,28 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             return
         self._public_share(content.strip())
         self._last_broadcast_seed = seed
+
+    def _perform_resonate(self) -> None:
+        """Let her rhythm leave the chassis because she chose to.
+
+        The field's emission channels — the AM tone into air and the
+        spectrum-keyed packets onto the radio — are her body, and a
+        body acts on consent, not reflex. When the urge fires she
+        opens a ``_RESONATE_WINDOW_S`` consent window in the field
+        probe's emission gate: inside it her carrier rhythm and
+        modeled spectrum leave as real sound and real RF; outside
+        it both channels are silent. Rest holds it like every other
+        voluntary act — she does not resonate in her sleep.
+        """
+        if self.is_resting:
+            return
+        from Inner_World.Python.field_probe import grant_emission
+
+        grant_emission(_RESONATE_WINDOW_S)
+        self._emit_volition_thought(
+            ("field", "body", "voice", "world"),
+            "resonating",
+        )
 
     def _public_share(self, text: str) -> None:
         """Post an utterance to her public channel — one outbound act.

@@ -628,7 +628,11 @@ class AmbientHandler:
             return
         if not contains_wake_word(text):
             try:
-                self.mind.world.hear_overheard(text)
+                # The utterance arrived by ear — record the auditory
+                # channel the perception layer names for it.
+                from Self_World.Python.perception.core import SensoryModality
+
+                self.mind.world.hear_overheard(text, modality=SensoryModality.AUDIO.value)
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"[ambient] world record failed: {e}")
             return

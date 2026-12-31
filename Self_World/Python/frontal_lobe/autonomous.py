@@ -3636,8 +3636,12 @@ class AutonomousLearner:
                 obj_concept = self.network.add_concept(obj, confidence=0.3, origin="learned")
                 self._connect_new_concept(obj)
             self._record_web_source(obj_concept, source)
-            # Add the edge
-            self.network.add_edge(subject, obj, rel_type, 0.4, origin=edge_origin)
+            # Add the edge through the network's statement-learning
+            # path — the same mapping+add the single-statement API
+            # uses, with this pipeline's provenance carried in.
+            edge = self.network.learn_from_statement(subject, rel_type, obj, origin=edge_origin)
+            if edge is None:
+                continue
             relationships.append((subject, rel_type.value, obj))
 
         return relationships

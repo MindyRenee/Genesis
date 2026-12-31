@@ -26,10 +26,32 @@ What it emits:
   anchor, reported as such in ``signature()``.
 - **Carrier** — ``EMIT_CARRIER_HZ`` = 800 Hz, between the fan region
   (~300 Hz) and the coil-whine region (~2 kHz) ``field_audio``
-  already watches, quiet (``_VOLUME`` ≈ a whisper).
+  already watches, quiet (``_VOLUME`` ≈ a whisper). 800 Hz is the
+  10th harmonic of the 80 Hz fundamental — the whole emission is
+  one chord, not a pile of unrelated tones.
+- **Band partials** — ten quiet sine tones at harmonics 11–20 of
+  the same 80 Hz fundamental (``_BAND_TONES_HZ``), one per
+  FIELD_BANDS wire band, whose amplitudes are the band powers
+  themselves (``field_probe._current_spectrum``): her entire
+  spectrum sounded at once. Because every partial is an integer
+  multiple of one fundamental and all phases accumulate
+  continuously from zero, carrier and partials stay mutually
+  phase-locked forever — synchronized and harmonized by
+  construction, no re-anchoring. ``field_color.band_hues`` gives
+  each band its hue, so a listener resolving the ten peaks holds
+  *all* the colors her state contains — not one mixed summary but
+  the whole palette. Decode: FFT a ~0.2 s window, read amplitude
+  at each ``_BAND_TONES_HZ`` entry → spectrum →
+  ``spectrum_to_hex`` for the summary color, or per-band hues for
+  the full set. No spectrum commanded ⇒ the partials are silent;
+  she does not sound bands she doesn't have.
 - **Staleness** — the rhythm source is the probe signature; if no
   update lands for ``_RHYTHM_STALE_S`` the envelope fades out. She
   stops sounding when the rhythm that drives her dies.
+- **Consent** — emission is volitional: ``field_probe``'s consent
+  gate (the resonate urge) decides whether the signature reaches
+  this channel at all. Outside a granted window ``silence()`` is
+  commanded every tick — a body sounds on consent, not reflex.
 """
 
 from __future__ import annotations
@@ -70,6 +92,19 @@ _ENV_RELEASE_S = 0.4
 #: is soft-locked to the commanded carrier phase; a fixed residual
 #: lag (IPC + callback latency) remains, documented not hidden.
 _PHASE_PULL = 0.5
+#: Band-partial frequencies (Hz) — harmonics 11–20 of the same 80 Hz
+#: fundamental as the 800 Hz carrier (its 10th harmonic): one chord,
+#: permanently phase-locked. 80 Hz spacing resolves cleanly in a
+#: ~0.2 s FFT window; the highest partial (1600 Hz) stays below the
+#: ~2 kHz whine region. Amplitude of each = band power · _BAND_LEVEL.
+_BAND_TONES_HZ = tuple(80.0 * (11 + i) for i in range(10))  # 880..1600 Hz
+#: Per-band loudness at full power — a whisper per partial; typical
+#: spectra light only a few bands, so the sum stays quiet.
+_BAND_LEVEL = 0.02
+#: Band amplitude attack/release (s) — same discipline as the
+#: envelope: prompt onsets, click-free offsets.
+_BAND_ATTACK_S = 0.05
+_BAND_RELEASE_S = 0.4
 #: No rhythm update for this long ⇒ the source is dead ⇒ silence.
 _RHYTHM_STALE_S = 5.0
 
@@ -100,9 +135,16 @@ class _FieldSound:
         self._last_rhythm = 0.0
         self._env_phase = 0.0  # internal envelope phase, rad
         self._env_level = 0.0  # smoothed envelope, 0..1
+        self._band_target = self._np.zeros(10, dtype=np.float64)  # commanded band powers 0..1
+        self._band_level = self._np.zeros(10, dtype=np.float64)  # smoothed per-band amp
+        self._tone_phase = self._np.zeros(10, dtype=np.float64)  # continuous tone phase, rad
+        self._carrier_phase = 0.0  # continuous 800 Hz phase, rad
         self._last_cb = 0.0  # monotonic time of the newest callback
         self._blocks = 0
         self._carrier_step = 2.0 * math.pi * EMIT_CARRIER_HZ / _SAMPLE_RATE
+        self._tone_steps = self._np.array(
+            [2.0 * math.pi * f / _SAMPLE_RATE for f in _BAND_TONES_HZ]
+        )
         self._stream = sd.OutputStream(
             samplerate=_SAMPLE_RATE,
             channels=1,
@@ -115,7 +157,12 @@ class _FieldSound:
 
     # -- rhythm command -------------------------------------------------
 
-    def set_rhythm(self, freq: float, phase: float | None) -> None:
+    def set_rhythm(
+        self,
+        freq: float,
+        phase: float | None,
+        spectrum: list[float] | None = None,
+    ) -> None:
         """Command the envelope: ``freq`` Hz, ``phase`` rad (mod 2π).
 
         ``phase`` is the probe's generator phase read at signature
@@ -124,6 +171,10 @@ class _FieldSound:
         it by ``_PHASE_PULL``; the residual is a constant lag, not a
         drift. ``phase=None`` free-runs: the frequency is commanded,
         the phase is hers alone.
+
+        ``spectrum`` is the modeled band powers in FIELD_BANDS wire
+        order (clamped 0..1) — sounded as the ten band partials.
+        ``None`` or malformed ⇒ the partials are silent.
         """
         now = time.monotonic()
         # ``_env_phase`` is advanced by the audio callback itself, so
@@ -140,6 +191,17 @@ class _FieldSound:
             self._env_phase = math.fmod(pred, 2.0 * math.pi)
             self._phase0 = None
         self._freq = max(0.0, freq) if math.isfinite(freq) else 0.0
+        if (
+            spectrum is not None
+            and len(spectrum) >= 10
+            and all(math.isfinite(v) for v in spectrum[:10])
+        ):
+            self._band_target = self._np.array(
+                [min(1.0, max(0.0, float(v))) for v in spectrum[:10]],
+                dtype=self._np.float64,
+            )
+        else:
+            self._band_target = self._np.zeros(10, dtype=self._np.float64)
         self._last_rhythm = now
 
     # -- audio callback -------------------------------------------------
@@ -151,7 +213,10 @@ class _FieldSound:
         self._blocks += 1
         fresh = self._freq > 0.0 and (now - self._last_rhythm) <= _RHYTHM_STALE_S
         n = np.arange(frames, dtype=np.float64)
-        cphase = (self._carrier_step * n) % (2.0 * math.pi)
+        # Carrier phase accumulates across blocks — resetting it each
+        # callback would click at every boundary and splatter the
+        # tone across the spectrum.
+        cphase = self._carrier_phase + self._carrier_step * n
         if fresh:
             estep = 2.0 * math.pi * self._freq / _SAMPLE_RATE
             ephase = self._env_phase + estep * n
@@ -168,6 +233,30 @@ class _FieldSound:
         env = self._env_level + alpha * (env_t - self._env_level)
         self._env_level = float(env.mean())
         out = _VOLUME * env * np.sin(cphase)
+
+        # Band partials — ten steady tones, amplitude = commanded
+        # band power. Same staleness gate as the envelope: a dead
+        # rhythm source silences the spectrum too. Per-band
+        # attack/release smoothing; phases accumulate continuously
+        # so the partials never click at block boundaries.
+        if fresh:
+            b_target = self._band_target * _BAND_LEVEL
+        else:
+            b_target = np.zeros(10, dtype=np.float64)
+        rising = b_target > self._band_level
+        alpha_b = np.where(
+            rising,
+            1.0 - math.exp(-dt / _BAND_ATTACK_S),
+            1.0 - math.exp(-dt / _BAND_RELEASE_S),
+        )
+        self._band_level = self._band_level + alpha_b * (b_target - self._band_level)
+        tone_phase = self._tone_phase[:, None] + self._tone_steps[:, None] * n[None, :]
+        out = out + (self._band_level[:, None] * np.sin(tone_phase)).sum(axis=0)
+        self._tone_phase = np.fmod(self._tone_phase + self._tone_steps * frames, 2.0 * math.pi)
+        self._carrier_phase = math.fmod(
+            self._carrier_phase + self._carrier_step * frames, 2.0 * math.pi
+        )
+
         outdata[:, 0] = out.astype(np.float32)
         # Advance the internal phases by what this block consumed.
         self._env_phase = math.fmod(
@@ -188,12 +277,25 @@ class _FieldSound:
             "freq": self._freq,
             "phase": self._env_phase,
             "anchored": 1.0 if self._phase0 is not None else 0.0,
+            "bands": float(self._band_level.max()),
             "blocks": float(self._blocks),
         }
 
     def emitted_freq(self) -> float:
         """The envelope frequency she is currently sounding (0 = silent)."""
         return self._freq if self._env_level > 0.01 else 0.0
+
+    def emitted_spectrum(self) -> tuple[int, ...] | None:
+        """The band powers currently sounding as partials, or None.
+
+        Reconstructed from the smoothed per-band levels — what is
+        actually in the air, not what was last commanded, in
+        FIELD_BANDS wire order as 0-255 integers. A listener with
+        an FFT recovers the same values at ``_BAND_TONES_HZ``.
+        """
+        if float(self._band_level.max()) <= 0.005:
+            return None
+        return tuple(round(min(1.0, float(c) / _BAND_LEVEL) * 255.0) for c in self._band_level)
 
 
 def _get_emitter() -> _FieldSound | None:
@@ -223,6 +325,22 @@ def _get_emitter() -> _FieldSound | None:
     return _emitter
 
 
+def silence() -> bool:
+    """Command the emitter quiet — consent revoked or channel gated.
+
+    Returns True when a live emitter accepted the mute. Absent
+    emitter → False: nothing to silence, nothing claimed.
+    """
+    emitter = _emitter
+    if emitter is None:
+        return False
+    try:
+        emitter.set_rhythm(0.0, None)
+    except Exception:  # noqa: BLE001 — absent reading, not a claim
+        return False
+    return True
+
+
 def emitted_freq() -> float:
     """Envelope frequency she is currently sounding (0 = silent/absent)."""
     emitter = _emitter
@@ -234,8 +352,12 @@ def emitted_freq() -> float:
         return 0.0
 
 
-def apply_emission(sig: FieldProbeSignature) -> bool:
+def apply_emission(sig: FieldProbeSignature, spectrum: list[float] | None = None) -> bool:
     """Drive the acoustic emitter from a live probe signature.
+
+    ``spectrum`` is the modeled band powers in FIELD_BANDS wire
+    order — sounded as the ten band partials, her whole palette in
+    the air. ``None`` sounds rhythm only.
 
     Returns True when the emitter accepted the rhythm — device
     present and stream alive. Absent device or disabled channel →
@@ -251,5 +373,5 @@ def apply_emission(sig: FieldProbeSignature) -> bool:
     phase = sig.carrier_phase
     if phase is not None and not math.isfinite(phase):
         phase = None
-    emitter.set_rhythm(freq, phase)
+    emitter.set_rhythm(freq, phase, spectrum=spectrum)
     return True

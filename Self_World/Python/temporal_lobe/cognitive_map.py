@@ -62,7 +62,7 @@ from typing import Any
 import numpy as np
 
 from Self_World.Python.temporal_lobe.light_cones import WorldDomain
-from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
+from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeEvent, SpacetimeWorkspace
 
 logger = logging.getLogger(__name__)
 
@@ -336,14 +336,18 @@ class CognitiveMap:
                 event_id=f"map-self:{observation_id}",
                 confidence=1.0 if position is not None else 0.5,
             )
-            for index, map_event in enumerate(events):
-                self.spacetime.record(
-                    WorldDomain.INNER,
-                    location,
-                    time_s=event_time,
+            inner_events = [
+                SpacetimeEvent(
                     event_id=f"map-inner:{observation_id}:{index}:{map_event.kind}",
+                    time_s=event_time,
+                    position=location,
+                    domain=WorldDomain.INNER,
                     confidence=max(0.0, min(1.0, map_event.salience)),
                 )
+                for index, map_event in enumerate(events)
+            ]
+            if inner_events:
+                self.spacetime.register_events(inner_events)
         return events
 
     def path_integrate(self, delta: tuple[float, float]) -> None:

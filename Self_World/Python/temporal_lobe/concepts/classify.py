@@ -2938,10 +2938,10 @@ def category_evidence(concept_name: str, definition: str = "") -> dict[str, floa
     name_words = {p.lower() for p in _CAMEL_SPLIT_RE.split(name) if p}
     definition_words = {w.lower() for w in _WORD_RE.findall(definition)}
     groups = (
-        ("living", _LIVING_KEYWORDS),
-        ("non_living", _NON_LIVING_KEYWORDS),
-        ("abstract", _ABSTRACT_KEYWORDS),
-        ("event", _EVENT_KEYWORDS),
+        (ConceptCategory.LIVING.value, _LIVING_KEYWORDS),
+        (ConceptCategory.NON_LIVING.value, _NON_LIVING_KEYWORDS),
+        (ConceptCategory.ABSTRACT.value, _ABSTRACT_KEYWORDS),
+        (ConceptCategory.EVENT.value, _EVENT_KEYWORDS),
     )
     scores = {key: 0.0 for key, _ in groups}
     for key, keywords in groups:

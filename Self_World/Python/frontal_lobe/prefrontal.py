@@ -4465,6 +4465,11 @@ class FrontalLobe:
             self.attention.divide_attention(topics)
         else:
             for topic in topics:
+                # What attention is actively suppressing is not given
+                # a spotlight — focusing would contradict the
+                # suppression it was told to hold.
+                if self.attention.is_suppressed(topic):
+                    continue
                 self.attention.focus_on(topic, intensity=0.5 + 0.5 * focus_gate)
         if prediction_error.magnitude > 0.4:
             for concept in prediction_error.unexpected_concepts[:3]:

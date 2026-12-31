@@ -3696,7 +3696,14 @@ class InnerLife:
         )
 
         try:
-            questions = self.curiosity.generate_questions(emotion, max_questions=5)
+            # Contemplation first — the internal musing pass: when she
+            # is not engaged with the world, curiosity forms questions
+            # for her own thought (internal=True, should_ask=False),
+            # which the learning loop absorbs. Engaged, contemplation
+            # yields nothing and the user-facing question pass runs.
+            questions = self.curiosity.contemplate(emotion)
+            if not questions:
+                questions = self.curiosity.generate_questions(emotion, max_questions=5)
         except (OSError, ConnectionError, RuntimeError) as e:
             logger.debug(f"sleep.inner_life._curiosity_learning_cycle: {e!r}")
             return

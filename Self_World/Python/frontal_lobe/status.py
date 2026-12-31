@@ -2921,6 +2921,17 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
         if bvc.size:
             out["boundary_vector_peak"] = float(bvc.max())
             out["boundary_vector_argmax"] = int(bvc.argmax())
+        # The predictive occupancy map — the hippocampal successor
+        # representation (Stachenfeld et al. 2017): M = (I − γP)⁻¹.
+        # Rows are places' expected discounted future occupancy, so the
+        # readout is the map's reach and its strongest prediction.
+        try:
+            pred_ids, pred_M = cmap.successor_map()
+            if pred_ids:
+                out["predictive_places"] = len(pred_ids)
+                out["predictive_peak_occupancy"] = float(pred_M.max())
+        except Exception:  # noqa: BLE001
+            pass
         return out
 
     def _metabolism_status(self) -> dict[str, Any]:

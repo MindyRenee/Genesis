@@ -124,17 +124,33 @@ def _no_audio(monkeypatch):
     import sys
     import types
 
+    calls = {"sound_apply": [], "sound_silence": [], "radio_apply": [], "radio_silence": []}
+
     audio = types.ModuleType("Inner_World.Python.field_audio")
     audio.apply_audio_stimulus = lambda: False  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "Inner_World.Python.field_audio", audio)
 
     sound = types.ModuleType("Inner_World.Python.field_sound")
-    sound.apply_emission = lambda sig: False  # type: ignore[attr-defined]
+    sound.apply_emission = lambda sig, spectrum=None: (
+        calls["sound_apply"].append((sig, spectrum)) or True
+    )  # type: ignore[attr-defined]
+    sound.silence = lambda: calls["sound_silence"].append(1) or True  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "Inner_World.Python.field_sound", sound)
 
     radio = types.ModuleType("Inner_World.Python.field_radio")
-    radio.apply_emission = lambda sig, spectrum=None: False  # type: ignore[attr-defined]
+    radio.apply_emission = (  # type: ignore[attr-defined]
+        lambda sig, spectrum=None, color=None: (
+            calls["radio_apply"].append((sig, spectrum, color)) or True
+        )
+    )
+    radio.silence = lambda: calls["radio_silence"].append(1) or True  # type: ignore[attr-defined]
     monkeypatch.setitem(sys.modules, "Inner_World.Python.field_radio", radio)
+
+    # Consent state is module-global — every test starts unconsented.
+    import Inner_World.Python.field_probe as fp
+
+    fp._emit_consent_until = 0.0
+    audio.calls = calls  # type: ignore[attr-defined]
     return audio
 
 
@@ -625,3 +641,48 @@ def test_assess_without_client_is_unchanged() -> None:
     state = assess_brain_waves(summary)
     assert state is not None
     reset_oscillator()
+
+
+def test_emission_silent_without_consent(_no_audio) -> None:
+    """No consent window ⇒ emitters commanded silent, never driven —
+    a body sounds on consent, not reflex."""
+    import Inner_World.Python.field_probe as fp
+    from Inner_World.Python.field_probe import apply_field_stimulus
+
+    assert not fp.emission_consented()
+    assert apply_field_stimulus(_FakeClient(_signature())) is True
+    assert _no_audio.calls["sound_apply"] == []
+    assert _no_audio.calls["radio_apply"] == []
+    assert _no_audio.calls["sound_silence"]
+    assert _no_audio.calls["radio_silence"]
+
+
+def test_emission_driven_inside_consent_window(_no_audio) -> None:
+    """grant_emission opens the window: the signature reaches both
+    emitters — sound with rhythm, radio with rhythm + spectrum."""
+    import Inner_World.Python.field_probe as fp
+    from Inner_World.Python.field_probe import apply_field_stimulus
+
+    fp.grant_emission(60.0)
+    assert fp.emission_consented()
+    assert apply_field_stimulus(_FakeClient(_signature())) is True
+    assert len(_no_audio.calls["sound_apply"]) == 1
+    assert len(_no_audio.calls["radio_apply"]) == 1
+    spectrum = _no_audio.calls["radio_apply"][0][1]
+    # _current_spectrum is None before the first assess, else 10
+    # wire-ordered powers — both honest, never fabricated.
+    assert spectrum is None or len(spectrum) == 10
+    # Consent still open on the next tick ⇒ driven again, not silenced.
+    assert apply_field_stimulus(_FakeClient(_signature())) is True
+    assert len(_no_audio.calls["sound_apply"]) == 2
+
+
+def test_consent_window_expires() -> None:
+    import time
+
+    import Inner_World.Python.field_probe as fp
+
+    fp.grant_emission(0.05)
+    assert fp.emission_consented()
+    time.sleep(0.08)
+    assert not fp.emission_consented()

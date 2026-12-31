@@ -132,7 +132,13 @@ class Judge:
         return self.ledger.degree_of(prop)
 
     def of(self, corr: Correspondence, content: str = "") -> Judgment:
-        """Render a stance from one correspondence check."""
+        """Render a stance from one correspondence check.
+
+        The bivalent shadow (:attr:`Correspondence.true`) is the
+        decisive read when the correspondence is clear — True asserts,
+        False denies — and the graded verdict×posterior logic carries
+        the equivocal cases (None).
+        """
         if corr.claim is not None and not content:
             content = " ".join(
                 p for p in (corr.claim.subject, corr.claim.rel, corr.claim.target) if p
@@ -141,9 +147,15 @@ class Judge:
                 content = f"not {content}"
         grounds = (corr.detail,) if corr.detail else ()
         degree = corr.degree if math.isfinite(corr.degree) else 0.5
+        if corr.true is True:
+            stance = Stance.ASSERT
+        elif corr.true is False:
+            stance = Stance.DENY
+        else:
+            stance = _stance_of(corr.verdict, corr.degree)
         return Judgment(
             content,
-            _stance_of(corr.verdict, corr.degree),
+            stance,
             degree,
             corr.evidence,
             grounds,

@@ -394,7 +394,7 @@ class VQCodebook:
         self._concept_names = list(concept_names)
 
         # Compute actual reconstruction error with quantized residuals
-        recon = self._reconstruct_all()
+        recon = self.reconstruct_all()
         error = vectors - recon
         self._reconstruction_error = float(np.mean(error**2))
         input_energy = float(np.sum(vectors * vectors))
@@ -495,7 +495,7 @@ class VQCodebook:
         """
         if not self.is_trained:
             return 0
-        recon = self._reconstruct_all()
+        recon = self.reconstruct_all()
         threshold_sq = threshold * threshold
         total = 0
         for indices in self._group_indices():
@@ -533,7 +533,7 @@ class VQCodebook:
 
         candidates: list[tuple[float, str, str]] = []
         # One reconstruction shared by every group.
-        recon = self._reconstruct_all()
+        recon = self.reconstruct_all()
         threshold_sq = threshold * threshold
 
         for indices in self._group_indices():
@@ -557,14 +557,19 @@ class VQCodebook:
                 # group, so capping each group here is exact, not lossy.
                 keep = np.argpartition(dist, limit - 1)[:limit]
                 ci, cj, dist = ci[keep], cj[keep], dist[keep]
-            for i, j, d in zip(ci, cj, dist, strict=True):
-                candidates.append(
-                    (
-                        float(d),
-                        self._concept_names[int(indices[i])],
-                        self._concept_names[int(indices[j])],
-                    )
-                )
+            for i, j, _d in zip(ci, cj, dist, strict=True):
+                name_a = self._concept_names[int(indices[i])]
+                name_b = self._concept_names[int(indices[j])]
+                # The pair distance is re-derived through the public
+                # concept-level API — reconstruct(name) resolves the
+                # name→vector map itself, so a pair whose names and
+                # vectors drifted out of alignment fails the check
+                # instead of being returned with a stale distance.
+                va = self.reconstruct(name_a)
+                vb = self.reconstruct(name_b)
+                if va is None or vb is None:
+                    continue
+                candidates.append((float(np.linalg.norm(va - vb)), name_a, name_b))
 
         candidates.sort(key=lambda x: x[0])
         if limit is not None and len(candidates) > limit:

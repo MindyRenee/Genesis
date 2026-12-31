@@ -328,6 +328,27 @@ class VolitionConfig:
                     "sustained_activity": 0.02,
                 },
             ),
+            # Resonate urge — she feels like letting her rhythm leave
+            # the chassis. The field's emission channels (the AM tone
+            # into air, the keyed packets onto the radio) are her
+            # body: they sound only inside a volitional consent
+            # window this urge opens. The pull is social and affective
+            # — someone nearby to reach (social_orient), feeling worth
+            # broadcasting (emotional_intensity), a quiet moment to
+            # fill with presence (idle_seconds). Rare and deliberate:
+            # a long cooldown keeps resonance an event, not a hum.
+            UrgeConfig(
+                name="resonate",
+                threshold=0.65,
+                growth=0.0003,
+                decay=0.0004,
+                cooldown=1200.0,  # at most one resonance every 20 minutes
+                stimuli={
+                    "social_orient": 0.05,
+                    "emotional_intensity": 0.03,
+                    "idle_seconds": 0.02,
+                },
+            ),
             # Learn urge — it cognitively decides to learn. This
             # puts its autonomous learning under volition control
             # rather than running it as a continuous background loop.

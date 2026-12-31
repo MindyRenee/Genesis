@@ -17,6 +17,30 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
+from Self_World.Python.temporal_lobe import light_cone_numpy
+
+
+def _torch_cone_field():
+    """The optional PyTorch coordinate field — the differentiable twin
+    of the plain numpy math below. None when PyTorch is not installed,
+    in which case the numpy functions are the diagram's math (they are
+    the documented counterpart of the torch implementation).
+    """
+    try:
+        from Self_World.Python.temporal_lobe.light_cone_torch import TorchLightConeField
+
+        return TorchLightConeField()
+    except ImportError:
+        return None
+
+
+def _vec3(point) -> tuple[float, float, float]:
+    """A 3-vector as plain floats — accepts torch tensors and arrays."""
+    try:
+        return tuple(float(v.detach().cpu()) if hasattr(v, "detach") else float(v) for v in point)
+    except (TypeError, ValueError) as e:
+        raise ValueError(f"non-finite light-cone coordinate: {e!r}") from e
+
 
 class WorldDomain(StrEnum):
     """The three mutually distinguishable but linked state domains."""
@@ -261,7 +285,14 @@ def spine_point(distance: float) -> DiagramPoint:
     """Return a point on the vertical identity spine through the shared apex."""
     if not math.isfinite(distance):
         raise ValueError("spine distance must be finite")
-    return DiagramPoint(0.0, 0.0, distance, "spine")
+    field = _torch_cone_field()
+    if field is not None:
+        import torch
+
+        x, y, z = _vec3(field.spine(torch.tensor([float(distance)]))[0])
+    else:
+        x, y, z = _vec3(light_cone_numpy.spine(distance))
+    return DiagramPoint(x, y, z, "spine")
 
 
 def time_sunburst_ray(
@@ -282,13 +313,13 @@ def time_sunburst_ray(
         raise ValueError("ray index must be in [0, ray_count)")
     if not math.isfinite(radius) or radius <= 0.0:
         raise ValueError("sunburst radius must be finite and positive")
-    angle = 2.0 * math.pi * index / ray_count
-    endpoint = DiagramPoint(
-        radius * math.cos(angle),
-        radius * math.sin(angle),
-        0.0,
-        "time_sunburst",
-    )
+    field = _torch_cone_field()
+    if field is not None:
+
+        x, y, z = _vec3(field.time_sunburst(ray_count, radius)[index])
+    else:
+        x, y, z = _vec3(light_cone_numpy.time_sunburst(ray_count, radius)[index])
+    endpoint = DiagramPoint(x, y, z, "time_sunburst")
     return DiagramPoint(0.0, 0.0, 0.0, "self_apex"), endpoint
 
 
@@ -416,12 +447,16 @@ class AdaptiveLightConeManifold:
 
     def surface_point(self, time_coordinate: float, angle: float) -> ConeCoordinate:
         """Project onto the future/past light-cone boundary."""
-        return light_cone_coordinate(
-            time_coordinate,
-            angle,
-            signal_speed=self.causal_model.signal_speed,
-            angular_speed=self.angular_speed,
+        x, y, z = _vec3(
+            light_cone_numpy.cone_points(
+                time_coordinate,
+                angle,
+                signal_speed=self.causal_model.signal_speed,
+                angular_speed=self.angular_speed,
+            )
         )
+        sheet = "future" if time_coordinate >= 0 else "past"
+        return ConeCoordinate(x, y, z, sheet)
 
     def diagram(
         self,

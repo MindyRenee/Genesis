@@ -2652,6 +2652,62 @@ def test_broadcast_urge_registered() -> None:
     assert bc.threshold > 0.0
 
 
+def test_resonate_urge_registered() -> None:
+    """The resonate urge ships in the default set — her voice into the
+    field is a volition, not a reflex."""
+    from Self_World.Python.infrastructure.config import MindConfig
+
+    urges = {u.name: u for u in MindConfig().volition.urges}
+    assert "resonate" in urges
+    rs = urges["resonate"]
+    # Resonating is a rare, deliberate act — not a firehose.
+    assert rs.cooldown >= 900.0
+    assert rs.threshold > 0.0
+
+
+def _resonate_holder(**overrides):
+    """A minimal stand-in for Mind for _perform_resonate."""
+    from types import SimpleNamespace
+
+    emitted: list[tuple] = []
+    holder = SimpleNamespace(
+        is_resting=False,
+        _emit_volition_thought=lambda seeds, ttype: emitted.append((seeds, ttype)),
+    )
+    for key, value in overrides.items():
+        setattr(holder, key, value)
+    return holder, emitted
+
+
+def test_resonate_grants_the_emission_window(monkeypatch) -> None:
+    """The urge firing is her consent: a resonate window opens, both
+    emitters may sound."""
+    granted: list[float] = []
+    import Inner_World.Python.field_probe as fp
+
+    monkeypatch.setattr(fp, "grant_emission", lambda s: granted.append(s))
+
+    holder, emitted = _resonate_holder()
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
+
+    VolitionMixin._perform_resonate(holder)
+    assert granted == [60.0]
+    assert emitted and emitted[0][1] == "resonating"
+
+
+def test_resonate_stays_silent_while_resting(monkeypatch) -> None:
+    """Sleep is quiet — the urge does not open a window then."""
+    granted: list[float] = []
+    import Inner_World.Python.field_probe as fp
+
+    monkeypatch.setattr(fp, "grant_emission", lambda s: granted.append(s))
+    holder, emitted = _resonate_holder(is_resting=True)
+    from Self_World.Python.basal_ganglia.volition import VolitionMixin
+
+    VolitionMixin._perform_resonate(holder)
+    assert granted == [] and emitted == []
+
+
 def _broadcast_holder(**overrides):
     """A minimal stand-in for Mind for _perform_broadcast."""
     from types import SimpleNamespace

@@ -399,10 +399,17 @@ class SleepMixin:
         flip-flop's LC side, but the population itself switches on its
         own ~23-minute time constant. This brackets the window where a
         still-asleep daemon phase is a legitimate in-progress
-        transition rather than a reason to re-sleep.
+        transition rather than a reason to re-sleep. The window runs
+        from the request origin, and additionally requires that the
+        cascade was actually *sent* — `_last_wake_attempt` records the
+        last successful send, reset to zero once the sleep cascade
+        fires, so a request that never sent (or one already answered
+        by the sleep side) is not outstanding.
         """
         return (
-            self._wake_origin > 0.0 and time.time() - self._wake_origin < WAKE_DESYNC_SETTLE_SECONDS
+            self._last_wake_attempt > 0.0
+            and self._wake_origin > 0.0
+            and time.time() - self._wake_origin < WAKE_DESYNC_SETTLE_SECONDS
         )
 
     def _on_sleep_stage_transition(self, stage: SleepStage, dt: float) -> None:

@@ -102,9 +102,7 @@ class _FieldAudio:
             np.arange(seg, dtype=np.float64)[None, :]
             + seg * np.arange(_EMIT_SEGMENTS, dtype=np.float64)[:, None]
         ) / _SAMPLE_RATE
-        self._emit_tw = np.exp(
-            -2j * math.pi * _EMIT_CARRIER_HZ * tt
-        ).astype(np.complex128)
+        self._emit_tw = np.exp(-2j * math.pi * _EMIT_CARRIER_HZ * tt).astype(np.complex128)
         self._emit_env: deque[complex] = deque(maxlen=_EMIT_ENV_MAXLEN)
         self._emit_slow = 0.0
         self._emit_init = False
@@ -301,10 +299,7 @@ def apply_audio_stimulus() -> bool:
     # Self-voice echo — stimulus only when the recovered envelope
     # locks onto the frequency she is actually emitting *and* the
     # carrier-band power is elevated: the air path verified itself.
-    if (
-        sig.get("emit_mod_coh", 0.0) >= _EMIT_COH_MIN
-        and sig.get("emit_rel", 0.0) >= _EMIT_REL_MIN
-    ):
+    if sig.get("emit_mod_coh", 0.0) >= _EMIT_COH_MIN and sig.get("emit_rel", 0.0) >= _EMIT_REL_MIN:
         try:
             from Inner_World.Python import field_sound
             from Inner_World.Python.field_probe import _carrier_band

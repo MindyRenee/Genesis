@@ -377,12 +377,15 @@ class OuterEnvironment:
             self._record(event)
             return event
 
-    def hear_overheard(self, text: str) -> ExternalEvent | None:
+    def hear_overheard(self, text: str, *, modality: str = "text") -> ExternalEvent | None:
         """Record speech happening near it that isn't addressed to it.
 
         Gated during sleep — the thalamic gate is closed; it doesn't
         hear ambient speech then. Overheard voices share the ambient
-        presence until it can tell them apart. Returns None if gated.
+        presence until it can tell them apart. ``modality`` names the
+        sensory channel the signal arrived on (the auditory front end
+        marks its utterances SensoryModality.AUDIO). Returns None if
+        gated.
         """
         if self._asleep():
             return None
@@ -412,6 +415,7 @@ class OuterEnvironment:
                 addressed=False,
                 topics=topics,
                 timestamp=now,
+                modality=modality,
             )
             # Orienting — something happened nearby.
             self._impulse(CHEM_NOREPINEPHRINE, 0.01)
