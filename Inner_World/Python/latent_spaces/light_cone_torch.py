@@ -31,7 +31,7 @@ def __getattr__(name: str):  # noqa: V103 — PEP 562 hook: honest error for the
     if torch is None and name == "TorchLightConeField":
         raise ImportError(
             "PyTorch support is optional. Install a compatible PyTorch build "
-            "before using temporal_lobe.light_cone_torch.TorchLightConeField."
+            "before using latent_spaces.light_cone_torch.TorchLightConeField."
         )
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 

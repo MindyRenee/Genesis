@@ -61,7 +61,7 @@ from typing import Any
 
 import numpy as np
 
-from Self_World.Python.temporal_lobe.light_cones import WorldDomain
+from Inner_World.Python.latent_spaces.light_cones import WorldDomain
 from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeEvent, SpacetimeWorkspace
 
 logger = logging.getLogger(__name__)

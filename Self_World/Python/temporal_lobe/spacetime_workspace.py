@@ -12,7 +12,7 @@ import time
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from Self_World.Python.temporal_lobe.light_cones import (
+from Inner_World.Python.latent_spaces.light_cones import (
     ConeRelation,
     LightConeModel,
     SpacetimeEvent,

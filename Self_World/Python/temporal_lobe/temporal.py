@@ -14,9 +14,9 @@ from __future__ import annotations
 from typing import Any
 
 from Inner_World.Python.language_latent_space import LanguageLatentSpace
+from Inner_World.Python.latent_spaces.light_cone_runtime import LightConeExperienceBridge
 from Self_World.Python.temporal_lobe.comprehension import Comprehension
 from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
-from Self_World.Python.temporal_lobe.light_cone_runtime import LightConeExperienceBridge
 from Self_World.Python.temporal_lobe.memory_store import MemoryStore
 from Self_World.Python.temporal_lobe.semantic_grounding import SemanticGrounder
 from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
@@ -83,7 +83,7 @@ class TemporalLobe:
     def _build_torch_field():
         """Instantiate the optional PyTorch light-cone field when available."""
         try:
-            from Self_World.Python.temporal_lobe.light_cone_torch import TorchLightConeField
+            from Inner_World.Python.latent_spaces.light_cone_torch import TorchLightConeField
 
             return TorchLightConeField()
         except ImportError:

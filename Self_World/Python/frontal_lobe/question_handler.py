@@ -559,8 +559,16 @@ class QuestionHandler:
             # A hedge has a direction the stance alone doesn't carry:
             # leaning true ("i think so") and leaning false ("i don't
             # think so") are different answers, and a perfectly split
-            # posterior is a suspension, not a lean.
-            if judgment.degree < 0.5:
+            # posterior is a suspension, not a lean. The lean direction
+            # comes from the correspondence's verdict shadow when the
+            # model's bearing is decisive — SUPPORTED leans true,
+            # CONTRADICTED false — and from the posterior only when the
+            # verdict is equivocal.
+            if judgment.verdict_shadow is True:
+                kind = "verdict_hedge"
+            elif judgment.verdict_shadow is False:
+                kind = "verdict_doubt"
+            elif judgment.degree < 0.5:
                 kind = "verdict_doubt"
             elif judgment.degree == 0.5:
                 kind = "verdict_suspend"

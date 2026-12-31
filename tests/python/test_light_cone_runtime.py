@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import numpy as np
 
+from Inner_World.Python.latent_spaces.light_cone_runtime import LightConeExperienceBridge
+from Inner_World.Python.latent_spaces.light_cones import WorldDomain
 from Self_World.Python.temporal_lobe.events import EventKind, ExternalEvent
-from Self_World.Python.temporal_lobe.light_cone_runtime import LightConeExperienceBridge
-from Self_World.Python.temporal_lobe.light_cones import WorldDomain
 
 
 class FakeEmbeddings:

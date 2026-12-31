@@ -2,7 +2,7 @@
 
 import pytest
 
-from Self_World.Python.temporal_lobe.light_cones import (
+from Inner_World.Python.latent_spaces.light_cones import (
     IntervalKind,
     LightConeModel,
     SpacetimeEvent,

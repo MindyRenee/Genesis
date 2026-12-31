@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from Self_World.Python.temporal_lobe import light_cone_numpy as lc
+from Inner_World.Python.latent_spaces import light_cone_numpy as lc
 
 
 def test_cone_points_preserves_causal_boundary_and_axis_convention():

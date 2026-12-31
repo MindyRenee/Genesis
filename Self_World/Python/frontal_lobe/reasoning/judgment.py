@@ -35,7 +35,7 @@ the same vocabulary so downstream speech needs one interface.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum, auto
 
 from Self_World.Python.parietal_lobe.correspondence import (
@@ -79,6 +79,11 @@ class Judgment:
     degree: float
     evidence: float
     grounds: tuple[str, ...] = ()
+    # The correspondence ledger's own bivalent shadow, when this
+    # judgment was rendered from a world-check — the verdict read
+    # before the graded posterior threshold. None for assessments and
+    # directly-constructed judgments.
+    verdict_shadow: bool | None = field(default=None, repr=False)
 
     @property
     def committed(self) -> bool:
@@ -132,13 +137,7 @@ class Judge:
         return self.ledger.degree_of(prop)
 
     def of(self, corr: Correspondence, content: str = "") -> Judgment:
-        """Render a stance from one correspondence check.
-
-        The bivalent shadow (:attr:`Correspondence.true`) is the
-        decisive read when the correspondence is clear — True asserts,
-        False denies — and the graded verdict×posterior logic carries
-        the equivocal cases (None).
-        """
+        """Render a stance from one correspondence check."""
         if corr.claim is not None and not content:
             content = " ".join(
                 p for p in (corr.claim.subject, corr.claim.rel, corr.claim.target) if p
@@ -147,18 +146,13 @@ class Judge:
                 content = f"not {content}"
         grounds = (corr.detail,) if corr.detail else ()
         degree = corr.degree if math.isfinite(corr.degree) else 0.5
-        if corr.true is True:
-            stance = Stance.ASSERT
-        elif corr.true is False:
-            stance = Stance.DENY
-        else:
-            stance = _stance_of(corr.verdict, corr.degree)
         return Judgment(
             content,
-            stance,
+            _stance_of(corr.verdict, corr.degree),
             degree,
             corr.evidence,
             grounds,
+            verdict_shadow=corr.true,
         )
 
     def of_assessment(self, content: str, assessment: CriticalAssessment) -> Judgment:

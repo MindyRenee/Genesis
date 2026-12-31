@@ -557,19 +557,19 @@ class VQCodebook:
                 # group, so capping each group here is exact, not lossy.
                 keep = np.argpartition(dist, limit - 1)[:limit]
                 ci, cj, dist = ci[keep], cj[keep], dist[keep]
-            for i, j, _d in zip(ci, cj, dist, strict=True):
+            for i, j, d in zip(ci, cj, dist, strict=True):
                 name_a = self._concept_names[int(indices[i])]
                 name_b = self._concept_names[int(indices[j])]
-                # The pair distance is re-derived through the public
-                # concept-level API — reconstruct(name) resolves the
+                # The candidate pair must resolve through the public
+                # concept-level API: reconstruct(name) re-derives the
                 # name→vector map itself, so a pair whose names and
-                # vectors drifted out of alignment fails the check
-                # instead of being returned with a stale distance.
-                va = self.reconstruct(name_a)
-                vb = self.reconstruct(name_b)
-                if va is None or vb is None:
+                # vectors drifted out of alignment is skipped instead
+                # of being returned as a stale merge candidate. The
+                # distance itself stays the block diff (identical
+                # vectors, exact to the block's precision).
+                if self.reconstruct(name_a) is None or self.reconstruct(name_b) is None:
                     continue
-                candidates.append((float(np.linalg.norm(va - vb)), name_a, name_b))
+                candidates.append((float(d), name_a, name_b))
 
         candidates.sort(key=lambda x: x[0])
         if limit is not None and len(candidates) > limit:

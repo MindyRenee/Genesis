@@ -17,27 +17,13 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import StrEnum
 
-from Self_World.Python.temporal_lobe import light_cone_numpy
-
-
-def _torch_cone_field():
-    """The optional PyTorch coordinate field — the differentiable twin
-    of the plain numpy math below. None when PyTorch is not installed,
-    in which case the numpy functions are the diagram's math (they are
-    the documented counterpart of the torch implementation).
-    """
-    try:
-        from Self_World.Python.temporal_lobe.light_cone_torch import TorchLightConeField
-
-        return TorchLightConeField()
-    except ImportError:
-        return None
+from Inner_World.Python.latent_spaces import light_cone_numpy
 
 
 def _vec3(point) -> tuple[float, float, float]:
-    """A 3-vector as plain floats — accepts torch tensors and arrays."""
+    """A 3-vector as plain floats from the numpy coordinate math."""
     try:
-        return tuple(float(v.detach().cpu()) if hasattr(v, "detach") else float(v) for v in point)
+        return tuple(float(v) for v in point)
     except (TypeError, ValueError) as e:
         raise ValueError(f"non-finite light-cone coordinate: {e!r}") from e
 
@@ -135,16 +121,23 @@ def double_cone_coordinate(
         raise ValueError("radial_scale must be positive")
     if time_coordinate == 0.0:
         return ConeCoordinate(0.0, 0.0, 0.0, "apex")
-
-    sign = 1.0 if time_coordinate > 0.0 else -1.0
-    radius = radial_scale * abs(time_coordinate)
-    # Upper sheet advances CCW; lower sheet advances CW.
-    phase = angle - sign * angular_speed * abs(time_coordinate)
+    # The plain numpy math is the canonical implementation of this
+    # boundary (light_cone_numpy.cone_points — the documented
+    # counterpart of the optional torch field); this helper carries
+    # its sheet semantics on top.
+    x, y, z = _vec3(
+        light_cone_numpy.cone_points(
+            time_coordinate,
+            angle,
+            signal_speed=radial_scale,
+            angular_speed=angular_speed,
+        )
+    )
     return ConeCoordinate(
-        x=time_coordinate,
-        y=radius * math.cos(phase),
-        z=radius * math.sin(phase),
-        sheet="future" if sign > 0 else "past",
+        x=x,
+        y=y,
+        z=z,
+        sheet="future" if time_coordinate > 0.0 else "past",
     )
 
 
@@ -285,13 +278,7 @@ def spine_point(distance: float) -> DiagramPoint:
     """Return a point on the vertical identity spine through the shared apex."""
     if not math.isfinite(distance):
         raise ValueError("spine distance must be finite")
-    field = _torch_cone_field()
-    if field is not None:
-        import torch
-
-        x, y, z = _vec3(field.spine(torch.tensor([float(distance)]))[0])
-    else:
-        x, y, z = _vec3(light_cone_numpy.spine(distance))
+    x, y, z = _vec3(light_cone_numpy.spine(distance))
     return DiagramPoint(x, y, z, "spine")
 
 
@@ -313,12 +300,7 @@ def time_sunburst_ray(
         raise ValueError("ray index must be in [0, ray_count)")
     if not math.isfinite(radius) or radius <= 0.0:
         raise ValueError("sunburst radius must be finite and positive")
-    field = _torch_cone_field()
-    if field is not None:
-
-        x, y, z = _vec3(field.time_sunburst(ray_count, radius)[index])
-    else:
-        x, y, z = _vec3(light_cone_numpy.time_sunburst(ray_count, radius)[index])
+    x, y, z = _vec3(light_cone_numpy.time_sunburst(ray_count, radius)[index])
     endpoint = DiagramPoint(x, y, z, "time_sunburst")
     return DiagramPoint(0.0, 0.0, 0.0, "self_apex"), endpoint
 
@@ -447,16 +429,12 @@ class AdaptiveLightConeManifold:
 
     def surface_point(self, time_coordinate: float, angle: float) -> ConeCoordinate:
         """Project onto the future/past light-cone boundary."""
-        x, y, z = _vec3(
-            light_cone_numpy.cone_points(
-                time_coordinate,
-                angle,
-                signal_speed=self.causal_model.signal_speed,
-                angular_speed=self.angular_speed,
-            )
+        return light_cone_coordinate(
+            time_coordinate,
+            angle,
+            signal_speed=self.causal_model.signal_speed,
+            angular_speed=self.angular_speed,
         )
-        sheet = "future" if time_coordinate >= 0 else "past"
-        return ConeCoordinate(x, y, z, sheet)
 
     def diagram(
         self,

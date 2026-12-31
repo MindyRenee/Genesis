@@ -2864,6 +2864,39 @@ def current_wave_powers() -> dict[BrainWave, float]:
     return _get_oscillator().wave_powers()
 
 
+def spectral_centroid(
+    powers: Mapping[BrainWave, float] | None,
+) -> float | None:
+    """Power-weighted mean of band center frequencies (Hz).
+
+    The wave state's rhythm as a single number — the generalization
+    of the substrate carrier's 4-value phase table (wake≈alpha,
+    drowsy/REM≈theta, NREM≈delta) to the full spectrum: delta-heavy
+    states centroid near 2 Hz, alert states near beta/gamma. The
+    emission channels use it as the envelope/radio rhythm so what
+    she sounds *is* her waves, not a coarse phase read. ``None``
+    when no band carries positive finite power.
+    """
+    if not powers:
+        return None
+    freqs = BrainWaveOscillator._FREQS
+    total = 0.0
+    weighted = 0.0
+    for band, p in powers.items():
+        try:
+            p = float(p)
+        except (TypeError, ValueError):
+            continue
+        f = freqs.get(band)
+        if f is None or not math.isfinite(p) or p <= 0.0:
+            continue
+        weighted += p * f
+        total += p
+    if total <= 0.0:
+        return None
+    return weighted / total
+
+
 def _drowsy_phase_powers(
     arousal: float, consolidation_w: float
 ) -> tuple[dict[BrainWave, float], str, str]:

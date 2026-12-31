@@ -2,10 +2,10 @@
 
 import time
 
+from Inner_World.Python.latent_spaces.light_cones import WorldDomain
 from Self_World.Python.occipital_lobe.epipolar import TwoViewReport
 from Self_World.Python.occipital_lobe.visual_spacetime import VisualSpacetimeBridge
 from Self_World.Python.temporal_lobe.cognitive_map import CognitiveMap
-from Self_World.Python.temporal_lobe.light_cones import WorldDomain
 from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 
 
