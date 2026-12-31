@@ -23,7 +23,8 @@ from Inner_World.Python.latent_spaces import light_cone_numpy
 def _vec3(point) -> tuple[float, float, float]:
     """A 3-vector as plain floats from the numpy coordinate math."""
     try:
-        return tuple(float(v) for v in point)
+        x, y, z = point
+        return float(x), float(y), float(z)
     except (TypeError, ValueError) as e:
         raise ValueError(f"non-finite light-cone coordinate: {e!r}") from e
 

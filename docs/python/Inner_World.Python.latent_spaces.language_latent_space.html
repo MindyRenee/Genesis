@@ -2,21 +2,36 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Python: module Inner_World.Python.language_latent_space</title>
+<title>Python: module Inner_World.Python.latent_spaces.language_latent_space</title>
 </head><body>
 
 <table class="heading">
 <tr class="heading-text decor">
-<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.language_latent_space</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/language_latent_space.py">/home/mindy/Genesis/Inner_World/Python/language_latent_space.py</a></td></tr></table>
+<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.<a href="Inner_World.Python.latent_spaces.html" class="white">latent_spaces</a>.language_latent_space</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/latent_spaces/language_latent_space.py">/home/mindy/Genesis/Inner_World/Python/latent_spaces/language_latent_space.py</a></td></tr></table>
     <p><span class="code">Machine-native&nbsp;language&nbsp;latent&nbsp;geometry&nbsp;using&nbsp;reversible&nbsp;7-bit&nbsp;ASCII&nbsp;notation.<br>
 &nbsp;<br>
 Text&nbsp;is&nbsp;represented&nbsp;as&nbsp;ASCII&nbsp;character&nbsp;codes&nbsp;(0..127);&nbsp;non-ASCII&nbsp;input&nbsp;is<br>
-escaped&nbsp;reversibly&nbsp;rather&nbsp;than&nbsp;transliterated&nbsp;or&nbsp;UTF-8&nbsp;encoded.&nbsp;The&nbsp;latent<br>
-vector&nbsp;combines&nbsp;parsed&nbsp;structure&nbsp;with&nbsp;deterministic&nbsp;hashed&nbsp;lexical&nbsp;features.<br>
+escaped&nbsp;reversibly&nbsp;rather&nbsp;than&nbsp;transliterated&nbsp;or&nbsp;UTF-8&nbsp;encoded.&nbsp;The&nbsp;32&nbsp;latent<br>
+coordinates&nbsp;are&nbsp;organized&nbsp;by&nbsp;linguistic&nbsp;level,&nbsp;mirroring&nbsp;the&nbsp;functional<br>
+segregation&nbsp;of&nbsp;language&nbsp;cortex&nbsp;without&nbsp;claiming&nbsp;biological&nbsp;equivalence:<br>
+&nbsp;<br>
+-&nbsp;channels&nbsp;0-7:&nbsp;utterance-level&nbsp;parse&nbsp;scalars&nbsp;(confidence,&nbsp;coverage,<br>
+&nbsp;&nbsp;negation,&nbsp;interrogative/imperative&nbsp;force,&nbsp;length,&nbsp;grounding,&nbsp;unresolved<br>
+&nbsp;&nbsp;material)&nbsp;—&nbsp;the&nbsp;sentence-level&nbsp;pragmatic&nbsp;frame;<br>
+-&nbsp;channels&nbsp;8-15:&nbsp;thematic-role&nbsp;counts&nbsp;grouped&nbsp;into&nbsp;proto-roles&nbsp;(agent;<br>
+&nbsp;&nbsp;patient/theme/experiencer;&nbsp;goal;&nbsp;source;&nbsp;beneficiary;&nbsp;instrument;<br>
+&nbsp;&nbsp;location;&nbsp;time)&nbsp;—&nbsp;predicate-argument&nbsp;structure;<br>
+-&nbsp;channels&nbsp;16-31:&nbsp;hashed&nbsp;distributional&nbsp;evidence&nbsp;(content&nbsp;terms,&nbsp;grounded<br>
+&nbsp;&nbsp;concept&nbsp;identities,&nbsp;lexical&nbsp;tokens,&nbsp;speech-act&nbsp;label),&nbsp;normalized&nbsp;by&nbsp;the<br>
+&nbsp;&nbsp;number&nbsp;of&nbsp;hashed&nbsp;contributions&nbsp;—&nbsp;a&nbsp;deterministic&nbsp;lexical&nbsp;code,&nbsp;not&nbsp;a<br>
+&nbsp;&nbsp;learned&nbsp;embedding.<br>
+&nbsp;<br>
 A&nbsp;Sinkhorn&nbsp;coupling&nbsp;compares&nbsp;the&nbsp;observed&nbsp;ASCII-code&nbsp;distribution&nbsp;with&nbsp;an<br>
 explicit&nbsp;latent-feature&nbsp;codebook&nbsp;using&nbsp;normalized&nbsp;7-bit&nbsp;Hamming&nbsp;cost.&nbsp;This&nbsp;is<br>
-an&nbsp;optimal-transport&nbsp;summary,&nbsp;not&nbsp;a&nbsp;learned&nbsp;semantic&nbsp;map&nbsp;or&nbsp;isometry.<br>
+an&nbsp;optimal-transport&nbsp;summary&nbsp;of&nbsp;surface&nbsp;form,&nbsp;not&nbsp;a&nbsp;learned&nbsp;semantic&nbsp;map&nbsp;or<br>
+isometry,&nbsp;and&nbsp;ASCII&nbsp;Hamming&nbsp;distance&nbsp;is&nbsp;a&nbsp;machine-native&nbsp;form&nbsp;metric,&nbsp;not&nbsp;a<br>
+model&nbsp;of&nbsp;human&nbsp;orthographic&nbsp;or&nbsp;phonological&nbsp;similarity.<br>
 &nbsp;<br>
 NumPy&nbsp;only;&nbsp;no&nbsp;LLM,&nbsp;Torch,&nbsp;pretrained&nbsp;weights,&nbsp;or&nbsp;network&nbsp;access.</span></p>
 <p>
@@ -40,7 +55,7 @@ NumPy&nbsp;only;&nbsp;no&nbsp;LLM,&nbsp;Torch,&nbsp;pretrained&nbsp;weights,&nbs
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="Inner_World.Python.language_latent_space.html#LanguageLatentSpace">LanguageLatentSpace</a>
+<dt class="heading-text"><a href="Inner_World.Python.latent_spaces.language_latent_space.html#LanguageLatentSpace">LanguageLatentSpace</a>
 </dt></dl>
 </dd>
 </dl>
@@ -58,19 +73,27 @@ Geometry&nbsp;is&nbsp;empirical&nbsp;and&nbsp;interpretable:&nbsp;online&nbsp;fe
 transition&nbsp;residuals,&nbsp;categorical&nbsp;Fisher&nbsp;information&nbsp;over&nbsp;a&nbsp;softmax<br>
 distribution,&nbsp;and&nbsp;entropy-regularized&nbsp;OT&nbsp;between&nbsp;observed&nbsp;cell&nbsp;mass&nbsp;and<br>
 latent-feature&nbsp;mass.&nbsp;The&nbsp;Fisher&nbsp;matrix&nbsp;is&nbsp;for&nbsp;the&nbsp;categorical-logit&nbsp;model;<br>
-it&nbsp;is&nbsp;not&nbsp;asserted&nbsp;to&nbsp;be&nbsp;invariant&nbsp;under&nbsp;the&nbsp;discrete&nbsp;transcoding.<br>&nbsp;</span></td></tr>
+it&nbsp;is&nbsp;not&nbsp;asserted&nbsp;to&nbsp;be&nbsp;invariant&nbsp;under&nbsp;the&nbsp;discrete&nbsp;transcoding,&nbsp;and<br>
+the&nbsp;feature&nbsp;vector&nbsp;is&nbsp;a&nbsp;deterministic&nbsp;code,&nbsp;not&nbsp;a&nbsp;learned&nbsp;representation.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="LanguageLatentSpace-__init__"><strong>__init__</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
 <dl><dt><a name="LanguageLatentSpace-decode_last"><strong>decode_last</strong></a>(self) -&gt; 'str'</dt><dd><span class="code">Reversible&nbsp;ASCII&nbsp;round-trip&nbsp;of&nbsp;the&nbsp;most&nbsp;recently&nbsp;observed&nbsp;text.</span></dd></dl>
 
-<dl><dt><a name="LanguageLatentSpace-observe"><strong>observe</strong></a>(self, text: 'str', comprehension: 'Any', *, direction: 'str' = 'inbound') -&gt; 'dict[str, Any]'</dt><dd><span class="code">Observe.<br>
+<dl><dt><a name="LanguageLatentSpace-observe"><strong>observe</strong></a>(self, text: 'str', comprehension: 'Any', *, direction: 'str' = 'inbound') -&gt; 'dict[str, Any]'</dt><dd><span class="code">Update&nbsp;geometry&nbsp;from&nbsp;one&nbsp;utterance&nbsp;and&nbsp;return&nbsp;its&nbsp;diagnostic&nbsp;snapshot.<br>
 &nbsp;<br>
 Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;text:&nbsp;The&nbsp;text&nbsp;to&nbsp;process.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;comprehension:&nbsp;The&nbsp;comprehension.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;direction:&nbsp;The&nbsp;direction.</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;text:&nbsp;The&nbsp;utterance&nbsp;text;&nbsp;arbitrary&nbsp;Unicode&nbsp;is&nbsp;ASCII-escaped.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;comprehension:&nbsp;The&nbsp;parse&nbsp;result&nbsp;(a&nbsp;Comprehension&nbsp;output,&nbsp;or&nbsp;None<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;for&nbsp;outbound&nbsp;text&nbsp;that&nbsp;bypassed&nbsp;parsing).<br>
+&nbsp;&nbsp;&nbsp;&nbsp;direction:&nbsp;"inbound",&nbsp;"outbound",&nbsp;or&nbsp;"internal"&nbsp;—&nbsp;records&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;direction&nbsp;of&nbsp;travel&nbsp;without&nbsp;judging&nbsp;semantic&nbsp;correctness.<br>
+&nbsp;<br>
+Returns:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;A&nbsp;detached&nbsp;snapshot&nbsp;of&nbsp;the&nbsp;post-update&nbsp;geometry:&nbsp;latent&nbsp;state,<br>
+&nbsp;&nbsp;&nbsp;&nbsp;ASCII&nbsp;distribution,&nbsp;OT&nbsp;coupling&nbsp;diagnostics,&nbsp;transition<br>
+&nbsp;&nbsp;&nbsp;&nbsp;residual,&nbsp;covariance&nbsp;diagonal,&nbsp;and&nbsp;Fisher&nbsp;volume.</span></dd></dl>
 
 <dl><dt><a name="LanguageLatentSpace-restore"><strong>restore</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Validate&nbsp;the&nbsp;entire&nbsp;checkpoint&nbsp;before&nbsp;mutating&nbsp;the&nbsp;live&nbsp;space.</span></dd></dl>
 

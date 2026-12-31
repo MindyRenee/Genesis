@@ -1714,7 +1714,9 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                         scalar_updates.append((self.inner_life, "inner_world", staged_world))
                 if ils.get("self_latent_space") is not None:
                     try:
-                        from Inner_World.Python.latent_geometry import SelfLatentSpaceArchitecture
+                        from Inner_World.Python.latent_spaces.latent_geometry import (
+                            SelfLatentSpaceArchitecture,
+                        )
 
                         staged_self_latent = SelfLatentSpaceArchitecture()
                         staged_self_latent.restore(ils["self_latent_space"])
@@ -1726,7 +1728,7 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                         scalar_updates.append((self, "self_latent_space", staged_self_latent))
                 if ils.get("language_latent_space") is not None:
                     try:
-                        from Inner_World.Python.language_latent_space import (
+                        from Inner_World.Python.latent_spaces.language_latent_space import (
                             LanguageLatentSpace,
                         )
 

@@ -586,7 +586,9 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-ground_scene"><strong>ground_scene</strong></a>(network: 'Any', scene: 'Scene', ns: 'str' = 'scene') -&gt; 'list[str]'</dt><dd><span class="code">Write&nbsp;a&nbsp;scene's&nbsp;objects&nbsp;and&nbsp;relations&nbsp;into&nbsp;the&nbsp;concept&nbsp;network.<br>
+<td class="singlecolumn"><dl><dt><a name="-__dir__"><strong>__dir__</strong></a>() -&gt; 'list[str]'</dt><dd><span class="code">Expose&nbsp;the&nbsp;lazy&nbsp;members&nbsp;to&nbsp;``dir()``&nbsp;without&nbsp;importing&nbsp;them.</span></dd></dl>
+ <dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'Any'</dt><dd><span class="code">Resolve&nbsp;an&nbsp;exported&nbsp;name&nbsp;or&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.</span></dd></dl>
+ <dl><dt><a name="-ground_scene"><strong>ground_scene</strong></a>(network: 'Any', scene: 'Scene', ns: 'str' = 'scene') -&gt; 'list[str]'</dt><dd><span class="code">Write&nbsp;a&nbsp;scene's&nbsp;objects&nbsp;and&nbsp;relations&nbsp;into&nbsp;the&nbsp;concept&nbsp;network.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;network:&nbsp;a&nbsp;``ConceptNetwork``.<br>
@@ -622,5 +624,6 @@ engine&nbsp;—&nbsp;structured&nbsp;facts,&nbsp;not&nbsp;composed&nbsp;utteranc
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><strong>Transition</strong> = tuple[Self_World.Python.parietal_lobe.grid.Grid, Self_World.Python.parietal_lobe.grid.Grid]<br>
-<strong>__all__</strong> = ['Grid', 'ObjectRelation', 'PerceivedObject', 'Scene', 'SpatialHypothesis', 'SpatialReasoner', 'SpatialRelationKind', 'SpatialSolution', 'Transform', 'Transition', 'ground_scene', 'perceive', 'propose', 'scene_facts', 'scene_relations_for']</td></tr></table>
+<strong>__all__</strong> = ['Grid', 'ObjectRelation', 'PerceivedObject', 'Scene', 'SpatialHypothesis', 'SpatialReasoner', 'SpatialRelationKind', 'SpatialSolution', 'Transform', 'Transition', 'ground_scene', 'perceive', 'propose', 'scene_facts', 'scene_relations_for']<br>
+<strong>__annotations__</strong> = {'_EXPORTS': 'dict[str, tuple[str, str]]'}</td></tr></table>
 </body></html>

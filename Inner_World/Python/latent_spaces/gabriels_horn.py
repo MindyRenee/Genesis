@@ -774,6 +774,13 @@ class GabrielHornMemory:
         ``consolidate`` — geometry and sleep, never a clock.
         """
         ep_id = int(episode_id)
+        if ep_id in self._records:
+            # Re-storing an id would leave the old coordinate's bucket
+            # contribution behind as a ghost superposition — the bucket
+            # lattice cannot subtract it cleanly. Ids are allocated by
+            # fresh_episode_id(); an explicit collision is an error,
+            # not a silent overwrite.
+            raise ValueError(f"episode_id already stored: {ep_id}")
         text = (text or "")[: self.max_text_chars]
         theta = self._theta_for(text)
         # Salience pulls the entry slightly off the mouth — highly
@@ -1125,7 +1132,6 @@ class GabrielHornMemory:
         self._bucket_counts.clear()
         self._coords.clear()
         self._vec_cache.clear()
-        moved = 0
         # Encode-side placements are deferred and flushed through the
         # batched propagator — mirror/crossing placements stay inline
         # because their throat reads must interleave with the junction
@@ -1140,7 +1146,10 @@ class GabrielHornMemory:
                 # momentum, not stalling. Salience resists but never
                 # stops the travel. dir·step carries the direction:
                 # +1 travels −x, −1 (the reflected store) travels +x.
+                # Stored salience is evidence, not a clamp — bound it
+                # here so an over-range record cannot reverse the drift.
                 sal = rec.salience if rec is not None else 0.5
+                sal = max(0.0, min(1.0, float(sal)))
                 new_x = c.x - self._dir * step * (1.0 - self.salience_pull * sal)
                 crossing = (new_x - self.junction_x) * self._dir <= 0.0
                 horn = 1 if crossing else 0
@@ -1152,8 +1161,10 @@ class GabrielHornMemory:
                 # so recovery follows a positive curve: fastest just
                 # past the junction where crosstalk is worst,
                 # asymptotic at the mirror bell. Salience resists the
-                # drift exactly as on the encode side.
+                # drift exactly as on the encode side — clamped the
+                # same way so over-range evidence cannot invert it.
                 sal = rec.salience if rec is not None else 0.5
+                sal = max(0.0, min(1.0, float(sal)))
                 remaining = max(0.0, self.mouth_x - abs(c.x - self.junction_x))
                 rate = (1.0 - self.salience_pull * sal) * (remaining / self.mouth_x)
                 new_x = c.x - self._dir * step * rate
@@ -1161,7 +1172,6 @@ class GabrielHornMemory:
                 crossing = False
             v_override = None
             if crossing:
-                moved += 1
                 if rec is not None:
                     # The crossing is the compression — the episode
                     # just passed the bottleneck into the shared throat
@@ -1439,7 +1449,9 @@ class GabrielHornMemory:
                 rec_text_blob=self._blob_bytes([r.text for r in records]),
                 rec_sal=np.array([r.salience for r in records], dtype=np.float64),
                 rec_emo=self._emo_block(records),
-                rec_emo_n=np.array([len(r.emotional_tag) for r in records], dtype=np.uint8),
+                rec_emo_n=np.array(
+                    [min(len(r.emotional_tag), 12) for r in records], dtype=np.uint8
+                ),
                 rec_etype=np.array([r.event_type for r in records], dtype=np.int64),
                 rec_smod=np.array([r.source_module for r in records], dtype=np.int64),
                 rec_comp=np.array([r.compressed for r in records], dtype=bool),
@@ -1732,6 +1744,13 @@ class GabrielHornMemory:
                         self._throat_read(coord.episode_id, coord.theta)
             else:
                 self._optics_pending = True
+            # Everything just loaded differs from any sqlite file on
+            # disk — the dirty sets must reflect that or a
+            # format-converting save would write meta only and lose
+            # the store (same contract as the npz path).
+            self._dirty_records.update(self._records)
+            self._dirty_coords.update(self._coords)
+            self._optics_dirty = True
             return len(self._coords)
         finally:
             con.close()

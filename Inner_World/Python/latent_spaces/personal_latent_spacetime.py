@@ -18,6 +18,7 @@ import math
 from collections.abc import Mapping
 from dataclasses import dataclass
 from enum import StrEnum
+from typing import Any
 
 import numpy as np
 from numpy.typing import NDArray
@@ -70,16 +71,18 @@ class PersonalLatentSpacetime:
         propagation_rates: Mapping[LatentDomain, float] | None = None,
         metrics: Mapping[LatentDomain, FloatMatrix] | None = None,
     ) -> None:
-        dims = dimensions or {
+        default_dims = {
             LatentDomain.SELF: 32,
             LatentDomain.INNER: 64,
             LatentDomain.OUTER: 64,
         }
-        rates = propagation_rates or {
+        default_rates = {
             LatentDomain.SELF: 1.0,
             LatentDomain.INNER: 1.0,
             LatentDomain.OUTER: 1.0,
         }
+        dims = {**default_dims, **(dimensions or {})}
+        rates = {**default_rates, **(propagation_rates or {})}
         self._dimensions: dict[LatentDomain, int] = {}
         self._rates: dict[LatentDomain, float] = {}
         self._metrics: dict[LatentDomain, FloatMatrix] = {}
@@ -92,7 +95,15 @@ class PersonalLatentSpacetime:
             dimension = dims.get(domain)
             if isinstance(dimension, bool) or not isinstance(dimension, int) or dimension < 1:
                 raise ValueError(f"{domain.value} dimension must be a positive integer")
-            rate = float(rates.get(domain, math.nan))
+            raw_rate = rates.get(domain, math.nan)
+            if isinstance(raw_rate, (bool, np.bool_)):
+                raise ValueError(f"{domain.value} propagation rate must be finite and positive")
+            try:
+                rate = float(raw_rate)
+            except (TypeError, ValueError) as exc:
+                raise ValueError(
+                    f"{domain.value} propagation rate must be finite and positive"
+                ) from exc
             if not math.isfinite(rate) or rate <= 0.0:
                 raise ValueError(f"{domain.value} propagation rate must be finite and positive")
             self._dimensions[domain] = dimension
@@ -123,23 +134,43 @@ class PersonalLatentSpacetime:
         causes: tuple[str, ...] = (),
     ) -> LatentEvent:
         """Record a state in its own domain without projecting it into others."""
-        vector = np.asarray(state, dtype=np.float64).reshape(-1)
+        domain = LatentDomain(domain)
+        array = np.asarray(state, dtype=np.float64)
+        if array.ndim != 1:
+            raise ValueError(f"{domain.value} state must be a one-dimensional vector")
+        vector = array.reshape(-1)
         if vector.size != self._dimensions[domain]:
             raise ValueError(f"{domain.value} state needs {self._dimensions[domain]} coordinates")
         if not np.isfinite(vector).all():
             raise ValueError("latent state must contain only finite values")
-        if not math.isfinite(time_s):
+        if isinstance(time_s, (bool, np.bool_)):
             raise ValueError("time_s must be finite")
-        if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+        try:
+            time_value = float(time_s)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("time_s must be finite") from exc
+        if not math.isfinite(time_value):
+            raise ValueError("time_s must be finite")
+        if isinstance(confidence, (bool, np.bool_)):
             raise ValueError("confidence must be between zero and one")
-        if not event_id or event_id in self._event_ids:
-            raise ValueError("event_id must be non-empty and globally unique")
+        try:
+            confidence_value = float(confidence)
+        except (TypeError, ValueError) as exc:
+            raise ValueError("confidence must be between zero and one") from exc
+        if not math.isfinite(confidence_value) or not 0.0 <= confidence_value <= 1.0:
+            raise ValueError("confidence must be between zero and one")
+        if not isinstance(causes, (tuple, list)) or not all(
+            isinstance(cause, str) for cause in causes
+        ):
+            raise ValueError("causes must be a sequence of strings")
+        if not isinstance(event_id, str) or not event_id or event_id in self._event_ids:
+            raise ValueError("event_id must be a non-empty string and globally unique")
         event = LatentEvent(
             event_id=event_id,
-            time_s=float(time_s),
+            time_s=time_value,
             state=tuple(float(value) for value in vector),
             domain=domain,
-            confidence=float(confidence),
+            confidence=confidence_value,
             causes=tuple(causes),
         )
         self._events[domain].append(event)
@@ -161,10 +192,14 @@ class PersonalLatentSpacetime:
         This method deliberately refuses cross-domain distance calculations.
         A future cross-domain relation must use an explicitly supplied mapping.
         """
-        if apex.domain is not domain:
+        apex_domain = LatentDomain(apex.domain)
+        domain = LatentDomain(domain)
+        if apex_domain is not domain:
             raise ValueError("cross-domain cone requires an explicit latent-space mapping")
         metric = self._metrics[domain]
-        apex_vector = np.asarray(apex.state, dtype=np.float64)
+        apex_vector = np.asarray(apex.state, dtype=np.float64).reshape(-1)
+        if apex_vector.size != self._dimensions[domain]:
+            raise ValueError(f"{domain.value} apex needs {self._dimensions[domain]} coordinates")
         results: list[LatentConeRelation] = []
         for event in self._events[domain]:
             delta_time = event.time_s - apex.time_s
@@ -207,3 +242,91 @@ class PersonalLatentSpacetime:
                 )
             )
         return tuple(snapshots)
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize every domain's event history for checkpointing."""
+        return {
+            "version": 1,
+            "events": {
+                domain.value: [
+                    {
+                        "event_id": event.event_id,
+                        "time_s": event.time_s,
+                        "state": list(event.state),
+                        "confidence": event.confidence,
+                        "causes": list(event.causes),
+                    }
+                    for event in self._events[domain]
+                ]
+                for domain in LatentDomain
+            },
+        }
+
+    def restore(self, data: dict[str, Any]) -> None:
+        """Validate the entire checkpoint before mutating live state."""
+        self._restore(data)
+
+    def _restore(self, data: dict[str, Any]) -> None:
+        if not isinstance(data, dict) or data.get("version") != 1:
+            raise ValueError("unsupported personal latent checkpoint")
+        raw_events = data.get("events")
+        if not isinstance(raw_events, dict):
+            raise ValueError("invalid personal latent event histories")
+        parsed: dict[LatentDomain, list[LatentEvent]] = {domain: [] for domain in LatentDomain}
+        seen: set[str] = set()
+        for key, entries in raw_events.items():
+            try:
+                domain = LatentDomain(key)
+            except ValueError as exc:
+                raise ValueError(f"unknown personal latent domain: {key}") from exc
+            if not isinstance(entries, list):
+                raise ValueError("personal latent events must be lists")
+            dimension = self._dimensions[domain]
+            for entry in entries:
+                if not isinstance(entry, dict):
+                    raise ValueError("invalid personal latent event")
+                event_id = entry.get("event_id")
+                if not isinstance(event_id, str) or not event_id or event_id in seen:
+                    raise ValueError("invalid or duplicate personal latent event id")
+                time_s = entry.get("time_s")
+                if time_s is None or isinstance(time_s, (bool, np.bool_)):
+                    raise ValueError("invalid personal latent event time")
+                try:
+                    time_value = float(time_s)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("invalid personal latent event time") from exc
+                if not math.isfinite(time_value):
+                    raise ValueError("invalid personal latent event time")
+                state_array = np.asarray(entry.get("state"), dtype=np.float64)
+                if state_array.ndim != 1:
+                    raise ValueError("invalid personal latent event state")
+                state = state_array.reshape(-1)
+                if state.size != dimension or not np.isfinite(state).all():
+                    raise ValueError("invalid personal latent event state")
+                confidence = entry.get("confidence", 1.0)
+                if isinstance(confidence, (bool, np.bool_)):
+                    raise ValueError("invalid personal latent event confidence")
+                try:
+                    confidence_value = float(confidence)
+                except (TypeError, ValueError) as exc:
+                    raise ValueError("invalid personal latent event confidence") from exc
+                if not math.isfinite(confidence_value) or not 0.0 <= confidence_value <= 1.0:
+                    raise ValueError("invalid personal latent event confidence")
+                raw_causes = entry.get("causes", [])
+                if not isinstance(raw_causes, (list, tuple)) or not all(
+                    isinstance(cause, str) for cause in raw_causes
+                ):
+                    raise ValueError("invalid personal latent event causes")
+                parsed[domain].append(
+                    LatentEvent(
+                        event_id=event_id,
+                        time_s=time_value,
+                        state=tuple(float(v) for v in state),
+                        domain=domain,
+                        confidence=confidence_value,
+                        causes=tuple(raw_causes),
+                    )
+                )
+                seen.add(event_id)
+        self._events = parsed
+        self._event_ids = seen

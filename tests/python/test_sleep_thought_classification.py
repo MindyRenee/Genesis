@@ -19,7 +19,11 @@ import time
 import pytest
 
 from Inner_World.Python.reflection import Reflection
-from Inner_World.Python.thoughts import SpontaneousThought
+from Inner_World.Python.thoughts import (
+    SpontaneousThought,
+    ThoughtDynamics,
+    VigilanceState,
+)
 from Self_World.Python.frontal_lobe.reasoning import Reasoner
 from Self_World.Python.limbic_system.curiosity import Curiosity
 from Self_World.Python.sleep.inner_life import InnerLife
@@ -407,6 +411,28 @@ def test_ordinary_waking_thought_is_a_learning_target() -> None:
         assert t.is_learning_target() is True, trigger
 
 
+def test_classify_chain_returns_dynamics_not_vigilance(monkeypatch) -> None:
+    """Dreaming is a substrate; the chain still has dynamics."""
+    il = _inner_life()
+    chain = [
+        SpontaneousThought(content=f"dream {i}", trigger="dream", is_dream=True) for i in range(3)
+    ]
+    monkeypatch.setattr(il, "_compute_chain_valence", lambda _chain: 0.6)
+    monkeypatch.setattr(il, "_compute_chain_novelty", lambda _chain: 0.8)
+
+    assert il.classify_chain(chain) == ThoughtDynamics.CREATIVE_WANDERING
+    assert all(t.vigilance_state.is_sleep for t in chain)
+
+
+def test_classify_chain_still_detects_rumination(monkeypatch) -> None:
+    il = _inner_life()
+    chain = [SpontaneousThought(content=f"loop {i}", trigger="spontaneous") for i in range(3)]
+    monkeypatch.setattr(il, "_compute_chain_valence", lambda _chain: -0.5)
+    monkeypatch.setattr(il, "_compute_chain_novelty", lambda _chain: 0.1)
+
+    assert il.classify_chain(chain) == ThoughtDynamics.RUMINATION
+
+
 def test_speech_bound_intents_are_addressed() -> None:
     """Thoughts she means to be heard mark the latent signal addressed.
 
@@ -422,6 +448,17 @@ def test_speech_bound_intents_are_addressed() -> None:
         t = _thought("spontaneous")
         t.intent = intent
         assert t.is_addressed() is False, intent
+
+
+def test_note_thought_accepts_explicit_vigilance() -> None:
+    """External producers can mark the substrate directly."""
+    il = _inner_life()
+    thought = il.note_thought("external sleep mentation", "external", vigilance=VigilanceState.NREM)
+
+    assert thought is not None
+    assert thought.vigilance_state is VigilanceState.NREM
+    assert thought.is_dream_derived() is True
+    assert thought.is_learning_target() is False
 
 
 def test_dream_chain_walks_past_its_anchor(monkeypatch) -> None:

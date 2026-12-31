@@ -472,6 +472,22 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
                 logger.debug(f"mind.conversation._on_world_event.language_latent: {e!r}")
         if not event.inbound:
             return
+        # What happens in her world is an outer-domain event for the
+        # shared self geometry — the OUTER personal spacetime learns from
+        # real world events, not only from what is said about them.
+        try:
+            space = getattr(self, "self_latent_space", None)
+            if space is not None:
+                space.observe_signal(
+                    event.content,
+                    kind=f"world:{event.kind.value}",
+                    salience=float(event.salience),
+                    inbound=True,
+                    addressed=bool(getattr(event, "addressed", False)),
+                    metadata={"source": event.source},
+                )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.conversation._on_world_event.self_latent: {e!r}")
         # A structured percept is *seen*, not just narrated: a grid
         # field goes through the dorsal stream and grounds into the
         # concept network so cognition reasons over what arrived,

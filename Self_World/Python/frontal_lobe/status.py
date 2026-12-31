@@ -2117,6 +2117,7 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
             return {
                 "surprise": round(reading.surprise, 4),
                 "surprise_ema": round(reading.surprise_ema, 4),
+                "surprise_var_ema": round(reading.surprise_var_ema, 6),
                 "precision": round(reading.precision, 4),
                 "cycle_count": reading.cycle_count,
                 "predicted_topics": dict(reading.predicted_topics),

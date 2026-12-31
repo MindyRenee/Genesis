@@ -1,7 +1,10 @@
 import numpy as np
 import pytest
 
-from Inner_World.Python.personal_latent_spacetime import LatentDomain, PersonalLatentSpacetime
+from Inner_World.Python.latent_spaces.personal_latent_spacetime import (
+    LatentDomain,
+    PersonalLatentSpacetime,
+)
 
 
 def test_domains_keep_independent_dimensions_and_metrics() -> None:

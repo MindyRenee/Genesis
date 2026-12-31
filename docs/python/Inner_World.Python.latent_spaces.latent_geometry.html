@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Python: module Inner_World.Python.latent_geometry</title>
+<title>Python: module Inner_World.Python.latent_spaces.latent_geometry</title>
 </head><body>
 
 <table class="heading">
 <tr class="heading-text decor">
-<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.latent_geometry</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/latent_geometry.py">/home/mindy/Genesis/Inner_World/Python/latent_geometry.py</a></td></tr></table>
+<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.<a href="Inner_World.Python.latent_spaces.html" class="white">latent_spaces</a>.latent_geometry</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/latent_spaces/latent_geometry.py">/home/mindy/Genesis/Inner_World/Python/latent_spaces/latent_geometry.py</a></td></tr></table>
     <p><span class="code">Geometric&nbsp;latent-state&nbsp;model&nbsp;for&nbsp;Genesis's&nbsp;self&nbsp;subsystem.<br>
 &nbsp;<br>
 This&nbsp;module&nbsp;is&nbsp;NumPy-native&nbsp;so&nbsp;the&nbsp;self&nbsp;model&nbsp;does&nbsp;not&nbsp;require&nbsp;PyTorch&nbsp;or&nbsp;a<br>
@@ -28,8 +28,10 @@ information&nbsp;unless&nbsp;a&nbsp;probability&nbsp;model&nbsp;and&nbsp;likelih
     
 <tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="hashlib.html">hashlib</a><br>
+</td><td class="multicolumn"><a href="math.html">math</a><br>
 </td><td class="multicolumn"><a href="numpy.html">numpy</a><br>
-</td><td class="multicolumn"></td><td class="multicolumn"></td></tr></table></td></tr></table><p>
+</td><td class="multicolumn"><a href="threading.html">threading</a><br>
+</td></tr></table></td></tr></table><p>
 <table class="section">
 <tr class="decor index-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Classes</strong></td></tr>
@@ -39,12 +41,12 @@ information&nbsp;unless&nbsp;a&nbsp;probability&nbsp;model&nbsp;and&nbsp;likelih
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="Inner_World.Python.latent_geometry.html#AgencyOwnershipFiberBundle">AgencyOwnershipFiberBundle</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.latent_geometry.html#AutopoieticSymplecticFlow">AutopoieticSymplecticFlow</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.latent_geometry.html#GrassmannianSubspaceModule">GrassmannianSubspaceModule</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.latent_geometry.html#NarrativeAgencyBaseManifold">NarrativeAgencyBaseManifold</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.latent_geometry.html#SelfConsistencyInformationGeometry">SelfConsistencyInformationGeometry</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.latent_geometry.html#SelfLatentSpaceArchitecture">SelfLatentSpaceArchitecture</a>
+<dt class="heading-text"><a href="Inner_World.Python.latent_spaces.latent_geometry.html#AgencyOwnershipFiberBundle">AgencyOwnershipFiberBundle</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.latent_geometry.html#AutopoieticSymplecticFlow">AutopoieticSymplecticFlow</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.latent_geometry.html#GrassmannianSubspaceModule">GrassmannianSubspaceModule</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.latent_geometry.html#NarrativeAgencyBaseManifold">NarrativeAgencyBaseManifold</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.latent_geometry.html#SelfConsistencyInformationGeometry">SelfConsistencyInformationGeometry</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.latent_geometry.html#SelfLatentSpaceArchitecture">SelfLatentSpaceArchitecture</a>
 </dt></dl>
 </dd>
 </dl>
@@ -284,21 +286,35 @@ Data and other attributes defined here:<br>
 <tr><td class="decor title-decor" rowspan=2><span class="code">&nbsp;&nbsp;&nbsp;</span></td>
 <td class="decor title-decor" colspan=2><span class="code"><a href="#SelfLatentSpaceArchitecture">SelfLatentSpaceArchitecture</a>(base_dim:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;input_dim:&nbsp;'int'&nbsp;=&nbsp;8,&nbsp;latent_fiber_dim:&nbsp;'int'&nbsp;=&nbsp;32,&nbsp;subspace_dim:&nbsp;'int'&nbsp;=&nbsp;16,&nbsp;toroidal_factors:&nbsp;'int'&nbsp;=&nbsp;4,&nbsp;flow_stiffness:&nbsp;'float'&nbsp;=&nbsp;1.0)&nbsp;-&amp;gt;&nbsp;'None'<br>
 &nbsp;<br>
-Compose&nbsp;the&nbsp;geometric&nbsp;self-state&nbsp;modules&nbsp;into&nbsp;one&nbsp;explicit&nbsp;pipeline.<br>&nbsp;</span></td></tr>
+Compose&nbsp;the&nbsp;geometric&nbsp;self-state&nbsp;modules&nbsp;into&nbsp;one&nbsp;explicit&nbsp;pipeline.<br>
+&nbsp;<br>
+Each&nbsp;observed&nbsp;signal&nbsp;is&nbsp;encoded&nbsp;into&nbsp;the&nbsp;agency&nbsp;fiber;&nbsp;the&nbsp;symplectic<br>
+flow&nbsp;then&nbsp;evolves&nbsp;the&nbsp;previous&nbsp;self-state&nbsp;forward&nbsp;as&nbsp;the&nbsp;prior<br>
+prediction,&nbsp;so&nbsp;the&nbsp;consistency&nbsp;residual&nbsp;is&nbsp;surprise&nbsp;relative&nbsp;to&nbsp;the<br>
+self-model's&nbsp;own&nbsp;dynamics&nbsp;(predictive&nbsp;processing).&nbsp;Welford&nbsp;statistics<br>
+accumulate&nbsp;a&nbsp;distribution&nbsp;over&nbsp;self-states&nbsp;over&nbsp;time.<br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn">Methods defined here:<br>
 <dl><dt><a name="SelfLatentSpaceArchitecture-__init__"><strong>__init__</strong></a>(self, base_dim: 'int' = 4, input_dim: 'int' = 8, latent_fiber_dim: 'int' = 32, subspace_dim: 'int' = 16, toroidal_factors: 'int' = 4, flow_stiffness: 'float' = 1.0) -&gt; 'None'</dt><dd><span class="code">Initialize&nbsp;self.&nbsp;&nbsp;See&nbsp;help(type(self))&nbsp;for&nbsp;accurate&nbsp;signature.</span></dd></dl>
 
-<dl><dt><a name="SelfLatentSpaceArchitecture-domain_topology"><strong>domain_topology</strong></a>(self)</dt><dd><span class="code">Typed-boundary&nbsp;diagnostics&nbsp;for&nbsp;the&nbsp;latent&nbsp;domain&nbsp;graph.</span></dd></dl>
+<dl><dt><a name="SelfLatentSpaceArchitecture-cross_language_state"><strong>cross_language_state</strong></a>(self, values: 'Any', *, category: 'str' = 'utterance', confidence: 'float' = 1.0) -&gt; 'dict[str, Any]'</dt><dd><span class="code">Flow&nbsp;a&nbsp;language&nbsp;latent&nbsp;vector&nbsp;across&nbsp;the&nbsp;registered&nbsp;L→S&nbsp;boundary.<br>
+&nbsp;<br>
+This&nbsp;is&nbsp;the&nbsp;only&nbsp;sanctioned&nbsp;path&nbsp;from&nbsp;the&nbsp;language&nbsp;domain&nbsp;(L)&nbsp;into<br>
+self&nbsp;geometry&nbsp;(S):&nbsp;the&nbsp;state&nbsp;crosses&nbsp;the&nbsp;explicit&nbsp;boundary&nbsp;matrix,<br>
+the&nbsp;crossing&nbsp;lands&nbsp;in&nbsp;the&nbsp;domain&nbsp;graph's&nbsp;audit&nbsp;history,&nbsp;and&nbsp;the<br>
+crossed&nbsp;self-domain&nbsp;state&nbsp;is&nbsp;recorded&nbsp;in&nbsp;personal&nbsp;spacetime&nbsp;so<br>
+cone&nbsp;relations&nbsp;see&nbsp;language&nbsp;influence&nbsp;on&nbsp;the&nbsp;self&nbsp;apex.</span></dd></dl>
 
-<dl><dt><a name="SelfLatentSpaceArchitecture-forward"><strong>forward</strong></a>(self, narrative_coords: 'Any', causal_efficacy: 'Any', ego_inputs: 'Any', observed_actions: 'Any', dt: 'float' = 0.01) -&gt; 'dict[str, FloatArray]'</dt></dl>
+<dl><dt><a name="SelfLatentSpaceArchitecture-domain_topology"><strong>domain_topology</strong></a>(self)</dt><dd><span class="code">Typed-boundary&nbsp;diagnostics&nbsp;for&nbsp;the&nbsp;latent&nbsp;domain&nbsp;graph.</span></dd></dl>
 
 <dl><dt><a name="SelfLatentSpaceArchitecture-observe_signal"><strong>observe_signal</strong></a>(self, content: 'str', *, kind: 'str', salience: 'float' = 0.4, inbound: 'bool' = True, addressed: 'bool' = False, metadata: 'dict[str, Any] | None' = None, dt: 'float' = 0.01) -&gt; 'dict[str, Any]'</dt><dd><span class="code">Integrate&nbsp;a&nbsp;real&nbsp;thought&nbsp;or&nbsp;world&nbsp;event&nbsp;into&nbsp;the&nbsp;self-state.<br>
 &nbsp;<br>
 A&nbsp;stable&nbsp;digest&nbsp;turns&nbsp;actual&nbsp;content&nbsp;into&nbsp;bounded,&nbsp;reproducible<br>
-features.&nbsp;The&nbsp;previous&nbsp;latent&nbsp;state&nbsp;serves&nbsp;as&nbsp;the&nbsp;transition<br>
-observation&nbsp;for&nbsp;residual&nbsp;geometry;&nbsp;the&nbsp;first&nbsp;observation&nbsp;uses&nbsp;its<br>
-own&nbsp;state&nbsp;as&nbsp;the&nbsp;baseline,&nbsp;avoiding&nbsp;fabricated&nbsp;initial&nbsp;surprise.<br>
+features.&nbsp;The&nbsp;symplectic&nbsp;flow&nbsp;evolves&nbsp;the&nbsp;previous&nbsp;observation<br>
+forward&nbsp;by&nbsp;``dt``&nbsp;to&nbsp;form&nbsp;the&nbsp;prior&nbsp;prediction;&nbsp;the&nbsp;consistency<br>
+residual&nbsp;is&nbsp;surprise&nbsp;relative&nbsp;to&nbsp;the&nbsp;self-model's&nbsp;own&nbsp;dynamics&nbsp;—<br>
+predictive&nbsp;processing,&nbsp;not&nbsp;a&nbsp;copy&nbsp;of&nbsp;the&nbsp;last&nbsp;state.&nbsp;The&nbsp;first<br>
+observation&nbsp;predicts&nbsp;itself,&nbsp;avoiding&nbsp;fabricated&nbsp;initial&nbsp;surprise.<br>
 This&nbsp;is&nbsp;deterministic&nbsp;feature&nbsp;coding,&nbsp;not&nbsp;semantic&nbsp;understanding.</span></dd></dl>
 
 <dl><dt><a name="SelfLatentSpaceArchitecture-personal_spacetime_snapshot"><strong>personal_spacetime_snapshot</strong></a>(self)</dt><dd><span class="code">Independent&nbsp;self/inner/outer&nbsp;latent-spacetime&nbsp;diagnostics.</span></dd></dl>

@@ -57,7 +57,6 @@ class MeditationMixin:
         # sit and the next calming impulse are deadlines, not timers.
         self._meditation_due_at: float | None = None
         self._meditation_next_impulse_at: float = 0.0
-        self._meditation_completion_thought = False
 
     @property
     def is_meditating(self) -> bool:
@@ -67,8 +66,6 @@ class MeditationMixin:
     def meditate(
         self,
         duration: float | None = None,
-        *,
-        emit_completion_thought: bool = False,
     ) -> None:
         """Put Genesis into meditation mode for quiet restoration.
 
@@ -109,7 +106,6 @@ class MeditationMixin:
         now_mono = time.monotonic()
         self._meditation_due_at = now_mono + duration if duration is not None else None
         self._meditation_next_impulse_at = now_mono + 10.0
-        self._meditation_completion_thought = emit_completion_thought
         self.client.set_zone(ZONE_REFLECTION)
         # Meditation is a deliberate state change with no durable
         # record, like sleep onset before this. It is also the only
@@ -231,7 +227,6 @@ class MeditationMixin:
             self._is_meditating = False
             self._meditation_due_at = None
             self._meditation_next_impulse_at = 0.0
-            self._meditation_completion_thought = False
             return
         duration = (
             max(0.0, time.time() - self._meditation_start_time)
@@ -241,7 +236,6 @@ class MeditationMixin:
         self._is_meditating = False
         self._meditation_due_at = None
         self._meditation_next_impulse_at = 0.0
-        self._meditation_completion_thought = False
         # Any volition suppression latched by a conversation turn
         # before meditating lapses on exit.
         self._suppress_volition = False

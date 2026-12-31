@@ -166,19 +166,21 @@ thought&nbsp;from&nbsp;a&nbsp;random,&nbsp;different&nbsp;area&nbsp;of&nbsp;the&
 This&nbsp;is&nbsp;the&nbsp;metacognitive&nbsp;intervention:&nbsp;the&nbsp;mind&nbsp;notices&nbsp;it's<br>
 ruminating&nbsp;and&nbsp;deliberately&nbsp;redirects&nbsp;attention.</span></dd></dl>
 
-<dl><dt><a name="InnerLife-classify_chain"><strong>classify_chain</strong></a>(self, chain: 'list[SpontaneousThought]') -&gt; 'ThoughtChainType'</dt><dd><span class="code">Classify&nbsp;a&nbsp;thought&nbsp;chain&nbsp;by&nbsp;its&nbsp;type.<br>
+<dl><dt><a name="InnerLife-classify_chain"><strong>classify_chain</strong></a>(self, chain: 'list[SpontaneousThought]') -&gt; 'ThoughtDynamics'</dt><dd><span class="code">Classify&nbsp;the&nbsp;dynamics&nbsp;of&nbsp;a&nbsp;thought&nbsp;chain.<br>
 &nbsp;<br>
 Distinguishes&nbsp;between:<br>
--&nbsp;DREAM:&nbsp;contains&nbsp;dream&nbsp;thoughts&nbsp;(is_dream=True)<br>
 -&nbsp;RUMINATION:&nbsp;negative&nbsp;valence,&nbsp;low&nbsp;novelty,&nbsp;3+&nbsp;thoughts<br>
 -&nbsp;CREATIVE_WANDERING:&nbsp;positive&nbsp;valence,&nbsp;high&nbsp;novelty<br>
 -&nbsp;FOCUSED:&nbsp;neutral&nbsp;valence,&nbsp;moderate&nbsp;novelty&nbsp;(default)<br>
+&nbsp;<br>
+Dreaming&nbsp;is&nbsp;a&nbsp;vigilance&nbsp;state,&nbsp;not&nbsp;a&nbsp;dynamics&nbsp;label&nbsp;—&nbsp;inspect<br>
+``SpontaneousThought.vigilance_state``&nbsp;for&nbsp;the&nbsp;sleep/wake&nbsp;axis.<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;chain:&nbsp;A&nbsp;list&nbsp;of&nbsp;SpontaneousThoughts&nbsp;forming&nbsp;a&nbsp;chain.<br>
 &nbsp;<br>
 Returns:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;ThoughtChainType&nbsp;classification.</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;The&nbsp;ThoughtDynamics&nbsp;classification.</span></dd></dl>
 
 <dl><dt><a name="InnerLife-describe_recent_thoughts"><strong>describe_recent_thoughts</strong></a>(self, n: 'int' = 5) -&gt; 'str'</dt><dd><span class="code">Human-readable&nbsp;description&nbsp;of&nbsp;recent&nbsp;thoughts.</span></dd></dl>
 
@@ -251,7 +253,7 @@ dreamers&nbsp;don't&nbsp;lucid-dream&nbsp;every&nbsp;night.<br>
 &nbsp;<br>
 Returns&nbsp;a&nbsp;float&nbsp;in&nbsp;[0,&nbsp;0.35].</span></dd></dl>
 
-<dl><dt><a name="InnerLife-note_thought"><strong>note_thought</strong></a>(self, content: 'str', trigger: 'str', *, intent: 'str | None' = None, metadata: 'dict | None' = None) -&gt; 'SpontaneousThought | None'</dt><dd><span class="code">Record&nbsp;a&nbsp;thought&nbsp;that&nbsp;arose&nbsp;outside&nbsp;inner&nbsp;life's&nbsp;own&nbsp;loop.<br>
+<dl><dt><a name="InnerLife-note_thought"><strong>note_thought</strong></a>(self, content: 'str', trigger: 'str', *, intent: 'str | None' = None, metadata: 'dict | None' = None, vigilance: 'VigilanceState | str | None' = None) -&gt; 'SpontaneousThought | None'</dt><dd><span class="code">Record&nbsp;a&nbsp;thought&nbsp;that&nbsp;arose&nbsp;outside&nbsp;inner&nbsp;life's&nbsp;own&nbsp;loop.<br>
 &nbsp;<br>
 Other&nbsp;modules&nbsp;think&nbsp;too&nbsp;—&nbsp;a&nbsp;game&nbsp;moment,&nbsp;a&nbsp;world&nbsp;event,&nbsp;a<br>
 volition&nbsp;act&nbsp;composes&nbsp;an&nbsp;utterance&nbsp;that&nbsp;belongs&nbsp;in&nbsp;the&nbsp;same<br>
@@ -264,6 +266,8 @@ seed&nbsp;so&nbsp;a&nbsp;chain&nbsp;in&nbsp;flight&nbsp;continues&nbsp;from&nbsp
 rather&nbsp;than&nbsp;from&nbsp;where&nbsp;it&nbsp;left&nbsp;off.<br>
 &nbsp;<br>
 The&nbsp;caller&nbsp;owns&nbsp;the&nbsp;content;&nbsp;inner&nbsp;life&nbsp;owns&nbsp;the&nbsp;bookkeeping.<br>
+``vigilance``&nbsp;lets&nbsp;an&nbsp;external&nbsp;producer&nbsp;mark&nbsp;the&nbsp;sleep/wake<br>
+substrate&nbsp;explicitly&nbsp;when&nbsp;it&nbsp;knows&nbsp;better&nbsp;than&nbsp;the&nbsp;flags&nbsp;do.<br>
 Safe&nbsp;to&nbsp;call&nbsp;from&nbsp;any&nbsp;thread&nbsp;—&nbsp;the&nbsp;stream&nbsp;append&nbsp;is&nbsp;locked,<br>
 and&nbsp;every&nbsp;downstream&nbsp;consumer&nbsp;tolerates&nbsp;off-thread&nbsp;callers.<br>
 Emotion&nbsp;may&nbsp;be&nbsp;unavailable&nbsp;(offline&nbsp;practice&nbsp;has&nbsp;no&nbsp;body<br>

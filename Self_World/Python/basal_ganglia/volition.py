@@ -1739,7 +1739,7 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         if self.is_resting:
             return
         try:
-            self.meditate(duration=30.0, emit_completion_thought=True)
+            self.meditate(duration=30.0)
         except Exception as e:  # noqa: BLE001
             logger.warning(f"self-meditation failed: {e}")
             if self._is_meditating:

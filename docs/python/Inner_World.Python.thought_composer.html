@@ -85,7 +85,28 @@ composition&nbsp;paths&nbsp;do&nbsp;not&nbsp;reach&nbsp;that&nbsp;fallback.<br>
 &nbsp;<br>
 The&nbsp;rule&nbsp;for&nbsp;this&nbsp;module,&nbsp;then,&nbsp;is:&nbsp;**the&nbsp;metadata&nbsp;is&nbsp;the&nbsp;message.**<br>
 `content`&nbsp;is&nbsp;a&nbsp;degraded&nbsp;path,&nbsp;kept&nbsp;so&nbsp;a&nbsp;thought&nbsp;is&nbsp;never&nbsp;empty.&nbsp;The<br>
-place&nbsp;to&nbsp;add&nbsp;a&nbsp;fact&nbsp;is&nbsp;`knowledge`,&nbsp;not&nbsp;a&nbsp;new&nbsp;f-string.</span></p>
+place&nbsp;to&nbsp;add&nbsp;a&nbsp;fact&nbsp;is&nbsp;`knowledge`,&nbsp;not&nbsp;a&nbsp;new&nbsp;f-string.<br>
+&nbsp;<br>
+#&nbsp;Where&nbsp;this&nbsp;module&nbsp;sits&nbsp;in&nbsp;the&nbsp;biology<br>
+&nbsp;<br>
+Levelt's&nbsp;model&nbsp;of&nbsp;speech&nbsp;production&nbsp;is&nbsp;the&nbsp;canonical&nbsp;pipeline&nbsp;this<br>
+module&nbsp;instantiates.&nbsp;The&nbsp;**Conceptualizer**&nbsp;decides&nbsp;*what*&nbsp;to&nbsp;express&nbsp;—<br>
+a&nbsp;preverbal&nbsp;message&nbsp;of&nbsp;lexical&nbsp;concepts&nbsp;(the&nbsp;"verbalization&nbsp;problem").<br>
+The&nbsp;**Formulator**&nbsp;does&nbsp;grammatical&nbsp;encoding:&nbsp;lemma&nbsp;selection&nbsp;under<br>
+competition,&nbsp;agreement,&nbsp;connectives,&nbsp;phonological&nbsp;form&nbsp;—&nbsp;the&nbsp;phonetic<br>
+plan&nbsp;that&nbsp;*is*&nbsp;inner&nbsp;speech.&nbsp;The&nbsp;**Articulator**&nbsp;executes&nbsp;it,&nbsp;with&nbsp;a<br>
+corollary&nbsp;discharge&nbsp;that&nbsp;lets&nbsp;the&nbsp;system&nbsp;monitor&nbsp;its&nbsp;own&nbsp;covert<br>
+speech.&nbsp;Whether&nbsp;an&nbsp;intended&nbsp;utterance&nbsp;is&nbsp;initiated&nbsp;at&nbsp;all&nbsp;is&nbsp;striatal<br>
+action&nbsp;selection&nbsp;(Go/NoGo,&nbsp;dopamine),&nbsp;which&nbsp;lives&nbsp;upstream&nbsp;in<br>
+volition&nbsp;—&nbsp;not&nbsp;here.<br>
+&nbsp;<br>
+This&nbsp;module&nbsp;is&nbsp;the&nbsp;Conceptualizer&nbsp;and&nbsp;nothing&nbsp;more.&nbsp;It&nbsp;selects&nbsp;which<br>
+concepts,&nbsp;relations,&nbsp;definitions,&nbsp;and&nbsp;reasoning&nbsp;conclusions&nbsp;the&nbsp;message<br>
+contains,&nbsp;and&nbsp;it&nbsp;serializes&nbsp;that&nbsp;selection&nbsp;as&nbsp;fragments.&nbsp;It&nbsp;does&nbsp;not<br>
+inflect,&nbsp;pronominalize,&nbsp;punctuate,&nbsp;or&nbsp;connect&nbsp;—&nbsp;every&nbsp;word&nbsp;in&nbsp;its<br>
+output&nbsp;comes&nbsp;from&nbsp;the&nbsp;concept&nbsp;network&nbsp;or&nbsp;the&nbsp;reasoner,&nbsp;never&nbsp;from&nbsp;a<br>
+template.&nbsp;`Vocabulary`&nbsp;is&nbsp;the&nbsp;Formulator;&nbsp;`content`&nbsp;is&nbsp;the&nbsp;serialized<br>
+preverbal&nbsp;message&nbsp;—&nbsp;inner&nbsp;speech&nbsp;—&nbsp;not&nbsp;an&nbsp;utterance.</span></p>
 <p>
 <table class="section">
 <tr class="decor pkg-content-decor heading-text">
@@ -192,5 +213,6 @@ Data descriptors defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>TYPE_CHECKING</strong> = False</td></tr></table>
+<td class="singlecolumn"><strong>TYPE_CHECKING</strong> = False<br>
+<strong>__annotations__</strong> = {'_QTYPE_PREFERRED_OPS': 'dict[str, frozenset[str]]'}</td></tr></table>
 </body></html>

@@ -27,7 +27,7 @@ The&nbsp;pipeline,&nbsp;as&nbsp;the&nbsp;Rust&nbsp;computes&nbsp;it:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;connected&nbsp;components&nbsp;&nbsp;&nbsp;-&gt;&nbsp;&nbsp;candidate&nbsp;blobs&nbsp;(area/aspect&nbsp;filtered)<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<br>
-&nbsp;&nbsp;&nbsp;&nbsp;16x16&nbsp;gray-patch&nbsp;embed&nbsp;-&gt;&nbsp;&nbsp;L2-normalized&nbsp;vector&nbsp;per&nbsp;candidate<br>
+&nbsp;&nbsp;&nbsp;&nbsp;16x16&nbsp;YCbCr&nbsp;patch&nbsp;embed&nbsp;-&gt;&nbsp;&nbsp;L2-normalized&nbsp;vector&nbsp;per&nbsp;candidate<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<br>
 &nbsp;&nbsp;&nbsp;&nbsp;cosine&nbsp;match&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;-&gt;&nbsp;&nbsp;named&nbsp;exemplar,&nbsp;familiar&nbsp;cluster,&nbsp;or&nbsp;new<br>
@@ -35,7 +35,7 @@ The&nbsp;pipeline,&nbsp;as&nbsp;the&nbsp;Rust&nbsp;computes&nbsp;it:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<br>
 &nbsp;&nbsp;&nbsp;&nbsp;"I&nbsp;see&nbsp;Mindy"&nbsp;/&nbsp;"I&nbsp;see&nbsp;someone&nbsp;I&nbsp;don't&nbsp;recognize"<br>
 &nbsp;<br>
-Identification&nbsp;is&nbsp;honest&nbsp;about&nbsp;its&nbsp;limits:&nbsp;a&nbsp;256-d&nbsp;grayscale&nbsp;patch&nbsp;is<br>
+Identification&nbsp;is&nbsp;honest&nbsp;about&nbsp;its&nbsp;limits:&nbsp;a&nbsp;768-d&nbsp;patch&nbsp;embedding&nbsp;is<br>
 a&nbsp;far&nbsp;weaker&nbsp;signature&nbsp;than&nbsp;the&nbsp;retired&nbsp;128-d&nbsp;SFace&nbsp;embedding,&nbsp;so&nbsp;the<br>
 match&nbsp;thresholds&nbsp;sit&nbsp;higher&nbsp;and&nbsp;same-person&nbsp;patches&nbsp;across&nbsp;lighting<br>
 and&nbsp;pose&nbsp;will&nbsp;occasionally&nbsp;miss.&nbsp;That&nbsp;is&nbsp;the&nbsp;deliberate&nbsp;trade&nbsp;—&nbsp;the<br>

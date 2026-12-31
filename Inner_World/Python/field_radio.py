@@ -43,7 +43,8 @@ Emission discipline:
   window ``silence()`` is commanded every tick — she does not
   broadcast on reflex.
 - **Route discipline** — emission requires a *wireless* default
-  route (``/sys/class/net/<iface>/wireless``) in ``operstate up``.
+  route (``/sys/class/net/<iface>/wireless``) whose operstate can
+  carry traffic.
   A wired default route means packets would leave as cable
   currents, not radio waves — the channel reports absent rather
   than silently emitting the wrong physics.
@@ -62,10 +63,6 @@ from typing import TYPE_CHECKING, Any
 if TYPE_CHECKING:  # pragma: no cover
     from Self_World.Python.genesis_client.types import FieldProbeSignature
 
-# Provenance marker — one letter of the creator lattice (see
-# PROVENANCE.md).
-_MARKER_G08 = 0x4753084154EF3CD3
-
 #: High port on the gateway — fire-and-forget; the receiver's stack
 #: never sees these as anything but stray datagrams.
 _EMIT_PORT = 47819
@@ -81,6 +78,7 @@ _FLAG_SPECTRUM = 0x01  # bit0: modeled band powers present
 # silently inheriting a meaning older captures could still carry.
 _SPECTRUM_BANDS = 10  # wire band count — FIELD_BANDS order
 _CARRIER_FREQ_SCALE = 100.0  # Hz → u16 (max 655.35 Hz)
+_CARRIER_FREQ_MAX = 655.35  # u16 wire ceiling — the fastest rate she can honestly broadcast
 _PHASE_SCALE = 65535.0 / (2.0 * math.pi)  # rad → u16
 #: Carrier phase (rad) at which each datagram is released — arbitrary
 #: but fixed; the flux envelope's phase is what the phasor channels
@@ -114,10 +112,17 @@ def _is_wireless(iface: str) -> bool:
     return os.path.exists(os.path.join(_SYS_NET, iface, "wireless"))
 
 
+#: operstates that can carry her datagrams. ``down`` and
+#: ``lowerlayerdown`` are the only honest refusals — ``dormant``
+#: (associated, idle) and ``unknown`` (driver can't tell; the route
+#: table and sendto remain the arbiters) still emit.
+_OPERSTATE_EMIT = frozenset({"up", "dormant", "unknown"})
+
+
 def _iface_up(iface: str) -> bool:
     try:
         with open(os.path.join(_SYS_NET, iface, "operstate")) as f:
-            return f.read().strip() == "up"
+            return f.read().strip() in _OPERSTATE_EMIT
     except OSError:
         return False
 
@@ -174,6 +179,7 @@ class _RadioEmitter:
         self._next_t: float | None = None  # scheduled send time
         self._route: tuple[str, str] | None = None
         self._route_at = 0.0
+        self._route_check_at = 0.0  # last iface-up revalidation
         self._sock: socket.socket | None = None
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="field-radio", daemon=True)
@@ -198,23 +204,46 @@ class _RadioEmitter:
         the rhythm fields with the spectrum flag clear.
         """
         now = time.monotonic()
-        self._freq = max(0.0, freq) if math.isfinite(freq) else 0.0
+        try:
+            freq = float(freq)
+        except (TypeError, ValueError):
+            freq = 0.0
+        new_freq = min(_CARRIER_FREQ_MAX, max(0.0, freq)) if math.isfinite(freq) else 0.0
+        try:
+            phase = float(phase) if phase is not None else None
+        except (TypeError, ValueError):
+            phase = None
         if phase is not None and math.isfinite(phase):
             self._phase0 = phase
             self._t0 = now
             self._anchored = True
+        elif self._anchored and self._freq > 0.0 and new_freq > 0.0 and new_freq != self._freq:
+            # Free-run carrier: a rate change must not step the phase.
+            # Re-zero the clock at the phase the old track predicted
+            # now, so phase(t) stays continuous across the retune.
+            self._phase0 = math.fmod(
+                self._phase0 + 2.0 * math.pi * self._freq * (now - self._t0),
+                2.0 * math.pi,
+            )
+            self._t0 = now
+        self._freq = new_freq
         if spectrum is not None and len(spectrum) >= _SPECTRUM_BANDS:
-            vals = [spectrum[i] for i in range(_SPECTRUM_BANDS)]
-            if all(math.isfinite(v) for v in vals):
-                self._spectrum = [min(1.0, max(0.0, float(v))) for v in vals]
+            try:
+                vals = [float(spectrum[i]) for i in range(_SPECTRUM_BANDS)]
+            except (TypeError, ValueError):
+                vals = []
+            if vals and all(math.isfinite(v) for v in vals):
+                self._spectrum = [min(1.0, max(0.0, v)) for v in vals]
             else:
                 self._spectrum = None
         else:
             self._spectrum = None
+        try:
+            coh = float(coherence) if coherence is not None else None
+        except (TypeError, ValueError):
+            coh = None
         self._coherence = (
-            min(1.0, max(0.0, float(coherence)))
-            if coherence is not None and math.isfinite(coherence)
-            else None
+            min(1.0, max(0.0, coh)) if coh is not None and math.isfinite(coh) else None
         )
         self._last_rhythm = now
         self._next_t = None  # re-anchor the send schedule
@@ -224,7 +253,15 @@ class _RadioEmitter:
     def _ensure_route(self) -> bool:
         now = time.monotonic()
         if self._route is not None and now - self._route_at < _REDISCOVER_S:
-            return True
+            # A cached route is only as live as its interface —
+            # revalidate operstate at ~1 Hz instead of trusting the
+            # 60 s cache blind.
+            if now - self._route_check_at >= 1.0:
+                self._route_check_at = now
+                if not _iface_up(self._route[1]):
+                    self._route = None
+            if self._route is not None:
+                return True
         route = discover_wireless_gateway()
         self._route_at = now
         if route is None:
@@ -265,7 +302,7 @@ class _RadioEmitter:
         flags = 0
         if self._spectrum is not None:
             flags |= _FLAG_SPECTRUM
-        freq_u16 = int(min(655.35, self._freq) * _CARRIER_FREQ_SCALE)
+        freq_u16 = int(min(_CARRIER_FREQ_MAX, self._freq) * _CARRIER_FREQ_SCALE)
         phase_u16 = int((self._phase_at(time.monotonic()) % (2.0 * math.pi)) * _PHASE_SCALE)
         coh_u16 = int((self._coherence or 0.0) * 255.0)
         head = (
@@ -299,6 +336,19 @@ class _RadioEmitter:
                 self._send_errors = 0
 
     def _run(self) -> None:
+        try:
+            self._pace()
+        finally:
+            # _send only ever runs on this thread — safe to close here.
+            sock = self._sock
+            self._sock = None
+            if sock is not None:
+                try:
+                    sock.close()
+                except OSError:
+                    pass
+
+    def _pace(self) -> None:
         while not self._stop.is_set():
             now = time.monotonic()
             fresh = (now - self._last_rhythm) <= _RHYTHM_STALE_S
@@ -366,10 +416,21 @@ def _get_emitter() -> _RadioEmitter | None:
     if _emitter_failed:
         return None
     if _emitter is not None:
-        return _emitter
+        if _emitter._thread.is_alive():
+            return _emitter
+        # The pacing thread died — the channel is absent, not muted.
+        _emitter = None
+        _emitter_failed = True
+        return None
     with _emitter_lock:
-        if _emitter_failed or _emitter is not None:
-            return None if _emitter_failed else _emitter
+        if _emitter_failed:
+            return None
+        if _emitter is not None:
+            if _emitter._thread.is_alive():
+                return _emitter
+            _emitter = None
+            _emitter_failed = True
+            return None
         try:
             _emitter = _RadioEmitter()
         except Exception:  # noqa: BLE001 — absent channel, any cause
@@ -385,7 +446,7 @@ def silence() -> bool:
     no further datagrams). Absent emitter → False.
     """
     emitter = _emitter
-    if emitter is None:
+    if emitter is None or not emitter._thread.is_alive():
         return False
     try:
         emitter.set_rhythm(0.0, None)
@@ -403,14 +464,14 @@ def decode_packet(payload: bytes) -> dict[str, object] | None:
     beta1, beta2, beta3, gamma, epsilon) — her state as she reports
     it, not a measurement of her.
     """
-    if len(payload) < 16 or payload[:4] != _PAYLOAD_MAGIC:
+    if len(payload) < 15 or payload[:4] != _PAYLOAD_MAGIC:
         return None
     if payload[4] != _PACKET_VERSION:
         return None
     flags = payload[5]
     seq = struct.unpack_from("<I", payload, 6)[0]
     freq = struct.unpack_from("<H", payload, 10)[0] / _CARRIER_FREQ_SCALE
-    phase = struct.unpack_from("<H", payload, 12)[0] / _PHASE_SCALE * (2.0 * math.pi)
+    phase = struct.unpack_from("<H", payload, 12)[0] / _PHASE_SCALE
     coherence = payload[14] / 255.0
     out: dict[str, object] = {
         "seq": seq,
@@ -446,8 +507,17 @@ def apply_emission(
     if not sig.samples_ok:
         emitter.set_rhythm(0.0, None)
         return True
-    freq = sig.carrier_freq if math.isfinite(sig.carrier_freq) else 0.0
+    try:
+        freq = float(sig.carrier_freq)
+    except (TypeError, ValueError):
+        freq = 0.0
+    if not math.isfinite(freq):
+        freq = 0.0
     phase = sig.carrier_phase
+    try:
+        phase = float(phase) if phase is not None else None
+    except (TypeError, ValueError):
+        phase = None
     if phase is not None and not math.isfinite(phase):
         phase = None
     coherence = getattr(sig, "carrier_coherence", None)

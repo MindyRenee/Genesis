@@ -212,6 +212,78 @@ def test_decode_rejects_foreign_packets() -> None:
     assert field_radio.decode_packet(v2) is None
 
 
+def test_decode_phase_roundtrip() -> None:
+    em = _bare_emitter_for_payload()
+    em.set_rhythm(10.0, math.pi / 2.0)
+    pkt = em._build_payload().ljust(field_radio._PAYLOAD_LEN, b"\x00")
+    d = field_radio.decode_packet(pkt)
+    assert d is not None
+    # Phase decodes back to radians — not radians × 2π.
+    assert d["carrier_phase"] == pytest.approx(math.pi / 2.0, abs=0.2)
+
+
+def test_decode_bare_header() -> None:
+    # The fixed header is 15 bytes — a datagram truncated right after
+    # coherence is still a valid rhythm-only packet.
+    em = _bare_emitter_for_payload()
+    em.set_rhythm(5.5, None)
+    pkt = em._build_payload()
+    assert len(pkt) == 15
+    d = field_radio.decode_packet(pkt)
+    assert d is not None
+    assert d["carrier_freq"] == pytest.approx(5.5, abs=0.01)
+
+
+def test_set_rhythm_freq_wire_ceiling() -> None:
+    em = _bare_emitter_for_payload()
+    # The u16 field saturates at 655.35 Hz — command beyond it and the
+    # broadcast would silently lie about its own rate.
+    em.set_rhythm(1000.0, 0.0)
+    assert em._freq == field_radio._CARRIER_FREQ_MAX
+    em.set_rhythm(5.0, 0.0)
+    assert em._freq == 5.0
+
+
+def test_free_run_retime_keeps_phase_continuous() -> None:
+    em = _bare_emitter_for_payload()
+    em.set_rhythm(5.0, None)
+    em._t0 -= 0.3  # an established track with accrued phase
+    old_phase0, old_t0, old_freq = em._phase0, em._t0, em._freq
+    em.set_rhythm(8.0, None)  # retune, no phase command
+    now = time.monotonic()
+    # The new track must predict the same phase the old track would
+    # have at this instant — a retune steps nothing.
+    p_old = math.fmod(old_phase0 + 2 * math.pi * old_freq * (now - old_t0), 2 * math.pi)
+    p_new = em._phase_at(now)
+    err = (p_new - p_old + math.pi) % (2 * math.pi) - math.pi
+    assert abs(err) < 0.01
+
+
+def test_iface_operstate_emit_set(tmp_path, monkeypatch) -> None:
+    for state, expected in [
+        ("up", True),
+        ("dormant", True),
+        ("unknown", True),
+        ("down", False),
+        ("lowerlayerdown", False),
+    ]:
+        d = tmp_path / "wlan0"
+        d.mkdir(exist_ok=True)
+        (d / "operstate").write_text(state + "\n")
+        monkeypatch.setattr(field_radio, "_SYS_NET", str(tmp_path))
+        assert field_radio._iface_up("wlan0") is expected
+
+
+def test_dead_emitter_is_absent() -> None:
+    em = field_radio._RadioEmitter()
+    em.stop()
+    em._thread.join(timeout=2.0)
+    field_radio._emitter = em
+    assert field_radio._get_emitter() is None
+    assert field_radio._emitter_failed is True
+    assert field_radio.silence() is False
+
+
 def test_set_rhythm_spectrum_validation() -> None:
     em = _bare_emitter_for_payload()
     # Wrong length ⇒ flag clear.

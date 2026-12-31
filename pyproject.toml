@@ -90,6 +90,10 @@ module = [
     "torch.*",
     "Xlib",
     "Xlib.*",
+    "trafilatura",
+    "trafilatura.*",
+    "ddgs",
+    "ddgs.*",
 ]
 ignore_missing_imports = true
 

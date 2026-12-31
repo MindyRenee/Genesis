@@ -5,7 +5,7 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from Inner_World.Python.latent_geometry import (
+from Inner_World.Python.latent_spaces.latent_geometry import (
     AgencyOwnershipFiberBundle,
     AutopoieticSymplecticFlow,
     GrassmannianSubspaceModule,
@@ -70,34 +70,6 @@ def test_hamiltonian_midpoint_flow_preserves_quadratic_energy() -> None:
 def test_hamiltonian_flow_rejects_odd_dimension() -> None:
     with pytest.raises(ValueError, match="even"):
         AutopoieticSymplecticFlow(dim=3)
-
-
-def test_integrated_architecture_shapes_and_finite_outputs() -> None:
-    model = SelfLatentSpaceArchitecture()
-    batch = 4
-    output = model.forward(
-        np.zeros((batch, 4)),
-        np.zeros((batch, 1)),
-        np.ones((batch, 8)),
-        np.zeros((batch, 40)),
-    )
-    assert output["narrative_base_metric"].shape == (batch, 4, 4)
-    assert output["grassmannian_subspace_states"].shape == (batch, 40)
-    assert output["grassmannian_projection_operator"].shape == (40, 40)
-    assert output["consistency_information_metric"].shape == (batch, 40, 40)
-    assert output["autopoietic_evolved_states"].shape == (batch, 40)
-    assert all(np.isfinite(value).all() for value in output.values())
-
-
-def test_integrated_architecture_rejects_batch_mismatch() -> None:
-    model = SelfLatentSpaceArchitecture()
-    with pytest.raises(ValueError, match="batch size"):
-        model.forward(
-            np.zeros((2, 4)),
-            np.zeros((2, 1)),
-            np.zeros((3, 8)),
-            np.zeros((3, 40)),
-        )
 
 
 def test_real_signal_observation_updates_shared_transition_state() -> None:

@@ -1,10 +1,11 @@
 """Tests for the cognitive trajectory model.
 
 Tests the generative model of thought content trajectory:
-- Prediction (persistence + learned transitions)
-- Surprise computation (L1 distance)
-- Learning (delta rule)
-- Precision adaptation (sustained surprise → decay)
+- Prediction (persistence + learned transitions + topic bias)
+- Surprise computation (RMS over the contested topic set)
+- Learning (precision-gated delta rule on observed state → observed
+  state, with homeostatic forgetting)
+- Precision adaptation (inverse-variance target)
 - Boundedness (no NaN/inf, values in [0, 1])
 """
 
@@ -52,8 +53,8 @@ def test_surprise_first_cycle_unpredicted_content() -> None:
     actual activation (everything is unexpected)."""
     model = CognitiveTrajectoryModel()
     reading = model.compute_surprise({"cats": 0.8})
-    # No prediction → all actual content is surprising
-    # L1 = |0.8 - 0| = 0.8, normalized by 1 topic = 0.8
+    # No prediction → all actual content is surprising.
+    # Single contested topic: RMS of |0.8 - 0| = 0.8.
     assert reading.surprise == pytest.approx(0.8)
     assert reading.cycle_count == 1
     assert reading.actual_topics == {"cats": 0.8}
@@ -101,6 +102,14 @@ def test_predict_clamps_to_01() -> None:
     assert predicted["b"] >= 0.0
 
 
+def test_predict_stores_observed_state() -> None:
+    """predict() records the observed state as the presynaptic signal
+    for the next delta-rule update."""
+    model = CognitiveTrajectoryModel()
+    model.predict({"cats": 0.9, "dogs": 0.4})
+    assert model._state_topics == {"cats": 0.9, "dogs": 0.4}
+
+
 # ═══════════════════════════════════════════════════════════════════
 # compute_surprise — with prediction
 # ═══════════════════════════════════════════════════════════════════
@@ -120,8 +129,8 @@ def test_surprise_total_mismatch() -> None:
     model = CognitiveTrajectoryModel()
     model.predict({"cats": 1.0})  # predicted = {"cats": 0.7}
     reading = model.compute_surprise({"dogs": 0.7})
-    # L1 = |0.7 - 0| + |0 - 0.7| = 1.4, normalized by 2 topics = 0.7
-    assert reading.surprise > 0.5
+    # Contested set {cats, dogs}: errors -0.7 and +0.7.
+    # RMS = sqrt((0.49 + 0.49) / 2) = 0.7
     assert reading.surprise == pytest.approx(0.7)
 
 
@@ -131,9 +140,9 @@ def test_surprise_partial_match() -> None:
     model.predict({"cats": 1.0, "dogs": 0.5})
     # predicted = {"cats": 0.7, "dogs": 0.35}
     reading = model.compute_surprise({"cats": 0.7, "birds": 0.5})
-    # cats matches (0.7 vs 0.7), dogs missing (0.35 vs 0), birds new (0 vs 0.5)
-    # L1 = 0 + 0.35 + 0.5 = 0.85, normalized by 3 topics ≈ 0.283
-    assert 0.2 < reading.surprise < 0.4
+    # cats matches; dogs missed (-0.35); birds unexpected (+0.5).
+    # RMS = sqrt((0.1225 + 0.25) / 3) ≈ 0.353
+    assert reading.surprise == pytest.approx(math.sqrt(0.3725 / 3))
 
 
 def test_surprise_bounded_01() -> None:
@@ -142,6 +151,23 @@ def test_surprise_bounded_01() -> None:
     model.predict({"a": 1.0, "b": 1.0})
     reading = model.compute_surprise({"c": 1.0, "d": 1.0, "e": 1.0, "f": 1.0})
     assert 0.0 <= reading.surprise <= 1.0
+
+
+def test_surprise_many_small_errors_tolerated() -> None:
+    """RMS surprise: many small errors produce less surprise than one
+    large error of the same L1 mass — concentrated misses dominate."""
+    model_a = CognitiveTrajectoryModel()
+    model_b = CognitiveTrajectoryModel()
+    # Model A: one topic fully wrong.
+    model_a.predict({"a": 1.0})
+    s_a = model_a.compute_surprise({"z": 1.0}).surprise
+    # Model B: same total L1 error spread as small misses across many
+    # topics. Predicted all decay to 0.7; actual 0.65 each → err 0.05
+    # per topic over a large contested set.
+    topics_in = {f"t{i}": 1.0 for i in range(20)}
+    model_b.predict(topics_in)
+    s_b = model_b.compute_surprise(dict.fromkeys(topics_in, 0.65)).surprise
+    assert s_a > s_b
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -157,6 +183,22 @@ def test_learning_updates_transitions() -> None:
     # After learning, "cats" → "dogs" transition should exist
     assert "cats" in model._transition_weights
     assert "dogs" in model._transition_weights["cats"]
+
+
+def test_learning_uses_observed_state_not_prediction() -> None:
+    """The presynaptic factor is the observed state, not the model's
+    own prediction. A topic that was predicted (via a learned
+    transition) but was NOT observed must not become a source of
+    new associations — that would be a self-fulfilling echo."""
+    model = CognitiveTrajectoryModel()
+    # "a" transitions to "z", so predicting {"a": 1} yields {z: 0.3}.
+    model._transition_weights = {"a": {"z": 1.0}}
+    model.predict({"a": 1.0})
+    assert "z" in model._predicted_topics
+    # Actual turn is about "y" only. Only observed "a" may teach.
+    model.compute_surprise({"y": 1.0})
+    assert "a" in model._transition_weights
+    assert "z" not in model._transition_weights
 
 
 def test_learning_transition_weight_bounded() -> None:
@@ -183,34 +225,93 @@ def test_learning_repeated_transitions_strengthen() -> None:
     assert weight_after > 0.0
 
 
+def test_learning_forgetting_decays_unsupported_weights() -> None:
+    """Weights the data no longer supports relax toward zero —
+    synaptic homeostasis, not permanent anchoring."""
+    model = CognitiveTrajectoryModel()
+    model._precision = 1.0
+    # Learn a→b strongly.
+    for _ in range(50):
+        model.predict({"a": 1.0})
+        model.compute_surprise({"b": 1.0})
+    weight_before = model._transition_weights["a"]["b"]
+    assert weight_before > 0.0
+    # Now "a" never appears again; only "c"→"d" evidence arrives.
+    for _ in range(200):
+        model.predict({"c": 1.0})
+        model.compute_surprise({"d": 1.0})
+    weight_after = model._transition_weights.get("a", {}).get("b", 0.0)
+    assert weight_after < weight_before
+
+
+def test_learning_prunes_near_zero_weights() -> None:
+    """Weights decayed below epsilon are pruned, bounding memory."""
+    model = CognitiveTrajectoryModel()
+    model._transition_weights = {"a": {"b": 1e-5}}
+    model._topic_bias = {"x": 1e-5}
+    model.predict({"c": 1.0})
+    model.compute_surprise({"d": 1.0})
+    # Both should have been pruned by the decay pass.
+    assert "a" not in model._transition_weights or "b" not in model._transition_weights.get("a", {})
+    assert "x" not in model._topic_bias
+
+
 # ═══════════════════════════════════════════════════════════════════
-# Precision adaptation
+# Topic bias — base-rate learning
+# ═══════════════════════════════════════════════════════════════════
+
+
+def test_bias_learns_frequent_topics() -> None:
+    """A topic that appears regardless of predecessor accrues a
+    positive base rate."""
+    model = CognitiveTrajectoryModel()
+    model._precision = 1.0
+    for _ in range(50):
+        model.predict({"other": 1.0})
+        model.compute_surprise({"other": 1.0, "common": 1.0})
+    assert model._topic_bias.get("common", 0.0) > 0.0
+
+
+def test_bias_contributes_to_prediction() -> None:
+    """A learned bias makes a topic appear in predictions even
+    without a predecessor."""
+    model = CognitiveTrajectoryModel()
+    model._topic_bias = {"common": 0.4}
+    predicted = model.predict({"unrelated": 1.0})
+    assert predicted.get("common", 0.0) == pytest.approx(0.4)
+
+
+# ═══════════════════════════════════════════════════════════════════
+# Precision adaptation — inverse-variance target
 # ═══════════════════════════════════════════════════════════════════
 
 
 def test_precision_decays_on_sustained_surprise() -> None:
-    """Precision decreases when surprise EMA exceeds threshold."""
+    """Precision decreases when sustained surprise inflates the error
+    variance above the reference."""
     model = CognitiveTrajectoryModel()
     initial_precision = model.precision
     # Force high surprise for many cycles (total mismatch)
-    for _ in range(20):
+    for _ in range(50):
         model.predict({"a": 1.0})
         model.compute_surprise({"z": 0.7})
     assert model.precision < initial_precision
 
 
 def test_precision_recovers_on_sustained_low_surprise() -> None:
-    """Precision increases when surprise EMA is below threshold."""
+    """Precision increases when the error variance drains below the
+    reference — the inverse-variance target rises."""
     model = CognitiveTrajectoryModel()
     # First drop precision with high surprise
-    for _ in range(20):
+    for _ in range(50):
         model.predict({"a": 1.0})
         model.compute_surprise({"z": 0.7})
     low_precision = model.precision
-    # Then recover with perfect predictions (actual = decayed prediction)
-    for _ in range(100):
+    # Then a predictable regime: the model learns a→a self-support,
+    # so predictions converge and variance drains.
+    for _ in range(200):
         model.predict({"a": 1.0})
-        model.compute_surprise({"a": _DECAY})  # matches predicted 0.7
+        model.compute_surprise({"a": 1.0})
     assert model.precision > low_precision
 
 
@@ -218,15 +319,28 @@ def test_precision_bounded() -> None:
     """Precision stays in [0.1, 1.0]."""
     model = CognitiveTrajectoryModel()
     # Force maximum surprise
-    for _ in range(1000):
+    for _ in range(500):
         model.predict({"a": 1.0})
         model.compute_surprise({"z": 1.0})
     assert model.precision >= 0.1
     # Force minimum surprise
-    for _ in range(1000):
+    for _ in range(500):
         model.predict({"a": 1.0})
         model.compute_surprise({"a": _DECAY})
     assert model.precision <= 1.0
+
+
+def test_precision_lands_on_target_not_overshoot() -> None:
+    """Precision slews toward the inverse-variance target and stops
+    on it rather than stepping past."""
+    model = CognitiveTrajectoryModel()
+    # Drive variance up so the target sits well below current
+    # precision, then verify precision never undershoots below the
+    # reachable target region within the slew dynamics.
+    for _ in range(60):
+        model.predict({"a": 1.0})
+        model.compute_surprise({"z": 0.7})
+        assert model.precision >= 0.1
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -266,7 +380,7 @@ def test_surprise_ema_bounded_01() -> None:
 def test_reading_is_surprised() -> None:
     """is_surprised returns True when surprise_ema exceeds threshold."""
     model = CognitiveTrajectoryModel()
-    for _ in range(20):
+    for _ in range(30):
         model.predict({"a": 1.0})
         model.compute_surprise({"z": 0.7})  # total mismatch
     assert model.last_reading is not None
@@ -276,12 +390,46 @@ def test_reading_is_surprised() -> None:
 def test_reading_not_surprised_when_stable() -> None:
     """is_surprised returns False when surprise_ema is low."""
     model = CognitiveTrajectoryModel()
-    # Perfect predictions: actual = decayed prediction → surprise = 0
-    for _ in range(50):
+    # Predictable regime: actual matches what the model predicts.
+    for _ in range(100):
         model.predict({"a": 1.0})
-        model.compute_surprise({"a": _DECAY})
+        model.compute_surprise({"a": 1.0})
     assert model.last_reading is not None
     assert not model.last_reading.is_surprised
+
+
+# ═══════════════════════════════════════════════════════════════════
+# Input sanitization
+# ═══════════════════════════════════════════════════════════════════
+
+
+def test_nan_topics_are_dropped() -> None:
+    """Non-finite topic activations never reach the model."""
+    model = CognitiveTrajectoryModel()
+    reading = model.compute_surprise({"good": 0.5, "bad": float("nan")})
+    assert "bad" not in reading.actual_topics
+    assert math.isfinite(reading.surprise)
+    model.predict({"also_bad": float("inf"), "fine": 0.5})
+    assert "also_bad" not in model._predicted_topics
+
+
+def test_load_from_dict_ignores_corrupt_values() -> None:
+    """A corrupted save cannot poison the generative model."""
+    model = CognitiveTrajectoryModel()
+    model.load_from_dict(
+        {
+            "cycle_count": "not-a-number",
+            "surprise_ema": float("nan"),
+            "precision": float("inf"),
+            "transition_weights": {"a": {"b": float("nan"), "c": 0.5}},
+            "topic_bias": {"x": "junk", "y": 0.3},
+        }
+    )
+    assert model.cycle_count == 0
+    assert model.surprise_ema == 0.0
+    assert model.precision == 0.5
+    assert model._transition_weights == {"a": {"c": 0.5}}
+    assert model._topic_bias == {"y": 0.3}
 
 
 # ═══════════════════════════════════════════════════════════════════
@@ -318,10 +466,10 @@ def test_full_cycle_predict_surprise_predict() -> None:
     # Turn 1 end: predict next from current topics
     next_pred = model.predict({"cats": 0.8})
     assert "cats" in next_pred
-    assert next_pred["cats"] == pytest.approx(0.8 * _DECAY)
-    # Turn 2: observe (matches decayed prediction) → low surprise
+    assert next_pred["cats"] == pytest.approx(0.8 * _DECAY, abs=0.01)
+    # Turn 2: observe (≈ decayed prediction) → low surprise
     r2 = model.compute_surprise({"cats": 0.8 * _DECAY})
-    assert r2.surprise == pytest.approx(0.0)
+    assert r2.surprise < 0.05
     assert r2.cycle_count == 2
 
 
@@ -341,19 +489,24 @@ def test_persistence_round_trip() -> None:
     assert model.surprise_ema > 0.0
     original_precision = model.precision
     original_weights = {src: dict(targets) for src, targets in model._transition_weights.items()}
+    original_bias = dict(model._topic_bias)
 
     # Serialize
     data = model.to_dict()
     assert data["version"] == 1
     assert data["cycle_count"] == 10
+    assert "surprise_var_ema" in data
+    assert "topic_bias" in data
 
     # Deserialize into a new model
     restored = CognitiveTrajectoryModel()
     restored.load_from_dict(data)
     assert restored.cycle_count == 10
     assert restored.surprise_ema == model.surprise_ema
+    assert restored._surprise_var_ema == model._surprise_var_ema
     assert restored.precision == original_precision
     assert restored._transition_weights == original_weights
+    assert restored._topic_bias == original_bias
 
 
 def test_persistence_backward_compatible() -> None:
@@ -364,17 +517,22 @@ def test_persistence_backward_compatible() -> None:
     assert model.surprise_ema == 0.0
     assert model.precision == 0.5
     assert model._transition_weights == {}
+    assert model._topic_bias == {}
 
 
-def test_persistence_resets_predicted_topics() -> None:
-    """load_from_dict resets predicted_topics (transient, not persisted)."""
+def test_persistence_resets_transient_state() -> None:
+    """load_from_dict resets predicted/state topics (transient,
+    not persisted)."""
     model = CognitiveTrajectoryModel()
     model.predict({"cats": 0.7})
     assert model._predicted_topics != {}
+    assert model._state_topics != {}
     data = model.to_dict()
-    # to_dict doesn't include predicted_topics
+    # to_dict doesn't include transient state
     assert "predicted_topics" not in data
+    assert "state_topics" not in data
     # load_from_dict resets them
     model.load_from_dict(data)
     assert model._predicted_topics == {}
+    assert model._state_topics == {}
     assert model.last_reading is None

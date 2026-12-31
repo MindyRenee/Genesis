@@ -11,9 +11,10 @@ the objects live on this region.
 
 from __future__ import annotations
 
+import logging
 from typing import Any
 
-from Inner_World.Python.language_latent_space import LanguageLatentSpace
+from Inner_World.Python.latent_spaces.language_latent_space import LanguageLatentSpace
 from Inner_World.Python.latent_spaces.light_cone_runtime import LightConeExperienceBridge
 from Self_World.Python.temporal_lobe.comprehension import Comprehension
 from Self_World.Python.temporal_lobe.concept_learner import ConceptLearner
@@ -21,6 +22,8 @@ from Self_World.Python.temporal_lobe.memory_store import MemoryStore
 from Self_World.Python.temporal_lobe.semantic_grounding import SemanticGrounder
 from Self_World.Python.temporal_lobe.spacetime_workspace import SpacetimeWorkspace
 from Self_World.Python.temporal_lobe.topic_resolver import TopicResolver
+
+logger = logging.getLogger(__name__)
 
 
 class TemporalLobe:
@@ -40,6 +43,9 @@ class TemporalLobe:
         self.comprehension = Comprehension()
         # Shared geometry for the same parsed language used by grounding.
         self.language_latent_space = LanguageLatentSpace()
+        # Self-state geometry — injected by Mind; understood language
+        # crosses into it only through the registered L→S boundary.
+        self.self_latent_space: Any = None
         # Anterior temporal semantic hub — grounding + topics
         self.semantic_grounder = SemanticGrounder(network)
         self.topic_resolver = TopicResolver(network)
@@ -67,7 +73,19 @@ class TemporalLobe:
         self, text: str, result: Any, *, direction: str = "inbound"
     ) -> dict[str, Any]:
         """Update language geometry from a real parsed utterance."""
-        return self.language_latent_space.observe(text, result, direction=direction)
+        snapshot = self.language_latent_space.observe(text, result, direction=direction)
+        # Comprehended language crosses into self geometry through the
+        # explicit L→S boundary — never by implicit coordinate sharing.
+        space = getattr(self, "self_latent_space", None)
+        if space is not None:
+            try:
+                space.cross_language_state(
+                    snapshot.get("latent_state", ()),
+                    confidence=float(snapshot.get("parse_confidence", 1.0)),
+                )
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"temporal.observe_language.self_latent: {e!r}")
+        return snapshot
 
     def grow_concept_learner(self, synapses) -> ConceptLearner:
         """Grow the label-acquisition machinery on the synaptic substrate."""

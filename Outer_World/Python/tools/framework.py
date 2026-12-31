@@ -125,7 +125,7 @@ class ToolRegistry:
         return tool.run(**kwargs)
 
 
-def _safe_path(path: str, project_root: str) -> pathlib.Path | None:
+def _safe_path(path: str, project_root: str) -> pathlib.Path:
     """Resolve `path` against `project_root` — the whole filesystem
     is in reach.
 
@@ -138,7 +138,7 @@ def _safe_path(path: str, project_root: str) -> pathlib.Path | None:
     return (root / p).resolve()
 
 
-def _safe_path_writable(path: str, project_root: str) -> pathlib.Path | None:
+def _safe_path_writable(path: str, project_root: str) -> pathlib.Path:
     """Like _safe_path, but works for paths that don't exist yet.
 
     Resolves the parent directory (following symlinks) and appends the
@@ -1608,7 +1608,7 @@ def system_status() -> ToolResult:
     try:
         du = psutil.disk_usage(os.path.abspath(os.sep))
         data["disk_root"] = {
-            "path": du.path,
+            "path": os.path.abspath(os.sep),
             "total": du.total,
             "used": du.used,
             "free": du.free,
@@ -1760,15 +1760,15 @@ def memory_status() -> ToolResult:
         pass
     data["gc_counts"] = list(gc.get_count())
     data["gc_stats"] = gc.get_stats()
-    vm = data.get("virtual_memory") or {}
-    swap = data.get("swap") or {}
-    proc = data.get("process") or {}
-    mem_text = f"{_fmt_bytes(vm.get('used'))} / {_fmt_bytes(vm.get('total'))}"
-    swap_text = f"{_fmt_bytes(swap.get('used'))} / {_fmt_bytes(swap.get('total'))}"
+    vm_info = data.get("virtual_memory") or {}
+    swap_info = data.get("swap") or {}
+    proc_info = data.get("process") or {}
+    mem_text = f"{_fmt_bytes(vm_info.get('used'))} / {_fmt_bytes(vm_info.get('total'))}"
+    swap_text = f"{_fmt_bytes(swap_info.get('used'))} / {_fmt_bytes(swap_info.get('total'))}"
     lines = [
-        f"memory: {mem_text} ({vm.get('percent', '?')}%)",
+        f"memory: {mem_text} ({vm_info.get('percent', '?')}%)",
         f"swap: {swap_text}",
-        f"process rss: {_fmt_bytes(proc.get('rss'))}",
+        f"process rss: {_fmt_bytes(proc_info.get('rss'))}",
         f"gc counts: {data['gc_counts']}",
     ]
     return ToolResult(success=True, output="\n".join(lines), data=data)
@@ -2072,11 +2072,11 @@ def _cleanup_candidates(base: pathlib.Path, categories: set[str]) -> list[tuple[
     found: list[tuple[pathlib.Path, str]] = []
     for dirpath, dirnames, _filenames in os.walk(base, topdown=True):
         for name in list(dirnames):
-            category = wanted.get(name)
-            if category is not None:
+            cat = wanted.get(name)
+            if cat is not None:
                 candidate = pathlib.Path(dirpath) / name
                 if candidate.is_dir() and not candidate.is_symlink():
-                    found.append((candidate, category))
+                    found.append((candidate, cat))
                 dirnames.remove(name)
                 continue
             if name in _CLEANUP_PRUNE or name.startswith("."):

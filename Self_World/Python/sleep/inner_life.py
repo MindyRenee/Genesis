@@ -58,7 +58,12 @@ from Inner_World.Python.brain_waves import (  # canonical definition — avoids 
     _sleep_stage_from_summary,
 )
 from Inner_World.Python.reflection import Insight, Reflection
-from Inner_World.Python.thoughts import SpontaneousThought, ThoughtChainType
+from Inner_World.Python.thoughts import (
+    SpontaneousThought,
+    ThoughtDynamics,
+    VigilanceState,
+    classify_thought_dynamics,
+)
 from Self_World.Python.brainstem.architecture import (
     ChemistrySleepTracker,
     HippocampalReplay,
@@ -1860,6 +1865,7 @@ class InnerLife:
         thought.chain_position = 0
         thought.is_dream = True
         thought.is_lucid = is_lucid
+        thought.vigilance = VigilanceState.REM if is_rem or is_lucid else VigilanceState.NREM
         self._record_thought(thought, emotion)
 
         # Extract concepts to seed the next dream thought
@@ -1941,6 +1947,9 @@ class InnerLife:
         thought.chain_position = position
         thought.is_dream = True
         thought.is_lucid = chain["lucid"]
+        thought.vigilance = (
+            VigilanceState.REM if chain["rem"] or chain["lucid"] else VigilanceState.NREM
+        )
         self._record_thought(thought, emotion)
         chain["position"] = position
 
@@ -2136,6 +2145,7 @@ class InnerLife:
         if not thought:
             return
 
+        thought.vigilance = VigilanceState.HYPNAGOGIC
         thought.chain_id = chain_id
         thought.chain_position = 0
         self._record_thought(thought, emotion)
@@ -2808,7 +2818,7 @@ class InnerLife:
             content=display,
             trigger="lucid-dream",
             timestamp=int(time.time() * 1000),
-            directed_concept=target,
+            focus_concept=target,
             metadata={
                 "topic": display,
                 "knowledge": [],
@@ -2840,7 +2850,7 @@ class InnerLife:
                 content=display,
                 trigger="lucid-dream",
                 timestamp=int(time.time() * 1000),
-                directed_concept=target,
+                focus_concept=target,
                 metadata={
                     "topic": display,
                     "knowledge": [],
@@ -2855,7 +2865,7 @@ class InnerLife:
                 content=display,
                 trigger="lucid-dream",
                 timestamp=int(time.time() * 1000),
-                directed_concept=target,
+                focus_concept=target,
                 metadata={
                     "topic": display,
                     "knowledge": [],
@@ -2878,7 +2888,7 @@ class InnerLife:
                 content=display,
                 trigger="lucid-dream",
                 timestamp=int(time.time() * 1000),
-                directed_concept=target,
+                focus_concept=target,
                 metadata={
                     "topic": display,
                     "knowledge": [(knowledge[0][0], neighbor_display, 0.6)],
@@ -2892,7 +2902,7 @@ class InnerLife:
                 content=display,
                 trigger="lucid-dream",
                 timestamp=int(time.time() * 1000),
-                directed_concept=target,
+                focus_concept=target,
                 metadata={
                     "topic": display,
                     "knowledge": knowledge,
@@ -2920,7 +2930,7 @@ class InnerLife:
         # This is the emotional residue of waking experience, not a
         # learning goal. Dreams explore what's salient, not what's
         # on a to-do list.
-        recent_concepts = [t.directed_concept for t in self._thoughts if t.directed_concept]
+        recent_concepts = [t.focus_concept for t in self._thoughts if t.focus_concept]
         if recent_concepts:
             return self._rng.choice(recent_concepts[-10:])
 
@@ -5070,6 +5080,7 @@ class InnerLife:
                 content=composed,
                 trigger="dream-reflection",
                 timestamp=int(time.time() * 1000),
+                vigilance=VigilanceState.AWAKE,
             )
 
         # Dream reflections are affective, not analytical.
@@ -5080,6 +5091,7 @@ class InnerLife:
             content=display,
             trigger="dream-reflection",
             timestamp=int(time.time() * 1000),
+            vigilance=VigilanceState.AWAKE,
             metadata={
                 "topic": display,
                 "knowledge": [],
@@ -5451,6 +5463,7 @@ class InnerLife:
         *,
         intent: str | None = None,
         metadata: dict | None = None,
+        vigilance: VigilanceState | str | None = None,
     ) -> SpontaneousThought | None:
         """Record a thought that arose outside inner life's own loop.
 
@@ -5465,6 +5478,8 @@ class InnerLife:
         rather than from where it left off.
 
         The caller owns the content; inner life owns the bookkeeping.
+        ``vigilance`` lets an external producer mark the sleep/wake
+        substrate explicitly when it knows better than the flags do.
         Safe to call from any thread — the stream append is locked,
         and every downstream consumer tolerates off-thread callers.
         Emotion may be unavailable (offline practice has no body
@@ -5486,6 +5501,7 @@ class InnerLife:
             intent=intent,
             chain_id=self._chain_counter,
             chain_position=0,
+            vigilance=vigilance,
             metadata=metadata,
         )
         self._record_thought(thought, emotion)
@@ -5766,45 +5782,35 @@ class InnerLife:
 
         return sum(novelty_scores) / len(novelty_scores)
 
-    def classify_chain(self, chain: list[SpontaneousThought]) -> ThoughtChainType:
-        """Classify a thought chain by its type.
+    def classify_chain(self, chain: list[SpontaneousThought]) -> ThoughtDynamics:
+        """Classify the dynamics of a thought chain.
 
         Distinguishes between:
-        - DREAM: contains dream thoughts (is_dream=True)
         - RUMINATION: negative valence, low novelty, 3+ thoughts
         - CREATIVE_WANDERING: positive valence, high novelty
         - FOCUSED: neutral valence, moderate novelty (default)
+
+        Dreaming is a vigilance state, not a dynamics label — inspect
+        ``SpontaneousThought.vigilance_state`` for the sleep/wake axis.
 
         Args:
             chain: A list of SpontaneousThoughts forming a chain.
 
         Returns:
-            The ThoughtChainType classification.
+            The ThoughtDynamics classification.
         """
         if not chain:
-            return ThoughtChainType.FOCUSED
-
-        # Dream chains are identified by the is_dream flag
-        if any(t.is_dream for t in chain):
-            return ThoughtChainType.DREAM
+            return ThoughtDynamics.FOCUSED
 
         valence = self._compute_chain_valence(chain)
         novelty = self._compute_chain_novelty(chain)
-
-        # Rumination: negative valence + low novelty + sufficient length
-        if (
-            valence < -0.2
-            and novelty < RUMINATION_NOVELTY_THRESHOLD
-            and len(chain) >= RUMINATION_MIN_LENGTH
-        ):
-            return ThoughtChainType.RUMINATION
-
-        # Creative wandering: positive valence + high novelty
-        if valence > 0.1 and novelty > 0.5:
-            return ThoughtChainType.CREATIVE_WANDERING
-
-        # Default: focused thinking
-        return ThoughtChainType.FOCUSED
+        return classify_thought_dynamics(
+            chain,
+            valence,
+            novelty,
+            min_chain_length=RUMINATION_MIN_LENGTH,
+            rumination_novelty=RUMINATION_NOVELTY_THRESHOLD,
+        )
 
     def detect_rumination(self, chain: list[SpontaneousThought]) -> bool:
         """Detect whether a thought chain is rumination.
@@ -5823,7 +5829,7 @@ class InnerLife:
             return False
 
         chain_type = self.classify_chain(chain)
-        is_rumination = chain_type == ThoughtChainType.RUMINATION
+        is_rumination = chain_type == ThoughtDynamics.RUMINATION
 
         if is_rumination:
             self._rumination_count += 1

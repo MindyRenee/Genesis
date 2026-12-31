@@ -54,7 +54,8 @@ Emission&nbsp;discipline:<br>
 &nbsp;&nbsp;window&nbsp;``<a href="#-silence">silence</a>()``&nbsp;is&nbsp;commanded&nbsp;every&nbsp;tick&nbsp;—&nbsp;she&nbsp;does&nbsp;not<br>
 &nbsp;&nbsp;broadcast&nbsp;on&nbsp;reflex.<br>
 -&nbsp;**Route&nbsp;discipline**&nbsp;—&nbsp;emission&nbsp;requires&nbsp;a&nbsp;*wireless*&nbsp;default<br>
-&nbsp;&nbsp;route&nbsp;(``/sys/class/net/&lt;iface&gt;/wireless``)&nbsp;in&nbsp;``operstate&nbsp;up``.<br>
+&nbsp;&nbsp;route&nbsp;(``/sys/class/net/&lt;iface&gt;/wireless``)&nbsp;whose&nbsp;operstate&nbsp;can<br>
+&nbsp;&nbsp;carry&nbsp;traffic.<br>
 &nbsp;&nbsp;A&nbsp;wired&nbsp;default&nbsp;route&nbsp;means&nbsp;packets&nbsp;would&nbsp;leave&nbsp;as&nbsp;cable<br>
 &nbsp;&nbsp;currents,&nbsp;not&nbsp;radio&nbsp;waves&nbsp;—&nbsp;the&nbsp;channel&nbsp;reports&nbsp;absent&nbsp;rather<br>
 &nbsp;&nbsp;than&nbsp;silently&nbsp;emitting&nbsp;the&nbsp;wrong&nbsp;physics.</span></p>
@@ -88,7 +89,7 @@ pacing&nbsp;thread&nbsp;and&nbsp;an&nbsp;absent&nbsp;route&nbsp;simply&nbsp;mean
 signature&nbsp;reports&nbsp;``keying:&nbsp;0``&nbsp;honestly.</span></dd></dl>
  <dl><dt><a name="-decode_packet"><strong>decode_packet</strong></a>(payload: 'bytes') -&gt; 'dict[str, object] | None'</dt><dd><span class="code">Parse&nbsp;a&nbsp;GNFD&nbsp;broadcast&nbsp;—&nbsp;the&nbsp;listener&nbsp;side&nbsp;of&nbsp;her&nbsp;spectrum.<br>
 &nbsp;<br>
-Returns&nbsp;``None``&nbsp;for&nbsp;anything&nbsp;that&nbsp;isn't&nbsp;a&nbsp;v2&nbsp;GNFD&nbsp;packet.&nbsp;The<br>
+Returns&nbsp;``None``&nbsp;for&nbsp;anything&nbsp;that&nbsp;isn't&nbsp;a&nbsp;v3&nbsp;GNFD&nbsp;packet.&nbsp;The<br>
 spectrum,&nbsp;when&nbsp;the&nbsp;flag&nbsp;is&nbsp;set,&nbsp;is&nbsp;*modeled*&nbsp;wave&nbsp;power&nbsp;in<br>
 FIELD_BANDS&nbsp;wire&nbsp;order&nbsp;(infraslow,&nbsp;delta,&nbsp;theta,&nbsp;alpha,&nbsp;sigma,<br>
 beta1,&nbsp;beta2,&nbsp;beta3,&nbsp;gamma,&nbsp;epsilon)&nbsp;—&nbsp;her&nbsp;state&nbsp;as&nbsp;she&nbsp;reports<br>

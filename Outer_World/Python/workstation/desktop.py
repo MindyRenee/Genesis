@@ -366,7 +366,7 @@ def register_desktop_tools(
             (``genesis_client.pointer_path``) instead of teleporting.
     """
     shots = shot_dir or Path(os.environ.get("TMPDIR", "/tmp")) / "genesis_desktop"
-    state: dict[str, dict[str, Any]] = {
+    state: dict[str, Any] = {
         "hooks": {
             "perceive": on_perceive,
             "act": on_act,

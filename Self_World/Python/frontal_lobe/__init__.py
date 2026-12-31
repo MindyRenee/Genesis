@@ -439,8 +439,8 @@ below 0.3 is recognized as repetitive dwelling rather than
 productive wandering.
 
 In Genesis: sleep/inner_life.py InnerLife implements this;
-SpontaneousThought and ThoughtChainType (sleep/thoughts.py) are the
-thought records it produces.
+SpontaneousThought, VigilanceState, and ThoughtDynamics
+(Inner_World/Python/thoughts.py) are the thought records it produces.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -741,7 +741,7 @@ level and are referenced by this subsystem.
         emotional state, chaining and monitored for rumination.
         Mind-wandering (default-mode-network-like) riding on the
         arousal state the brainstem sets. SpontaneousThought /
-        ThoughtChainType are the thought records.
+        VigilanceState / ThoughtDynamics are the thought records.
 
     (top-level) commitment.py
         CommitmentBoundary — digitizes continuous signals into

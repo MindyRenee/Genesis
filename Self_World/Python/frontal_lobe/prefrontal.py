@@ -1034,6 +1034,15 @@ class FrontalLobe:
         from Inner_World.Python.cognitive_trajectory import CognitiveTrajectoryModel
 
         self.cognitive_trajectory = CognitiveTrajectoryModel()
+        # The topics Genesis generated in her last deliberated turn.
+        # Self-produced content persists into the next turn's
+        # cognitive state (inner speech, the conversation thread),
+        # so it is carried into the trajectory model's observation —
+        # unlike perceptual topics, which must re-earn activation by
+        # appearing in new input. Without this, predicted self-topics could
+        # never be observed and the model would learn the false
+        # lesson that her own thoughts never persist.
+        self._last_output_topics: list[str] = []
 
     def _exclusion_surprise(self, surprisal: float, impossible: bool) -> None:
         """LC phasic burst on a violated option space.
@@ -3644,6 +3653,10 @@ class FrontalLobe:
         """
         response, state = early
         perception = state.perception
+        # A fast-route reply still engages the perceived topics —
+        # they are her active self-topics until the next deliberated
+        # turn replaces them.
+        self._last_output_topics = [topic for topic in perception.topics if topic]
         try:
             self._store_conversation_memory(user_input, response, perception, state.emotion)
         except Exception as e:  # noqa: BLE001
@@ -3915,7 +3928,14 @@ class FrontalLobe:
         2. The NE orienting impulse — "what was that?" (the brain's
            orienting response to unexpected cognitive content).
         """
-        actual_topics = {topic: 1.0 for topic in perception.topics if topic}
+        # The observation has two channels: what arrived (perception)
+        # and what she is still carrying from her own last output.
+        # Self-generated topics remain active into the new turn —
+        # production leaves activation — so they belong in the actual
+        # distribution alongside the new percept.
+        actual_topics = {
+            topic: 1.0 for topic in (*perception.topics, *self._last_output_topics) if topic
+        }
         cog_reading = self.cognitive_trajectory.compute_surprise(actual_topics)
 
         if cog_reading.surprise > 0.1:
@@ -5436,6 +5456,12 @@ class FrontalLobe:
         for topic in (*perception.topics, *thought.topics):
             if topic and isinstance(topic, str):
                 current_topics[topic] = max(current_topics.get(topic, 0.0), 1.0)
+        # Record the self-generated half of the state: these topics
+        # are carried into next turn's observation (see
+        # _think_cognitive_surprise).
+        self._last_output_topics = [
+            topic for topic in thought.topics if topic and isinstance(topic, str)
+        ]
         self.cognitive_trajectory.predict(current_topics)
 
     def _think_deliberate_ddm(

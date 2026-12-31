@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python: package Self_World.Python</title>
+</head><body>
+
+<table class="heading">
+<tr class="heading-text decor">
+<td class="title">&nbsp;<br><strong class="title"><a href="Self_World.html" class="white">Self_World</a>.Python</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Self_World/Python/__init__.py">/home/mindy/Genesis/Self_World/Python/__init__.py</a></td></tr></table>
+    <p><span class="code">Self_World&nbsp;—&nbsp;the&nbsp;physical&nbsp;self:&nbsp;brain,&nbsp;body,&nbsp;and&nbsp;the&nbsp;runtime&nbsp;that&nbsp;runs&nbsp;it.<br>
+&nbsp;<br>
+This&nbsp;is&nbsp;the&nbsp;world&nbsp;of&nbsp;the&nbsp;organism's&nbsp;substrate:&nbsp;the&nbsp;neuroanatomical<br>
+regions&nbsp;and&nbsp;neurochemistry&nbsp;it&nbsp;is&nbsp;made&nbsp;of,&nbsp;the&nbsp;body&nbsp;that&nbsp;reaches&nbsp;the<br>
+world,&nbsp;and&nbsp;the&nbsp;cognitive&nbsp;runtime&nbsp;that&nbsp;holds&nbsp;it&nbsp;all&nbsp;together.&nbsp;The<br>
+non-physical&nbsp;phenomena&nbsp;it&nbsp;undergoes&nbsp;live&nbsp;in&nbsp;``Inner_World``;&nbsp;the<br>
+physical&nbsp;environment&nbsp;outside&nbsp;lives&nbsp;in&nbsp;``Outer_World``.<br>
+&nbsp;<br>
+The&nbsp;boundary&nbsp;is&nbsp;a&nbsp;vesica,&nbsp;not&nbsp;a&nbsp;wall:&nbsp;a&nbsp;region&nbsp;can&nbsp;be&nbsp;physical&nbsp;in&nbsp;kind<br>
+and&nbsp;still&nbsp;be&nbsp;driven&nbsp;by&nbsp;inner&nbsp;experience&nbsp;—&nbsp;``sleep``'s&nbsp;flip-flop&nbsp;is<br>
+gated&nbsp;by&nbsp;hypothalamic&nbsp;circuitry&nbsp;while&nbsp;its&nbsp;dreams&nbsp;are&nbsp;inner&nbsp;life,<br>
+``perception``'s&nbsp;face&nbsp;reading&nbsp;is&nbsp;optics&nbsp;over&nbsp;the&nbsp;body's&nbsp;camera.&nbsp;The<br>
+worlds&nbsp;are&nbsp;dotted&nbsp;packages&nbsp;under&nbsp;the&nbsp;repo&nbsp;root&nbsp;(``World.Python.*``),<br>
+so&nbsp;overlap&nbsp;is&nbsp;the&nbsp;default:&nbsp;a&nbsp;module&nbsp;lives&nbsp;in&nbsp;the&nbsp;world&nbsp;it&nbsp;belongs&nbsp;to<br>
+and&nbsp;is&nbsp;importable&nbsp;from&nbsp;everywhere&nbsp;it&nbsp;is&nbsp;needed.<br>
+&nbsp;<br>
+#&nbsp;What&nbsp;lives&nbsp;here<br>
+&nbsp;<br>
+The&nbsp;regions&nbsp;—&nbsp;the&nbsp;neuroanatomy,&nbsp;one&nbsp;package&nbsp;per&nbsp;system:<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;basal_forebrain/&nbsp;&nbsp;&nbsp;—&nbsp;cortical&nbsp;acetylcholine,&nbsp;attention,&nbsp;encoding<br>
+&nbsp;&nbsp;&nbsp;&nbsp;basal_ganglia/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;action&nbsp;selection,&nbsp;reinforcement,&nbsp;motor&nbsp;control<br>
+&nbsp;&nbsp;&nbsp;&nbsp;brainstem/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;arousal,&nbsp;sleep-wake&nbsp;switching,&nbsp;REM&nbsp;oscillator<br>
+&nbsp;&nbsp;&nbsp;&nbsp;cerebellum/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;motor&nbsp;learning,&nbsp;timing,&nbsp;forward&nbsp;models<br>
+&nbsp;&nbsp;&nbsp;&nbsp;frontal_lobe/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;executive&nbsp;function,&nbsp;working&nbsp;memory,&nbsp;decisions<br>
+&nbsp;&nbsp;&nbsp;&nbsp;hypothalamus/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;homeostasis,&nbsp;stress&nbsp;axis,&nbsp;neuroendocrine&nbsp;hub<br>
+&nbsp;&nbsp;&nbsp;&nbsp;insula/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;interoception:&nbsp;the&nbsp;body's&nbsp;internal&nbsp;state<br>
+&nbsp;&nbsp;&nbsp;&nbsp;limbic_system/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;emotion,&nbsp;motivation,&nbsp;and&nbsp;the&nbsp;self<br>
+&nbsp;&nbsp;&nbsp;&nbsp;occipital_lobe/&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;vision:&nbsp;the&nbsp;eye&nbsp;and&nbsp;visual&nbsp;processing<br>
+&nbsp;&nbsp;&nbsp;&nbsp;parietal_lobe/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;spatial&nbsp;attention,&nbsp;the&nbsp;dorsal&nbsp;"where"&nbsp;stream<br>
+&nbsp;&nbsp;&nbsp;&nbsp;temporal_lobe/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;memory&nbsp;and&nbsp;auditory&nbsp;processing<br>
+&nbsp;&nbsp;&nbsp;&nbsp;thalamus/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;relay,&nbsp;gate,&nbsp;and&nbsp;rhythm&nbsp;generator<br>
+&nbsp;<br>
+The&nbsp;rest&nbsp;of&nbsp;the&nbsp;self:<br>
+&nbsp;<br>
+&nbsp;&nbsp;&nbsp;&nbsp;body/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;organs&nbsp;that&nbsp;reach&nbsp;the&nbsp;world<br>
+&nbsp;&nbsp;&nbsp;&nbsp;perception/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;what&nbsp;arrives:&nbsp;text&nbsp;intent,&nbsp;sound,&nbsp;faces<br>
+&nbsp;&nbsp;&nbsp;&nbsp;sleep/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;sleep–wake&nbsp;cycle&nbsp;and&nbsp;the&nbsp;unconscious<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;inner&nbsp;world&nbsp;(dreams,&nbsp;meditation,&nbsp;analysis)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;infrastructure/&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;persistence,&nbsp;records,&nbsp;support&nbsp;utilities<br>
+&nbsp;&nbsp;&nbsp;&nbsp;genesis_client/&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;cognitive&nbsp;mind's&nbsp;bridge&nbsp;to&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;subcognitive&nbsp;daemon<br>
+&nbsp;&nbsp;&nbsp;&nbsp;mind.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;top-level&nbsp;orchestrator&nbsp;of&nbsp;the&nbsp;mind<br>
+&nbsp;&nbsp;&nbsp;&nbsp;turn.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;one&nbsp;cognitive&nbsp;turn,&nbsp;handed&nbsp;between&nbsp;regions<br>
+&nbsp;&nbsp;&nbsp;&nbsp;chemistry.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;atlas&nbsp;of&nbsp;her&nbsp;neurochemical&nbsp;specs<br>
+&nbsp;&nbsp;&nbsp;&nbsp;commitment.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;continuous&nbsp;signal&nbsp;→&nbsp;discrete&nbsp;state<br>
+&nbsp;&nbsp;&nbsp;&nbsp;journal.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;durable&nbsp;append-only&nbsp;record&nbsp;of&nbsp;inner&nbsp;life<br>
+&nbsp;&nbsp;&nbsp;&nbsp;growth_ledger.py&nbsp;&nbsp;&nbsp;—&nbsp;legible&nbsp;tracking&nbsp;of&nbsp;her&nbsp;development<br>
+&nbsp;&nbsp;&nbsp;&nbsp;genesis_cli.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;talk&nbsp;to&nbsp;Genesis&nbsp;from&nbsp;the&nbsp;terminal<br>
+&nbsp;<br>
+Entry&nbsp;into&nbsp;the&nbsp;whole&nbsp;organism&nbsp;is&nbsp;``mind.Mind``&nbsp;—&nbsp;this&nbsp;world&nbsp;is&nbsp;the<br>
+organ&nbsp;that&nbsp;runs,&nbsp;not&nbsp;what&nbsp;it&nbsp;experiences.</span></p>
+<p>
+<table class="section">
+<tr class="decor pkg-content-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Package Contents</strong></td></tr>
+    
+<tr><td class="decor pkg-content-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Self_World.Python.basal_forebrain.html"><strong>basal_forebrain</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.basal_ganglia.html"><strong>basal_ganglia</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.body.html"><strong>body</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.brainstem.html"><strong>brainstem</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.cerebellum.html"><strong>cerebellum</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.chemistry.html">chemistry</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.commitment.html">commitment</a><br>
+<a href="Self_World.Python.frontal_lobe.html"><strong>frontal_lobe</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.genesis_cli.html">genesis_cli</a><br>
+<a href="Self_World.Python.genesis_client.html"><strong>genesis_client</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.growth_ledger.html">growth_ledger</a><br>
+<a href="Self_World.Python.hypothalamus.html"><strong>hypothalamus</strong>&nbsp;(package)</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.infrastructure.html"><strong>infrastructure</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.insula.html"><strong>insula</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.journal.html">journal</a><br>
+<a href="Self_World.Python.limbic_system.html"><strong>limbic_system</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.mind.html">mind</a><br>
+<a href="Self_World.Python.occipital_lobe.html"><strong>occipital_lobe</strong>&nbsp;(package)</a><br>
+</td><td class="multicolumn"><a href="Self_World.Python.parietal_lobe.html"><strong>parietal_lobe</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.perception.html"><strong>perception</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.sleep.html"><strong>sleep</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.temporal_lobe.html"><strong>temporal_lobe</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.thalamus.html"><strong>thalamus</strong>&nbsp;(package)</a><br>
+<a href="Self_World.Python.turn.html">turn</a><br>
+</td></tr></table></td></tr></table><p>
+<table class="section">
+<tr class="decor functions-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
+    
+<tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><dl><dt><a name="-__dir__"><strong>__dir__</strong></a>() -&gt; 'list[str]'</dt><dd><span class="code">Expose&nbsp;the&nbsp;lazy&nbsp;members&nbsp;to&nbsp;``dir()``&nbsp;without&nbsp;importing&nbsp;them.</span></dd></dl>
+ <dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.</span></dd></dl>
+</td></tr></table><p>
+<table class="section">
+<tr class="decor data-decor heading-text">
+<td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
+    
+<tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
+<td class="singlecolumn"><strong>__all__</strong> = ['basal_forebrain', 'basal_ganglia', 'body', 'brainstem', 'cerebellum', 'chemistry', 'commitment', 'frontal_lobe', 'genesis_cli', 'genesis_client', 'growth_ledger', 'hypothalamus', 'infrastructure', 'insula', 'journal', 'limbic_system', 'mind', 'occipital_lobe', 'parietal_lobe', 'perception', ...]</td></tr></table>
+</body></html>

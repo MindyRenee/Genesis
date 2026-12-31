@@ -118,7 +118,10 @@ if torch is not None:
             time, angle = torch.broadcast_tensors(time, angle)
             if not torch.is_floating_point(time) or not torch.is_floating_point(angle):
                 raise TypeError("time and angle tensors must use floating-point dtypes")
-            phase = angle + self.angular_speed * time + self.phase_bias
+            # Signed-time phase must match light_cone_numpy.cone_points —
+            # the canonical implementation this module mirrors — so the
+            # sheets counter-rotate with the same handedness.
+            phase = angle - self.angular_speed * time + self.phase_bias
             radius = self.signal_speed * time.abs()
             y = radius * torch.cos(phase)
             z = radius * torch.sin(phase)

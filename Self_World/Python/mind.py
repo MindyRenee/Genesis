@@ -46,7 +46,7 @@ os.environ.setdefault("OMP_NUM_THREADS", "4")
 os.environ.setdefault("MKL_NUM_THREADS", "4")
 
 from Inner_World.Python.brain_waves import BrainWave, add_brain_wave_drive, add_stimulus
-from Inner_World.Python.latent_geometry import SelfLatentSpaceArchitecture
+from Inner_World.Python.latent_spaces.latent_geometry import SelfLatentSpaceArchitecture
 from Inner_World.Python.memory import MemorySystem
 from Outer_World.Python.art.canvas import Canvas
 from Outer_World.Python.art.painting import Painter
@@ -1282,8 +1282,11 @@ class Mind(
         # report spontaneous thoughts when no conversation has happened.
         self.brain.frontal.inner_life = self.inner_life
         # Same for the self-state geometry — its spacetime and domain
-        # topology are part of the shape of her mind.
+        # topology are part of the shape of her mind. The temporal lobe
+        # gets it too, so comprehended language can cross the registered
+        # L→S boundary into self geometry.
         self.brain.frontal.self_latent_space = self.self_latent_space
+        self.brain.temporal.self_latent_space = self.self_latent_space
         # And the cardiac center — its measured beat is part of the
         # body's self-report.
         self.brain.frontal.heart = self.heart

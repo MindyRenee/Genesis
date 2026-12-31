@@ -85,7 +85,47 @@ and CausalHypothesis are its records.
 
 from __future__ import annotations
 
-from .basal_ganglia import ActionBid, BasalGanglia, SelectionResult
+import importlib
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from .basal_ganglia import ActionBid, BasalGanglia, SelectionResult
+
+# Members load lazily: the worlds sit inside import cycles, so an eager
+# import here would deadlock the graph the first time any submodule is
+# touched. ``__getattr__`` resolves each exported name to the submodule
+# that defines it on first access; the TYPE_CHECKING block above keeps
+# the same names visible to static checkers.
+
+# exported name -> (module, attribute defined there)
+_EXPORTS: dict[str, tuple[str, str]] = {
+    "ActionBid": ("Self_World.Python.basal_ganglia.basal_ganglia", "ActionBid"),
+    "BasalGanglia": ("Self_World.Python.basal_ganglia.basal_ganglia", "BasalGanglia"),
+    "SelectionResult": ("Self_World.Python.basal_ganglia.basal_ganglia", "SelectionResult"),
+}
+
+
+def __getattr__(name: str) -> Any:  # noqa: V103 — PEP 562 lazy-import hook
+    """Resolve an exported name or ``pkg.module`` on first access."""
+    if name in _EXPORTS:
+        module_name, attr = _EXPORTS[name]
+        value = getattr(importlib.import_module(module_name), attr)
+        globals()[name] = value
+        return value
+    try:
+        module = importlib.import_module(f"{__name__}.{name}")
+    except ModuleNotFoundError as error:
+        if error.name != f"{__name__}.{name}":
+            raise
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from error
+    globals()[name] = module
+    return module
+
+
+def __dir__() -> list[str]:
+    """Expose the lazy members to ``dir()`` without importing them."""
+    return sorted(set(globals()) | set(__all__) | set(_EXPORTS))
+
 
 __all__ = [
     "ActionBid",

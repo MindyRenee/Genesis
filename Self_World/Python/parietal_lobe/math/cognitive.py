@@ -754,10 +754,10 @@ def route_parietal_math(question: str, faculty: Any | None = None) -> ParietalAn
                 faculty.complex_power(power.group(1).replace("j", "i"), int(power.group(2))),
                 "complex analysis",
             )
-        value = re.search(r"([+-]?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?[ij])", lower)
-        if value:
+        complex_expr = re.search(r"([+-]?\d+(?:\.\d+)?\s*[+-]\s*\d+(?:\.\d+)?[ij])", lower)
+        if complex_expr:
             return _answer(
-                faculty.complex_describe(value.group(1).replace("j", "i")),
+                faculty.complex_describe(complex_expr.group(1).replace("j", "i")),
                 "complex analysis",
             )
         return ParietalAnswer(

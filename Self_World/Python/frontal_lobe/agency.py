@@ -601,7 +601,7 @@ class ActingLoop:
         tool = tokens[0].strip()
         if tool not in _TOOL_SCOPES:
             return None
-        kwargs: dict[str, Any] = {}
+        kwargs = {}
         for token in tokens[1:]:
             if "=" not in token:
                 return None

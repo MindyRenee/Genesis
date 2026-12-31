@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Python: module Inner_World.Python.personal_latent_spacetime</title>
+<title>Python: module Inner_World.Python.latent_spaces.personal_latent_spacetime</title>
 </head><body>
 
 <table class="heading">
 <tr class="heading-text decor">
-<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.personal_latent_spacetime</strong></td>
-<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/personal_latent_spacetime.py">/home/mindy/Genesis/Inner_World/Python/personal_latent_spacetime.py</a></td></tr></table>
+<td class="title">&nbsp;<br><strong class="title"><a href="Inner_World.html" class="white">Inner_World</a>.<a href="Inner_World.Python.html" class="white">Python</a>.<a href="Inner_World.Python.latent_spaces.html" class="white">latent_spaces</a>.personal_latent_spacetime</strong></td>
+<td class="extra"><a href=".">index</a><br><a href="file:/home/mindy/Genesis/Inner_World/Python/latent_spaces/personal_latent_spacetime.py">/home/mindy/Genesis/Inner_World/Python/latent_spaces/personal_latent_spacetime.py</a></td></tr></table>
     <p><span class="code">Personal&nbsp;latent&nbsp;spacetime&nbsp;for&nbsp;Genesis's&nbsp;self,&nbsp;inner,&nbsp;and&nbsp;outer&nbsp;models.<br>
 &nbsp;<br>
 These&nbsp;are&nbsp;three&nbsp;distinct&nbsp;representational&nbsp;geometries,&nbsp;not&nbsp;physical&nbsp;spacetime<br>
@@ -39,16 +39,16 @@ in&nbsp;the&nbsp;self-space's&nbsp;coordinates.</span></p>
 <dt class="heading-text"><a href="builtins.html#object">builtins.object</a>
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="Inner_World.Python.personal_latent_spacetime.html#LatentConeRelation">LatentConeRelation</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.personal_latent_spacetime.html#LatentEvent">LatentEvent</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.personal_latent_spacetime.html#LatentSpaceSnapshot">LatentSpaceSnapshot</a>
-</dt><dt class="heading-text"><a href="Inner_World.Python.personal_latent_spacetime.html#PersonalLatentSpacetime">PersonalLatentSpacetime</a>
+<dt class="heading-text"><a href="Inner_World.Python.latent_spaces.personal_latent_spacetime.html#LatentConeRelation">LatentConeRelation</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.personal_latent_spacetime.html#LatentEvent">LatentEvent</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.personal_latent_spacetime.html#LatentSpaceSnapshot">LatentSpaceSnapshot</a>
+</dt><dt class="heading-text"><a href="Inner_World.Python.latent_spaces.personal_latent_spacetime.html#PersonalLatentSpacetime">PersonalLatentSpacetime</a>
 </dt></dl>
 </dd>
 <dt class="heading-text"><a href="enum.html#StrEnum">enum.StrEnum</a>(<a href="builtins.html#str">builtins.str</a>, <a href="enum.html#ReprEnum">enum.ReprEnum</a>)
 </dt><dd>
 <dl>
-<dt class="heading-text"><a href="Inner_World.Python.personal_latent_spacetime.html#LatentDomain">LatentDomain</a>
+<dt class="heading-text"><a href="Inner_World.Python.latent_spaces.personal_latent_spacetime.html#LatentDomain">LatentDomain</a>
 </dt></dl>
 </dd>
 </dl>
@@ -117,7 +117,7 @@ Data and other attributes defined here:<br>
 <br>&nbsp;</span></td></tr>
 <tr><td>&nbsp;</td>
 <td class="singlecolumn"><dl><dt>Method resolution order:</dt>
-<dd><a href="Inner_World.Python.personal_latent_spacetime.html#LatentDomain">LatentDomain</a></dd>
+<dd><a href="Inner_World.Python.latent_spaces.personal_latent_spacetime.html#LatentDomain">LatentDomain</a></dd>
 <dd><a href="enum.html#StrEnum">enum.StrEnum</a></dd>
 <dd><a href="builtins.html#str">builtins.str</a></dd>
 <dd><a href="enum.html#ReprEnum">enum.ReprEnum</a></dd>
@@ -621,9 +621,13 @@ A&nbsp;future&nbsp;cross-domain&nbsp;relation&nbsp;must&nbsp;use&nbsp;an&nbsp;ex
 
 <dl><dt><a name="PersonalLatentSpacetime-record"><strong>record</strong></a>(self, domain: 'LatentDomain', state: 'tuple[float, ...] | list[float] | FloatVector', *, time_s: 'float', event_id: 'str', confidence: 'float' = 1.0, causes: 'tuple[str, ...]' = ()) -&gt; 'LatentEvent'</dt><dd><span class="code">Record&nbsp;a&nbsp;state&nbsp;in&nbsp;its&nbsp;own&nbsp;domain&nbsp;without&nbsp;projecting&nbsp;it&nbsp;into&nbsp;others.</span></dd></dl>
 
+<dl><dt><a name="PersonalLatentSpacetime-restore"><strong>restore</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Validate&nbsp;the&nbsp;entire&nbsp;checkpoint&nbsp;before&nbsp;mutating&nbsp;live&nbsp;state.</span></dd></dl>
+
 <dl><dt><a name="PersonalLatentSpacetime-self_apex"><strong>self_apex</strong></a>(self) -&gt; 'LatentEvent | None'</dt><dd><span class="code">Return&nbsp;the&nbsp;latest&nbsp;self&nbsp;event&nbsp;used&nbsp;as&nbsp;the&nbsp;current&nbsp;perspective&nbsp;apex.</span></dd></dl>
 
 <dl><dt><a name="PersonalLatentSpacetime-snapshot"><strong>snapshot</strong></a>(self) -&gt; 'tuple[LatentSpaceSnapshot, ...]'</dt><dd><span class="code">Return&nbsp;independent&nbsp;diagnostics&nbsp;for&nbsp;all&nbsp;three&nbsp;personal&nbsp;spaces.</span></dd></dl>
+
+<dl><dt><a name="PersonalLatentSpacetime-to_dict"><strong>to_dict</strong></a>(self) -&gt; 'dict[str, Any]'</dt><dd><span class="code">Serialize&nbsp;every&nbsp;domain's&nbsp;event&nbsp;history&nbsp;for&nbsp;checkpointing.</span></dd></dl>
 
 <hr>
 Data descriptors defined here:<br>

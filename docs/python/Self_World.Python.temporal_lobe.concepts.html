@@ -2546,7 +2546,9 @@ Data descriptors defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-_column_of"><strong>_column_of</strong></a>(origin: 'str', concept_id: 'str') -&gt; 'str'</dt><dd><span class="code">Determine&nbsp;which&nbsp;cortical&nbsp;column&nbsp;a&nbsp;concept&nbsp;belongs&nbsp;to.<br>
+<td class="singlecolumn"><dl><dt><a name="-__dir__"><strong>__dir__</strong></a>() -&gt; 'list[str]'</dt><dd><span class="code">Expose&nbsp;the&nbsp;lazy&nbsp;members&nbsp;to&nbsp;``dir()``&nbsp;without&nbsp;importing&nbsp;them.</span></dd></dl>
+ <dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'Any'</dt><dd><span class="code">Resolve&nbsp;an&nbsp;exported&nbsp;name&nbsp;or&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.</span></dd></dl>
+ <dl><dt><a name="-_column_of"><strong>_column_of</strong></a>(origin: 'str', concept_id: 'str') -&gt; 'str'</dt><dd><span class="code">Determine&nbsp;which&nbsp;cortical&nbsp;column&nbsp;a&nbsp;concept&nbsp;belongs&nbsp;to.<br>
 &nbsp;<br>
 Columns&nbsp;are&nbsp;determined&nbsp;by&nbsp;origin&nbsp;(the&nbsp;'molecular&nbsp;gradient'&nbsp;that<br>
 specifies&nbsp;cortical&nbsp;placement&nbsp;during&nbsp;development).&nbsp;Concepts&nbsp;with<br>
@@ -2651,5 +2653,6 @@ disambiguation.&nbsp;&nbsp;This&nbsp;helper&nbsp;restores&nbsp;the&nbsp;bare&nbs
 <td class="singlecolumn"><strong>QUALITY_THRESHOLD</strong> = 0.15<br>
 <strong>_BRIDGE_ORIGINS</strong> = frozenset({'analogy', 'associative_bridge', 'bridge', 'discovered', 'dream-validated', 'hub_attachment', ...})<br>
 <strong>_FUNCTION_WORDS</strong> = frozenset({'a', 'about', 'above', 'after', 'against', 'all', ...})<br>
-<strong>__all__</strong> = ['QUALITY_THRESHOLD', '_BRIDGE_ORIGINS', '_FUNCTION_WORDS', 'Concept', 'ConceptArchive', 'ConceptCategory', 'ConceptModality', 'ConceptNetwork', 'Edge', 'EdgeProposer', 'EmbeddingStore', 'HolographicGraph', 'NetworkTopology', 'ReifiedSchema', 'RelationType', 'SchemaInducer', '_column_of', '_normalize_id', 'circular_convolve', 'circular_correlate', ...]</td></tr></table>
+<strong>__all__</strong> = ['QUALITY_THRESHOLD', '_BRIDGE_ORIGINS', '_FUNCTION_WORDS', 'Concept', 'ConceptArchive', 'ConceptCategory', 'ConceptModality', 'ConceptNetwork', 'Edge', 'EdgeProposer', 'EmbeddingStore', 'HolographicGraph', 'NetworkTopology', 'ReifiedSchema', 'RelationType', 'SchemaInducer', '_column_of', '_normalize_id', 'circular_convolve', 'circular_correlate', ...]<br>
+<strong>__annotations__</strong> = {'_EXPORTS': 'dict[str, tuple[str, str]]'}</td></tr></table>
 </body></html>

@@ -44,19 +44,26 @@ from&nbsp;everywhere&nbsp;it&nbsp;is&nbsp;needed.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;onto&nbsp;packet&nbsp;timing&nbsp;over&nbsp;the&nbsp;wireless<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;interface&nbsp;—&nbsp;the&nbsp;field&nbsp;leaving&nbsp;as&nbsp;real&nbsp;RF.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;thoughts.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;data&nbsp;structures&nbsp;of&nbsp;spontaneous&nbsp;thought:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ThoughtChainType&nbsp;and&nbsp;SpontaneousThought,&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;unit&nbsp;of&nbsp;inner&nbsp;experience.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;VigilanceState,&nbsp;ThoughtDynamics,&nbsp;and<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;SpontaneousThought,&nbsp;the&nbsp;unit&nbsp;of&nbsp;inner<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;experience.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;thought_composer.py&nbsp;&nbsp;—&nbsp;where&nbsp;novel&nbsp;thoughts&nbsp;are&nbsp;generated:&nbsp;bridges<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;the&nbsp;concept&nbsp;network&nbsp;and&nbsp;the&nbsp;language&nbsp;engine.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;latent_geometry.py&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;geometric&nbsp;latent-state&nbsp;model&nbsp;of&nbsp;the<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self:&nbsp;narrative&nbsp;metric,&nbsp;agency/ownership<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;coordinates,&nbsp;consistency&nbsp;residuals.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;personal_latent_spacetime.py&nbsp;—&nbsp;independent&nbsp;self/inner/outer<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;latent&nbsp;metrics&nbsp;with&nbsp;event-driven&nbsp;updates.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;language_latent_space.py&nbsp;—&nbsp;the&nbsp;machine-native&nbsp;language&nbsp;latent<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;geometry:&nbsp;reversible&nbsp;ASCII&nbsp;notation,<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;hashed&nbsp;features,&nbsp;Sinkhorn&nbsp;transport.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;latent_spaces/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;typed&nbsp;boundaries&nbsp;between&nbsp;the&nbsp;mind's&nbsp;domains<br>
+&nbsp;&nbsp;&nbsp;&nbsp;reflection.py&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;metacognition:&nbsp;the&nbsp;engine&nbsp;that&nbsp;reviews&nbsp;its<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;own&nbsp;thinking&nbsp;after&nbsp;each&nbsp;interaction.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;metacognitive_model.py&nbsp;—&nbsp;the&nbsp;recursive&nbsp;self-model&nbsp;beneath&nbsp;reflection:<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;predicts&nbsp;its&nbsp;own&nbsp;cognitive&nbsp;trajectory.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;cognitive_trajectory.py&nbsp;—&nbsp;the&nbsp;generative&nbsp;model&nbsp;of&nbsp;what&nbsp;it&nbsp;will&nbsp;think<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;about&nbsp;next,&nbsp;the&nbsp;cognitive&nbsp;counterpart&nbsp;to&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Rust&nbsp;active-inference&nbsp;loop.<br>
+&nbsp;&nbsp;&nbsp;&nbsp;latent_spaces/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;latent&nbsp;geometries&nbsp;and&nbsp;typed&nbsp;boundaries<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;between&nbsp;the&nbsp;mind's&nbsp;domains:&nbsp;the&nbsp;geometric<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;latent-state&nbsp;model&nbsp;of&nbsp;the&nbsp;self<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(latent_geometry),&nbsp;independent<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;self/inner/outer&nbsp;latent&nbsp;metrics<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(personal_latent_spacetime),&nbsp;the<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;machine-native&nbsp;language&nbsp;latent&nbsp;geometry<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;(language_latent_space),&nbsp;the&nbsp;light&nbsp;cone,<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;and&nbsp;the&nbsp;mirrored&nbsp;Gabriel's&nbsp;horn&nbsp;episodic<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;store.<br>
 &nbsp;&nbsp;&nbsp;&nbsp;sleep/&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;—&nbsp;the&nbsp;sleep&nbsp;cycle&nbsp;and&nbsp;the&nbsp;dream&nbsp;machinery:<br>
@@ -76,13 +83,10 @@ this&nbsp;world&nbsp;is&nbsp;what&nbsp;the&nbsp;mind&nbsp;*experiences*,&nbsp;no
 <td class="singlecolumn"><table><tr><td class="multicolumn"><a href="Inner_World.Python.brain_waves.html">brain_waves</a><br>
 <a href="Inner_World.Python.cognitive_trajectory.html">cognitive_trajectory</a><br>
 <a href="Inner_World.Python.field_probe.html">field_probe</a><br>
-<a href="Inner_World.Python.field_radio.html">field_radio</a><br>
-</td><td class="multicolumn"><a href="Inner_World.Python.language_latent_space.html">language_latent_space</a><br>
-<a href="Inner_World.Python.latent_geometry.html">latent_geometry</a><br>
+</td><td class="multicolumn"><a href="Inner_World.Python.field_radio.html">field_radio</a><br>
 <a href="Inner_World.Python.latent_spaces.html"><strong>latent_spaces</strong>&nbsp;(package)</a><br>
 <a href="Inner_World.Python.memory.html"><strong>memory</strong>&nbsp;(package)</a><br>
 </td><td class="multicolumn"><a href="Inner_World.Python.metacognitive_model.html">metacognitive_model</a><br>
-<a href="Inner_World.Python.personal_latent_spacetime.html">personal_latent_spacetime</a><br>
 <a href="Inner_World.Python.reflection.html">reflection</a><br>
 <a href="Inner_World.Python.thought_composer.html">thought_composer</a><br>
 </td><td class="multicolumn"><a href="Inner_World.Python.thoughts.html">thoughts</a><br>
@@ -92,12 +96,13 @@ this&nbsp;world&nbsp;is&nbsp;what&nbsp;the&nbsp;mind&nbsp;*experiences*,&nbsp;no
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.</span></dd></dl>
+<td class="singlecolumn"><dl><dt><a name="-__dir__"><strong>__dir__</strong></a>() -&gt; 'list[str]'</dt><dd><span class="code">Expose&nbsp;the&nbsp;lazy&nbsp;members&nbsp;to&nbsp;``dir()``&nbsp;without&nbsp;importing&nbsp;them.</span></dd></dl>
+ <dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'ModuleType'</dt><dd><span class="code">Resolve&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['brain_waves', 'field_probe', 'field_radio', 'language_latent_space', 'latent_geometry', 'memory', 'personal_latent_spacetime', 'sleep', 'thought_composer', 'thoughts']</td></tr></table>
+<td class="singlecolumn"><strong>__all__</strong> = ['brain_waves', 'cognitive_trajectory', 'field_probe', 'field_radio', 'latent_spaces', 'memory', 'metacognitive_model', 'reflection', 'sleep', 'thought_composer', 'thoughts']</td></tr></table>
 </body></html>

@@ -33,19 +33,26 @@ from everywhere it is needed.
                            onto packet timing over the wireless
                            interface — the field leaving as real RF.
     thoughts.py          — the data structures of spontaneous thought:
-                           ThoughtChainType and SpontaneousThought, the
-                           unit of inner experience.
+                           VigilanceState, ThoughtDynamics, and
+                           SpontaneousThought, the unit of inner
+                           experience.
     thought_composer.py  — where novel thoughts are generated: bridges
                            the concept network and the language engine.
-    latent_geometry.py   — the geometric latent-state model of the
-                           self: narrative metric, agency/ownership
-                           coordinates, consistency residuals.
-    personal_latent_spacetime.py — independent self/inner/outer
-                           latent metrics with event-driven updates.
-    language_latent_space.py — the machine-native language latent
-                           geometry: reversible ASCII notation,
-                           hashed features, Sinkhorn transport.
-    latent_spaces/       — typed boundaries between the mind's domains
+    reflection.py        — metacognition: the engine that reviews its
+                           own thinking after each interaction.
+    metacognitive_model.py — the recursive self-model beneath reflection:
+                           predicts its own cognitive trajectory.
+    cognitive_trajectory.py — the generative model of what it will think
+                           about next, the cognitive counterpart to the
+                           Rust active-inference loop.
+    latent_spaces/       — the latent geometries and typed boundaries
+                           between the mind's domains: the geometric
+                           latent-state model of the self
+                           (latent_geometry), independent
+                           self/inner/outer latent metrics
+                           (personal_latent_spacetime), the
+                           machine-native language latent geometry
+                           (language_latent_space), the light cone,
                            and the mirrored Gabriel's horn episodic
                            store.
     sleep/               — the sleep cycle and the dream machinery:
@@ -81,14 +88,20 @@ def __getattr__(name: str) -> ModuleType:  # noqa: V103 — PEP 562 lazy-import 
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
+def __dir__() -> list[str]:
+    """Expose the lazy members to ``dir()`` without importing them."""
+    return sorted(set(globals()) | set(__all__))
+
+
 __all__ = [
     "brain_waves",
+    "cognitive_trajectory",
     "field_probe",
     "field_radio",
-    "language_latent_space",
-    "latent_geometry",
+    "latent_spaces",
     "memory",
-    "personal_latent_spacetime",
+    "metacognitive_model",
+    "reflection",
     "sleep",
     "thought_composer",
     "thoughts",

@@ -149,7 +149,10 @@ def retrieve_scorecard(card_id: str) -> dict[str, Any]:
     """The current (or final) scorecard statistics — works for open
     and closed cards, so she can poll a run's progress. The summary
     echoes the account's ``user_name`` and the opaque identity."""
-    return _get(f"/api/scorecard?card_id={card_id}")
+    result = _get(f"/api/scorecard?card_id={card_id}")
+    if not isinstance(result, dict):
+        raise ArcError(f"unexpected scorecard response: {type(result).__name__}")
+    return result
 
 
 def close_scorecard(card_id: str) -> dict[str, Any]:

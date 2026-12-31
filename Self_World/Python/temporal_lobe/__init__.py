@@ -623,26 +623,65 @@ Modules homed in or used by this subsystem:
 
 from __future__ import annotations
 
-from ..occipital_lobe.mtl_bridge import MemoryBridge as MemoryBridge
-from ..occipital_lobe.mtl_bridge import TrainingExample as TrainingExample
-from ..occipital_lobe.object_recognition import (
-    COCO_CLASSES as COCO_CLASSES,
-)
-from ..occipital_lobe.object_recognition import (
-    DetectedObject as DetectedObject,
-)
-from ..occipital_lobe.object_recognition import (
-    ObjectRecognizer as ObjectRecognizer,
-)
-from ..occipital_lobe.vtc import VTCFeatureSpace as VTCFeatureSpace
+import importlib
+from typing import TYPE_CHECKING, Any
 
-# Internal modules — the auditory cortex (A1) stays temporal. The
-# visual-stream names are re-exported from occipital_lobe, where every
-# file pertaining to eyesight lives now.
-from .auditory import AuditoryCortex as AuditoryCortex
-from .auditory import SoundEvent as SoundEvent
+if TYPE_CHECKING:
+    from ..occipital_lobe.mtl_bridge import MemoryBridge as MemoryBridge
+    from ..occipital_lobe.mtl_bridge import TrainingExample as TrainingExample
+    from ..occipital_lobe.object_recognition import COCO_CLASSES as COCO_CLASSES
+    from ..occipital_lobe.object_recognition import DetectedObject as DetectedObject
+    from ..occipital_lobe.object_recognition import ObjectRecognizer as ObjectRecognizer
+    from ..occipital_lobe.vtc import VTCFeatureSpace as VTCFeatureSpace
 
-# The eager names stay in a literal list so static checkers
+    # Internal modules — the auditory cortex (A1) stays temporal. The
+    # visual-stream names are re-exported from occipital_lobe, where every
+    # file pertaining to eyesight lives now.
+    from .auditory import AuditoryCortex as AuditoryCortex
+    from .auditory import SoundEvent as SoundEvent
+
+# Members load lazily: the worlds sit inside import cycles, so an eager
+# import here would deadlock the graph the first time any submodule is
+# touched. ``__getattr__`` resolves each exported name to the submodule
+# that defines it on first access; the TYPE_CHECKING block above keeps
+# the same names visible to static checkers.
+
+# exported name -> (module, attribute defined there)
+_EXPORTS: dict[str, tuple[str, str]] = {
+    "MemoryBridge": ("Self_World.Python.occipital_lobe.mtl_bridge", "MemoryBridge"),
+    "TrainingExample": ("Self_World.Python.occipital_lobe.mtl_bridge", "TrainingExample"),
+    "COCO_CLASSES": ("Self_World.Python.occipital_lobe.object_recognition", "COCO_CLASSES"),
+    "DetectedObject": ("Self_World.Python.occipital_lobe.object_recognition", "DetectedObject"),
+    "ObjectRecognizer": ("Self_World.Python.occipital_lobe.object_recognition", "ObjectRecognizer"),
+    "VTCFeatureSpace": ("Self_World.Python.occipital_lobe.vtc", "VTCFeatureSpace"),
+    "AuditoryCortex": ("Self_World.Python.temporal_lobe.auditory", "AuditoryCortex"),
+    "SoundEvent": ("Self_World.Python.temporal_lobe.auditory", "SoundEvent"),
+}
+
+
+def __getattr__(name: str) -> Any:  # noqa: V103 — PEP 562 lazy-import hook
+    """Resolve an exported name or ``pkg.module`` on first access."""
+    if name in _EXPORTS:
+        module_name, attr = _EXPORTS[name]
+        value = getattr(importlib.import_module(module_name), attr)
+        globals()[name] = value
+        return value
+    try:
+        module = importlib.import_module(f"{__name__}.{name}")
+    except ModuleNotFoundError as error:
+        if error.name != f"{__name__}.{name}":
+            raise
+        raise AttributeError(f"module {__name__!r} has no attribute {name!r}") from error
+    globals()[name] = module
+    return module
+
+
+def __dir__() -> list[str]:
+    """Expose the lazy members to ``dir()`` without importing them."""
+    return sorted(set(globals()) | set(__all__) | set(_EXPORTS))
+
+
+# The exported names stay in a literal list so static checkers
 # (pyflakes) recognize them as intentional re-exports.
 __all__ = [
     "COCO_CLASSES",

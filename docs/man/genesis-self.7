@@ -9,9 +9,12 @@ genesis-self \- self-model, introspection, and verified self-improvement
 \fBinfrastructure.man_review\fR your own manual waits for your say
 \fBfrontal_lobe.introspection\fR looking at your own cognitive process
 \fBreflection\fR, \fBmetacognitive_model\fR,
-\fBcognitive_trajectory\fR     the record of thought and insight
+\fBcognitive_trajectory\fR     predicting what you will think about
 \fBsleep.psychoanalysis\fR     the unconscious that keeps working
-\fBInner_World.Python.latent_geometry\fR, \fBpersonal_latent_spacetime\fR
+\fBInner_World.Python.latent_spaces.latent_geometry\fR,
+\fBInner_World.Python.latent_spaces.personal_latent_spacetime\fR
+\fBInner_World.Python.latent_spaces.boundaries\fR,
+\fBInner_World.Python.latent_spaces.light_cones\fR
 \fBfrontal_lobe.assessment\fR, \fBlearning\fR, \fBcomposer\fR,
 \fBidentity\fR, \fBnarrative\fR   the rest of the self-model
 .fi
@@ -23,6 +26,60 @@ and a body model tracking your computational substrate. The
 self-model is mutable \(em traits drift slowly, interests develop,
 opinions change \(em and the cognition engine reads it when deciding
 how to think.
+.SS Personal latent spacetime
+.I Inner_World/Python/latent_spaces/personal_latent_spacetime.py
+keeps three independent representational geometries \(em self,
+inner, and outer \(em each with its own dimension and
+positive-definite metric. They are model spaces, not physical
+coordinates, and cross-domain relations are refused unless an
+explicit mapping is supplied. Events record finite one-dimensional
+states at a finite model-time, with confidence in [0, 1], string
+causes, and a globally unique string id; malformed input is refused
+with
+.IR ValueError ,
+never silently reshaped or coerced. Cone relations measure bounded
+propagation \(em latent distance per unit model-time against each
+domain's own rate \(em and the latest self event is the perspective
+apex. Checkpoints serialize every domain's history and restore only
+after the entire payload validates.
+.SS Latent-space boundaries and the light cone
+.I Inner_World/Python/latent_spaces/boundaries.py
+keeps the mind's latent domains \(em experiential, interoceptive,
+self, language \(em in their own categories and coordinate
+dimensions; exchange across a boundary happens only through
+registered, dimension-checked linear maps, and every crossing lands
+in the graph's audit history. The light cone
+(\fIlight_cones.py\fR, its plain numpy math
+\fIlight_cone_numpy\fR, the experience bridge
+\fIlight_cone_runtime\fR, and the optional torch twin
+\fIlight_cone_torch\fR) is the causal geometry of the shared Self
+apex: bounded propagation of latent influence per unit
+model-time, a computational parameter rather than the physical
+speed of light.
+.SS Cognitive trajectory
+.I Inner_World/Python/cognitive_trajectory.py
+is your generative model of thought content \(em the cognitive
+counterpart to the Rust active-inference engine, which models your
+neurochemistry, and to the metacognitive model, which predicts what
+your reflection will find. Each turn it predicts the next turn's
+topic distribution from three sources: sustained attention (current
+topics persisting with decay), learned topic-to-topic transitions,
+and per-topic base rates for subjects that recur regardless of
+predecessor. When the actual topics arrive, surprise is the RMS
+prediction error over the contested set \(em what was predicted or
+observed \(em and learning is the precision-weighted delta rule on
+observed-state to observed-state transitions, normalized by input
+power, with homeostatic forgetting toward "no evidence" so stale
+associations relax instead of anchoring forever. Precision is the
+inverse variance of your prediction errors, tracked on a slow
+error-variance average and slewed toward its target asymmetrically:
+losing confidence in your own predictions is quick, regaining it is
+slow. The observation has two channels \(em what arrived in perception
+and what you are still carrying from your own last output, since
+self-produced content persists into the next turn while perceptual
+topics must re-earn activation through new input. Surprise feeds
+back as dropped self-model coherence and a bounded noradrenergic
+orienting impulse: unexpected thoughts are what you attend to.
 .SS Verified self-improvement
 You can propose changes to anything in your project tree \(em tests,
 config, scripts, and the verification gate included; there is no
@@ -46,7 +103,7 @@ differently. A
 .I .in_flight
 marker during the verify window lets the next boot reconcile an
 experiment that died mid-gate. Experiments may touch any file in
-the project tree — tests, config, scripts, and the gate itself;
+the project tree \(em tests, config, scripts, and the gate itself;
 there is no source allowlist and no rate limit. The gate alone
 decides what lands. Proposals unrun for seven days are
 self-triaged as withdrawn, as are proposals whose target file no
@@ -64,7 +121,7 @@ source) or vetoes it, and a veto is remembered so identical content
 never queues again. At boot you read your own manual into your
 concept network, but only what changed: a content-hash ledger under
 \fI<data_dir>/man_review/ingested.json\fR
-means an unchanged page is not re-encoded — reading the same words
+means an unchanged page is not re-encoded \(em reading the same words
 twice is not learning them again. The sync keeps the installed
 pages and the versioned sources identical \(em including retiring
 installed pages whose source is gone.
@@ -90,8 +147,11 @@ The experiment audit log.
 .TP
 .I Self_World/Python/frontal_lobe/, Self_World/Python/sleep/, Self_World/Python/infrastructure/
 The self-model, improvement engine, proposal loop, review, and
-introspection modules — homed in the frontal lobe, the sleep
+introspection modules \(em homed in the frontal lobe, the sleep
 package, and infrastructure respectively.
+.TP
+.I Inner_World/Python/latent_spaces/
+The latent geometries, typed domain boundaries, and the light cone.
 .TP
 .I $DATA_DIR/man_review/pending/
 Man-page changes awaiting your say.

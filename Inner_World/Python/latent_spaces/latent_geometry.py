@@ -52,6 +52,25 @@ def _positive_int(value: int, name: str) -> int:
     return value
 
 
+def _orthonormal_lift(source_dim: int, target_dim: int, *, shift: float) -> FloatArray:
+    """Deterministic isometric lift R^source_dim → R^target_dim.
+
+    QR-orthonormalized sin/cos features give a fixed, distance-preserving
+    coordinate map — the same unlearned-projection family used by the
+    fiber bundle, here serving as an explicit cross-domain map. Row
+    vectors lift as ``x @ lift``; ``target_dim`` must be >= ``source_dim``.
+    """
+    if target_dim < source_dim:
+        raise ValueError("orthonormal lift requires target_dim >= source_dim")
+    rows = np.arange(1, target_dim + 1, dtype=np.float64)[:, None]
+    cols = np.arange(1, source_dim + 1, dtype=np.float64)[None, :]
+    raw = np.sin((rows * cols + shift) * np.sqrt(2.0)) + np.cos(
+        (rows * cols - shift) * np.sqrt(3.0)
+    )
+    basis, _ = np.linalg.qr(raw, mode="reduced")
+    return basis.T.copy()
+
+
 @dataclass(slots=True)
 class NarrativeAgencyBaseManifold:
     """Construct a positive-definite metric over narrative coordinates.
@@ -288,11 +307,17 @@ class SelfLatentSpaceArchitecture:
         self.grassmannian = GrassmannianSubspaceModule(total_dim, subspace_dim)
         self.consistency_geometry = SelfConsistencyInformationGeometry(total_dim)
         self.autopoietic_flow = AutopoieticSymplecticFlow(total_dim, flow_stiffness)
-        from Inner_World.Python.latent_spaces.boundaries import LatentSpaceGraph
-        from Inner_World.Python.personal_latent_spacetime import (
+        from Inner_World.Python.latent_spaces.boundaries import (
+            Boundary,
+            LatentDomain,
+            LatentSpaceGraph,
+        )
+        from Inner_World.Python.latent_spaces.personal_latent_spacetime import (
             LatentDomain as PersonalLatentDomain,
         )
-        from Inner_World.Python.personal_latent_spacetime import PersonalLatentSpacetime
+        from Inner_World.Python.latent_spaces.personal_latent_spacetime import (
+            PersonalLatentSpacetime,
+        )
 
         # Personal latent spacetime — independent self/inner/outer metrics.
         self.personal_spacetime = PersonalLatentSpacetime(
@@ -316,6 +341,40 @@ class SelfLatentSpaceArchitecture:
         self._lock = threading.RLock()
         # Typed latent-domain boundaries (E/I/S/L) — explicit flows only.
         self.domain_graph = LatentSpaceGraph()
+        # The one registered cross-domain map: language latent states may
+        # enter self geometry only through this boundary. The matrix is a
+        # deterministic isometric lift — an unlearned placeholder a learned
+        # encoder can replace — not semantic grounding.
+        from Inner_World.Python.latent_spaces.language_latent_space import (
+            _LATENT_DIM as _LANG_DIM,
+        )
+
+        self._language_dim = _LANG_DIM
+        language_lift = _orthonormal_lift(_LANG_DIM, self_dim, shift=0.75)
+        self.domain_graph.add_boundary(
+            Boundary(
+                name="language_to_self",
+                source=LatentDomain.L,
+                target=LatentDomain.S,
+                matrix=tuple(tuple(float(v) for v in row) for row in language_lift.T),
+            )
+        )
+        # Isometric lifts into the 64-d inner and outer personal spaces.
+        # Distinct shifts keep the two geometries from coinciding; the lift
+        # is the only sanctioned path signal takes into those domains.
+        self._domain_lifts = {
+            PersonalLatentDomain.INNER: _orthonormal_lift(self_dim, 64, shift=0.0),
+            PersonalLatentDomain.OUTER: _orthonormal_lift(self_dim, 64, shift=1.31),
+        }
+        # Kind prefixes that declare an inner- or outer-world origin.
+        self._kind_domains = {
+            "thought": PersonalLatentDomain.INNER,
+            "dream": PersonalLatentDomain.INNER,
+            "drive": PersonalLatentDomain.INNER,
+            "world": PersonalLatentDomain.OUTER,
+            "percept": PersonalLatentDomain.OUTER,
+        }
+        self._language_crossings = 0
         self._last_state: FloatArray | None = None
         self._observations = 0
         self._last_snapshot: dict[str, Any] = {}
@@ -442,6 +501,20 @@ class SelfLatentSpaceArchitecture:
             confidence=salience,
             causes=(kind,),
         )
+        # Signals whose kind declares an inner- or outer-world origin also
+        # enter that personal spacetime domain, lifted isometrically — the
+        # explicit cross-domain map. SELF always records; INNER/OUTER only
+        # when the kind prefix says the signal came from there.
+        routed = self._kind_domains.get(kind.split(":", 1)[0])
+        if routed is not None:
+            self.personal_spacetime.record(
+                routed,
+                observation @ self._domain_lifts[routed],
+                time_s=self._latent_time,
+                event_id=f"{routed.value}-signal:{self._observations}",
+                confidence=salience,
+                causes=(kind,),
+            )
         self._last_snapshot = {
             "observations": self._observations,
             "kind": kind,
@@ -477,6 +550,62 @@ class SelfLatentSpaceArchitecture:
         """Typed-boundary diagnostics for the latent domain graph."""
         return self.domain_graph.topology()
 
+    def cross_language_state(
+        self,
+        values: Any,
+        *,
+        category: str = "utterance",
+        confidence: float = 1.0,
+    ) -> dict[str, Any]:
+        """Flow a language latent vector across the registered L→S boundary.
+
+        This is the only sanctioned path from the language domain (L) into
+        self geometry (S): the state crosses the explicit boundary matrix,
+        the crossing lands in the domain graph's audit history, and the
+        crossed self-domain state is recorded in personal spacetime so
+        cone relations see language influence on the self apex.
+        """
+        with self._lock:
+            return self._cross_language_state(values, category=category, confidence=confidence)
+
+    def _cross_language_state(
+        self, values: Any, *, category: str, confidence: float
+    ) -> dict[str, Any]:
+        from Inner_World.Python.latent_spaces.boundaries import LatentDomain, LatentState
+
+        if not isinstance(category, str) or not category.strip():
+            raise ValueError("category must be a non-empty string")
+        if not math.isfinite(confidence) or not 0.0 <= confidence <= 1.0:
+            raise ValueError("confidence must be finite and in [0, 1]")
+        vector = np.asarray(values, dtype=np.float64).reshape(-1)
+        if vector.size != self._language_dim or not np.isfinite(vector).all():
+            raise ValueError(f"language state must have {self._language_dim} finite coordinates")
+        state = LatentState(
+            domain=LatentDomain.L,
+            values=tuple(float(v) for v in vector),
+            category=category,
+            confidence=float(confidence),
+            timestamp=self._latent_time,
+        )
+        crossed = self.domain_graph.flow("language_to_self", state)
+        self._language_crossings += 1
+        self.personal_spacetime.record(
+            self._personal_self_domain,
+            np.asarray(crossed.values, dtype=np.float64),
+            time_s=self._latent_time,
+            event_id=f"language-crossing:{self._language_crossings}",
+            confidence=confidence,
+            causes=("language", category),
+        )
+        return {
+            "boundary": "language_to_self",
+            "source": str(LatentDomain.L),
+            "target": str(LatentDomain.S),
+            "values": list(crossed.values),
+            "category": crossed.category,
+            "confidence": crossed.confidence,
+        }
+
     def to_dict(self) -> dict[str, Any]:
         """Serialize only bounded, JSON-compatible dynamic state."""
         with self._lock:
@@ -487,6 +616,7 @@ class SelfLatentSpaceArchitecture:
                 "latent_time": self._latent_time,
                 "mean": self._mean.tolist(),
                 "m2": self._m2.tolist(),
+                "personal_spacetime": self.personal_spacetime.to_dict(),
                 "last_snapshot": deepcopy(self._last_snapshot),
             }
 
@@ -568,38 +698,17 @@ class SelfLatentSpaceArchitecture:
         )
         if m2.shape != (dim, dim) or not np.isfinite(m2).all():
             raise ValueError("invalid self latent second moment")
+        spacetime_data = data.get("personal_spacetime")
+        if spacetime_data is not None and not isinstance(spacetime_data, dict):
+            raise ValueError("invalid personal latent spacetime checkpoint")
+        # The spacetime checkpoint restores atomically on its own; it runs
+        # only after every other field has validated, so a bad payload
+        # cannot leave a half-restored self state.
+        if spacetime_data is not None:
+            self.personal_spacetime.restore(spacetime_data)
         self._observations = observations
         self._last_state = None if state is None else state.copy()
         self._latent_time = latent_time
         self._mean = mean
         self._m2 = m2
         self._last_snapshot = deepcopy(snapshot)
-
-    def forward(
-        self,
-        narrative_coords: Any,
-        causal_efficacy: Any,
-        ego_inputs: Any,
-        observed_actions: Any,
-        dt: float = 0.01,
-    ) -> dict[str, FloatArray]:
-        metric, efficacy_weight = self.base_manifold.forward(narrative_coords, causal_efficacy)
-        fiber_states = self.agency_bundle.forward(ego_inputs)
-        if metric.shape[0] != fiber_states.shape[0]:
-            raise ValueError("all inputs must have the same batch size")
-        subspace_states, projector = self.grassmannian.forward(fiber_states)
-        consistency_metric, coherence_loss, predicted_actions = self.consistency_geometry.forward(
-            fiber_states, observed_actions
-        )
-        evolved = self.autopoietic_flow.forward(fiber_states, dt=dt)
-        return {
-            "narrative_base_metric": metric,
-            "efficacy_weight": efficacy_weight,
-            "agency_fiber_states": fiber_states,
-            "grassmannian_subspace_states": subspace_states,
-            "grassmannian_projection_operator": projector,
-            "consistency_information_metric": consistency_metric,
-            "coherence_loss": coherence_loss,
-            "predicted_actions": predicted_actions,
-            "autopoietic_evolved_states": evolved,
-        }

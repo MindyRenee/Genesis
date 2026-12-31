@@ -436,7 +436,7 @@ class ExtractionMixin:
         return [(first_name[key], seen_flag[key]) for key in order]
 
     def learn_from_statement(
-        self, subject: str, relation: str, obj: str, origin: str = "stated"
+        self, subject: str, relation: str | RelationType, obj: str, origin: str = "stated"
     ) -> Edge | None:
         """Learn a relationship from a parsed statement.
 
@@ -477,6 +477,7 @@ class ExtractionMixin:
             "inhibits": RelationType.HARMS,
         }
 
+        rel: RelationType | None
         if isinstance(relation, RelationType):
             rel = relation
         else:

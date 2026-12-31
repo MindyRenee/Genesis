@@ -161,12 +161,15 @@ Data and other attributes defined here:<br>
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Functions</strong></td></tr>
     
 <tr><td class="decor functions-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><dl><dt><a name="-get_tools"><strong>get_tools</strong></a>() -&gt; 'ToolRegistry'</dt><dd><span class="code">Return&nbsp;the&nbsp;shared&nbsp;tool&nbsp;registry.</span></dd></dl>
+<td class="singlecolumn"><dl><dt><a name="-__dir__"><strong>__dir__</strong></a>() -&gt; 'list[str]'</dt><dd><span class="code">Expose&nbsp;the&nbsp;lazy&nbsp;members&nbsp;to&nbsp;``dir()``&nbsp;without&nbsp;importing&nbsp;them.</span></dd></dl>
+ <dl><dt><a name="-__getattr__"><strong>__getattr__</strong></a>(name: 'str') -&gt; 'Any'</dt><dd><span class="code">Resolve&nbsp;an&nbsp;exported&nbsp;name&nbsp;or&nbsp;``pkg.module``&nbsp;on&nbsp;first&nbsp;access.</span></dd></dl>
+ <dl><dt><a name="-get_tools"><strong>get_tools</strong></a>() -&gt; 'ToolRegistry'</dt><dd><span class="code">Return&nbsp;the&nbsp;shared&nbsp;tool&nbsp;registry.</span></dd></dl>
 </td></tr></table><p>
 <table class="section">
 <tr class="decor data-decor heading-text">
 <td class="section-title" colspan=3>&nbsp;<br><strong class="bigsection">Data</strong></td></tr>
     
 <tr><td class="decor data-decor"><span class="code">&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;</span></td><td>&nbsp;</td>
-<td class="singlecolumn"><strong>__all__</strong> = ['Tool', 'ToolRegistry', 'ToolResult', 'get_tools']</td></tr></table>
+<td class="singlecolumn"><strong>__all__</strong> = ['Tool', 'ToolRegistry', 'ToolResult', 'get_tools']<br>
+<strong>__annotations__</strong> = {'_EXPORTS': 'dict[str, tuple[str, str]]'}</td></tr></table>
 </body></html>
