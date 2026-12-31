@@ -175,10 +175,6 @@ class LifecycleMixin:
         # learns lands on top of it instead of being discarded by
         # the transplant.
         self._ingest_man_pages()
-        # Her own JSON documents are constitutive too — identity,
-        # mastery, weights — read as facts and schemas, deduplicated
-        # by content hash so unchanged files don't re-ingest.
-        self._ingest_json_self()
         # Learn how the previous session ended — before zone and
         # subsystems, while the wake is still fresh. An unclean stop
         # lands in the journal, the narrative, and the chemistry.
@@ -1667,7 +1663,7 @@ class LifecycleMixin:
                         scalar_updates.append((self, "self_latent_space", staged_self_latent))
                 if ils.get("language_latent_space") is not None:
                     try:
-                        from Self_World.Python.temporal_lobe.language_latent_space import (
+                        from Inner_World.Python.language_latent_space import (
                             LanguageLatentSpace,
                         )
 

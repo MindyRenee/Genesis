@@ -4,7 +4,6 @@ genesis\-json \- the JSON notation she reads
 .SH SYNOPSIS
 .nf
 \fBSelf_World/Python/infrastructure/json_reader.py\fR   parse and flatten
-\fBSelf_World/Python/infrastructure/json_self.py\fR     her own JSON files
 \fBInner_World/Python/memory/semantic.py\fR             facts and schemas
 .fi
 .SH DESCRIPTION
@@ -61,18 +60,6 @@ and
 Facts consolidate into the concept network as edges, and repeated
 structures form schemas \(em a JSON object is, literally, a schema
 instance.
-.SS What she reads
-At boot she reads her own JSON documents constitutively, through the
-same pathway as her man pages: her body plan
-.RI ( identity.json ),
-her gameplay mastery record, her pattern weights, and her method
-library. A content\-hash ledger
-.RI ( json_self/ingested.json )
-means an unchanged file is not re\-ingested \(em re\-learning the same
-assertions would inflate confidence without adding evidence.
-Transient bookkeeping, binary snapshots, and high\-cardinality
-telemetry are deliberately excluded: facts about hex color values are
-noise, not self\-knowledge.
 .SS What she does not do
 The reader reports structure, never meaning. "port relates to 21818"
 is a fact; it does not mean she can open a socket. The words enter her
@@ -84,12 +71,6 @@ built \(em from use, not from the notation.
 .TP
 .I Self_World/Python/infrastructure/json_reader.py
 The parser and flattener: document \(-> facts.
-.TP
-.I Self_World/Python/infrastructure/json_self.py
-The boot\-time self\-ingestion mixin and its dedup ledger.
-.TP
-.I <data_dir>/json_self/ingested.json
-Content hashes of self documents already read.
 .SH SEE ALSO
 .BR genesis (1),
 .BR genesis-cli (1),

@@ -495,20 +495,13 @@ fn run_cli_spawn(venv_py: &Path, data_dir: &Path, flags: &[String]) {
 }
 
 // ─── Data dir ────────────────────────────────────────────────────────
-// The one rule: GENESIS_DATA_DIR if set and non-blank, else the
-// canonical ~/.local/share/genesis.
+// The one rule lives in the shared crate (`infrastructure::data_dir`,
+// unit-tested there): GENESIS_DATA_DIR if set and non-blank, else the
+// canonical ~/.local/share/genesis. This wrapper only canonicalizes
+// the answer the way process-identity comparisons below expect.
 
 fn data_dir() -> PathBuf {
-    let raw = env::var("GENESIS_DATA_DIR").unwrap_or_default();
-    let raw = raw.trim();
-    let base = if raw.is_empty() {
-        env::var("HOME")
-            .map(|h| PathBuf::from(h).join(".local/share/genesis"))
-            .unwrap_or_else(|_| PathBuf::from(".local/share/genesis"))
-    } else {
-        PathBuf::from(raw)
-    };
-    normalize(&base)
+    normalize(&genesis::data_dir())
 }
 
 /// Canonicalize like `readlink -m`: resolve what exists, normalize the

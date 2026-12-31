@@ -27,8 +27,8 @@ Key functions:
       cortico-thalamo-cortical loops — Sherman & Guillery)
     - Attentional gating (TRN selects which channels reach cortex)
     - Rhythm generation (spindles, slow oscillations, alpha)
-    - Cognitive broadcast (thalamocortical ignition — the workspace
-      relay)
+    - Cognitive broadcast (thalamocortical recruitment — the relay
+      fan-out)
     - Sleep-state implementation (the TC membrane voltage is set by
       brainstem neuromodulators; below threshold the loop spindles)
 
@@ -129,7 +129,7 @@ Sherman & Guillery's classification:
 Cognitive broadcast: in Global Neuronal Workspace terms, ignition
 of a representation involves widespread thalamocortical
 recruitment — the higher-order nuclei are the physical fan-out of
-the workspace broadcast.
+cognitive access.
 
 
 ════════════════════════════════════════════════════════════════════════
@@ -143,7 +143,7 @@ ANATOMICAL BOUNDARIES
     - Occipital subsystem: LGN -> V1 is the canonical first-order relay.
     - Parietal subsystem: attention.py's top-down biasing is the cortical
       command; the TRN is its thalamic effector.
-    - Frontal subsystem: the workspace broadcast is prefrontal-driven but
+    - Frontal subsystem: cognitive broadcast is prefrontal-driven but
       physically relayed through higher-order thalamic nuclei.
     - Temporal subsystem: MGN -> A1 auditory relay; anterior thalamic
       nuclei participate in the Papez memory circuit. Mediodorsal
@@ -184,14 +184,6 @@ Modules:
     KComplex
         The cortically-induced spindling disruption — the isolated
         downstate that protects sleep.
-
-    (frontal_lobe/) global_workspace.py — the broadcast relay
-
-    GlobalWorkspace, WorkspaceItem, WorkspaceModule
-        Dehaene's workspace — the higher-order thalamic nuclei are
-        the physical fan-out of ignition. Also used by
-        frontal_lobe (the PFC is the primary broadcaster; the
-        relay is the wire).
 
 Referenced but homed elsewhere:
 

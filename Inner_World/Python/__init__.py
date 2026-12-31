@@ -41,6 +41,9 @@ from everywhere it is needed.
                            coordinates, consistency residuals.
     personal_latent_spacetime.py — independent self/inner/outer
                            latent metrics with event-driven updates.
+    language_latent_space.py — the machine-native language latent
+                           geometry: reversible ASCII notation,
+                           hashed features, Sinkhorn transport.
     latent_spaces/       — typed boundaries between the mind's domains
                            and the mirrored Gabriel's horn episodic
                            store.
@@ -82,6 +85,7 @@ __all__ = [
     "field_audio",
     "field_probe",
     "latent_geometry",
+    "language_latent_space",
     "memory",
     "personal_latent_spacetime",
     "sleep",

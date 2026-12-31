@@ -88,7 +88,6 @@ from Self_World.Python.brainstem.electrochemistry import IonCognitiveContext, in
 from Self_World.Python.cerebellum.predictive import PredictionContext, PredictiveCodingLayer
 from Self_World.Python.frontal_lobe.executive import ExecutiveFunction, TaskState
 from Self_World.Python.frontal_lobe.generator import GenerativeLanguage
-from Self_World.Python.frontal_lobe.global_workspace import GlobalWorkspace, WorkspaceItem
 from Self_World.Python.frontal_lobe.narrative import Narrator, TemporalLinkType
 from Self_World.Python.frontal_lobe.reasoning import (
     DecisionResult,
@@ -104,13 +103,11 @@ from Self_World.Python.frontal_lobe.self_model import SelfModel
 from Self_World.Python.frontal_lobe.self_monitor import SelfMonitor
 from Self_World.Python.genesis_client import GenesisClient, NeuroSummary
 from Self_World.Python.genesis_client.protocol import (
-    CHEM_ACETYLCHOLINE,
     CHEM_NOREPINEPHRINE,
     MODULE_LANGUAGE,
     MODULE_MEMORY,
     MODULE_SENSORY,
     PHASE_NREM,
-    PHASE_REM,
 )
 from Self_World.Python.genesis_client.types import IonSummary
 from Self_World.Python.insula.damasio import DamasioSelfHierarchy
@@ -250,7 +247,6 @@ class CognitiveState:
     attention_foci: list[str] | None = None
     decision_option: str | None = None
     decision_confidence: float | None = None
-    workspace_items: list[str] | None = None
     executive_goal: str | None = None
     user_model_summary: str | None = None
     damasio_feeling: str | None = None
@@ -261,7 +257,7 @@ class CognitiveState:
     # The minimal self's coherence — how well the generative self-model
     # predicts its own state [0, 1]. Blended from neurochemical
     # precision, metacognitive precision, cognitive trajectory
-    # precision, and workspace integration. High = "I understand
+    # precision. High = "I understand
     # myself"; low = "I don't understand what's happening inside me."
     # This is the numeric counterpart to self_model_label — the label
     # carries semantic tags, the coherence carries the felt intensity.
@@ -739,13 +735,6 @@ class FrontalLobe:
         # storage stage can gate encoding strength without recomputing.
         self._last_memory_mode: str = "balanced"
 
-        # Cache the most recent gamma synchrony PLV (0-1) so the
-        # global workspace broadcast can modulate its ignition
-        # threshold without recomputing. High gamma synchrony lowers
-        # the threshold (easier cognitive access); low synchrony
-        # raises it (information stays noncognitive).
-        self._last_gamma_synchrony: float = 0.5
-
         # Unexpected-uncertainty detector state (Yu & Dayan, 2005):
         # running mean/variance of |TD error| — an outlier triggers
         # the phasic-NE context reset.
@@ -910,10 +899,7 @@ class FrontalLobe:
         self._last_ddm_result: DecisionResult | None = None
         self._ddm_pending: dict[str, Any] | None = None
 
-        # 4. Global workspace — broadcasts cognitive content to all modules.
-        self.global_workspace = GlobalWorkspace()
-
-        # 5. Executive function — planning, inhibition, task-switching.
+        # 4. Executive function — planning, inhibition, task-switching.
         self.executive = ExecutiveFunction()
 
         # 6. Theory of mind — models the user's knowledge, beliefs, emotions.
@@ -1041,145 +1027,13 @@ class FrontalLobe:
         # The cognitive strange loop: a generative model that predicts
         # what Genesis will think about next (topic trajectory), gets
         # surprised by unexpected thoughts, and feeds that cognitive
-        # surprise back into the self-model and workspace. This is the
+        # surprise back into the self-model. This is the
         # cognitive counterpart to the Rust active inference engine
         # (which predicts neurochemistry). Together they form a
         # three-level strange loop: substrate → content → process.
         from Inner_World.Python.cognitive_trajectory import CognitiveTrajectoryModel
 
         self.cognitive_trajectory = CognitiveTrajectoryModel()
-
-    def _wire_global_workspace(self) -> None:
-        """Register modules so broadcasts actually reach them.
-
-        Without this, the workspace is a write-only log — broadcasts go
-        out but nobody listens. Each registered module implements
-        receive_broadcast() to react to cognitive content:
-        - Attention: focuses on broadcast topics (attentional capture)
-        - SemanticMemory: primes retrieval with broadcast concepts
-        - DamasioSelf: registers broadcast as core-self trigger
-        - TheoryOfMind: notes broadcast topics as cognitive context
-        - WorkingMemory: conscious content enters the attention buffer
-          (topics activate) and world relations land in the
-          visuospatial sketchpad — the GWT↔Baddeley coupling
-        - Curiosity: broadcast topics steer idle question generation —
-          she wonders about what she's currently aware of
-        This is what makes information "globally available" in GWT —
-        the broadcast influences all modules simultaneously, enabling
-        cross-module integration that the procedural pipeline alone
-        can't provide (Dehaene & Naccache, 2001; Baars, 1988).
-        """
-        # Re-wire replaces wiring: drop any stale registrations
-        # before adding the current module set, so a second call
-        # can't leave old instances receiving broadcasts.
-        for module in self.global_workspace.registered_modules:
-            self.global_workspace.unregister_module(module)
-        self.global_workspace.register_module(self.attention)
-        self.global_workspace.register_module(self.semantic_memory)
-        self.global_workspace.register_module(self.damasio_self)
-        self.global_workspace.register_module(self.theory_of_mind)
-        self.global_workspace.register_module(self.working_memory)
-        self.global_workspace.register_module(self.curiosity)
-        # Speech responders: regions that can answer a heard
-        # broadcast. Hers answers only overheard speech worth a
-        # reply — channel messages are already handled by the
-        # volition respond pipeline.
-        self.global_workspace.register_responder(self._workspace_heard_responder)
-        # The loop runs both ways: neurochemistry modulates ignition
-        # (brain waves gate the threshold), and ignition modulates
-        # neurochemistry — each ignition event produces the
-        # orienting response (phasic LC norepinephrine) plus a small
-        # acetylcholine tag marking the content for encoding
-        # (Nieuwenhuis et al., 2005; Dehaene & Changeux, 2011).
-        self.global_workspace.on_ignition = self._on_workspace_ignition
-
-    def _on_workspace_ignition(self, item: WorkspaceItem, via_recurrent: bool) -> None:
-        """Orienting response to a workspace ignition.
-
-        Every fresh ignition is a cognitive-access event — the system
-        orients to it. Magnitude scales with how far over threshold the
-        item settled; recurrent ignitions (coalition pulls, coherent
-        subliminal content crossing over) get a modest boost — the
-        system didn't drive this content, it emerged.
-
-        NE is gated by alertness (same safety principle as the surprise
-        impulse — no arousal cascade when already aroused). ACh always
-        applies: ignited content is tagged for encoding regardless.
-
-        Sleep gating: the orienting response is a waking phenomenon.
-        During NREM the locus coeruleus is near-silent — and elevated
-        noradrenergic tone actively suppresses glymphatic clearance
-        (Xie et al., 2013) — so ignition impulses are suppressed in
-        NREM for both chemicals. REM is cholinergic (ACh rebound),
-        so ACh tagging is still allowed there; NE stays suppressed.
-        """
-        try:
-            phase = self.client.get_phase(timeout=2.0).phase
-            in_nrem = phase == PHASE_NREM
-            in_rem = phase == PHASE_REM
-            if in_nrem:
-                return
-            margin = max(0.0, item.activation - self.global_workspace.ignition_threshold)
-            scale = 1.25 if via_recurrent else 1.0
-            emotion_now = self._build_meta_emotion()
-            if emotion_now.alertness < 0.8 and not in_rem:
-                self.client.neuro_impulse(
-                    CHEM_NOREPINEPHRINE,
-                    (0.010 + margin * 0.020) * scale,
-                )
-            self.client.neuro_impulse(
-                CHEM_ACETYLCHOLINE,
-                (0.008 + margin * 0.012) * scale,
-            )
-            # Heard speech gets a reply chance: registered regions
-            # answer what they can, and a reply re-enters the field
-            # as an utterance — her answer to the room, not just a
-            # log line.
-            kind = item.metadata.get("kind")
-            if kind in {"heard", "overheard"}:
-                reply = self.global_workspace.respond_to(item)
-                if reply:
-                    self.global_workspace.broadcast(
-                        content=reply,
-                        source="utterance",
-                        activation=min(0.9, item.activation),
-                        metadata={
-                            "kind": "utterance",
-                            "reply_to": str(item.content)[:120],
-                        },
-                    )
-        except (OSError, ConnectionError, RuntimeError, AttributeError) as e:
-            logger.debug(f"frontal_lobe.prefrontal._on_workspace_ignition: {e!r}")
-
-    def _workspace_heard_responder(self, item: WorkspaceItem) -> str | None:
-        """Answer overheard speech worth a reply.
-
-        Channel messages (``heard``) are already answered by the
-        volition respond pipeline — this responder declines them.
-        ``overheard`` speech is different: it reached the field as
-        ambient perception, and whether it deserves an answer is a
-        cognitive judgment. Only speech that asks something or names
-        her earns a turn; everything else stays background.
-        """
-        if item.metadata.get("kind") != "overheard":
-            return None
-        text = str(item.content)
-        if not text:
-            return None
-        addressed = "?" in text
-        if not addressed:
-            profile = getattr(self, "user_profile", None)
-            pattern = profile.name_pattern() if profile is not None else ""
-            if pattern and re.search(pattern, text, re.IGNORECASE):
-                addressed = True
-        if not addressed:
-            return None
-        try:
-            response, _ = self.think(f"(overheard speech) {text}")
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"frontal_lobe.prefrontal._workspace_heard_responder: {e!r}")
-            return None
-        return response if response and response.strip() else None
 
     def _exclusion_surprise(self, surprisal: float, impossible: bool) -> None:
         """LC phasic burst on a violated option space.
@@ -1286,7 +1140,6 @@ class FrontalLobe:
         self._init_core_cognitive_modules()
         self._init_monitoring_and_self(data_dir)
         self._init_learning_systems()
-        self._wire_global_workspace()
 
     def _init_state(self) -> None:
         """Initialize persistent state variables."""
@@ -1332,13 +1185,6 @@ class FrontalLobe:
         # ion opcode leaves cognition unchanged rather than guessing.
         self._last_ion_context: IonCognitiveContext = IonCognitiveContext.neutral()
         self._last_ion_summary: Any = None
-
-        # The last workspace integration measure [0, 1]. Computed at the
-        # end of each turn (after the deliberation broadcast) and fed
-        # forward to the next turn: high integration → stronger early
-        # percept broadcast (coherent fields are amplified); feeds
-        # into self-model coherence ("I feel mentally unified").
-        self._last_integration: float = 0.0
 
         # Inner life — set by Mind after both are initialized, so
         # introspection can report spontaneous thoughts when no
@@ -3876,7 +3722,6 @@ class FrontalLobe:
         5. Reason about the topics
         5.5. Executive function sets goals and directs attention
         6. Deliberate (drift-diffusion evidence accumulation)
-        6.5. Broadcast to global workspace
         7. Render the thought as text
         7.5. Self-monitor checks output
         8. Apply neurochemical side effects
@@ -3918,7 +3763,7 @@ class FrontalLobe:
         Returns all intermediate values needed by the caller:
         emotion, brain_waves, user_model, damasio_feeling, memory_mode,
         memory_context, reasoning_results, goal, thought, ddm_result,
-        workspace_item_summaries, response, self_monitor_repair_count,
+        response, self_monitor_repair_count,
         answer_assessment, semantic_facts, state.
         """
         import time as _time
@@ -3939,7 +3784,7 @@ class FrontalLobe:
         )
         _timing["memory_reason"] = _time.perf_counter() - _t1
         _t1 = _time.perf_counter()
-        thought, ddm_result, workspace_item_summaries = self._think_deliberate_ddm_workspace(
+        thought, ddm_result = self._think_deliberate_ddm(
             perception,
             emotion,
             memory_context,
@@ -3972,7 +3817,6 @@ class FrontalLobe:
             brain_waves,
             prediction_error,
             ddm_result,
-            workspace_item_summaries,
             goal,
             user_model,
             damasio_feeling,
@@ -3993,7 +3837,6 @@ class FrontalLobe:
             goal,
             thought,
             ddm_result,
-            workspace_item_summaries,
             response,
             self_monitor_repair_count,
             answer_assessment,
@@ -4051,66 +3894,25 @@ class FrontalLobe:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"frontal_lobe.prefrontal._think_learn_emotion_label: {e!r}")
 
-    def _think_early_broadcast(self, perception: Perception) -> None:
-        """Broadcast the percept to the global workspace early.
-
-        This is what makes the percept "cognitively available" — the
-        registered modules receive it via receive_broadcast() and
-        update their internal state (attention focuses on the topics,
-        semantic memory primes retrieval, damasio self registers the
-        trigger, ToM notes the context). When the pipeline then calls
-        those modules in sequence, they've already been biased by the
-        broadcast. This is within-turn cross-module integration —
-        the workspace enables influences the procedural pipeline
-        alone can't provide (Dehaene & Naccache, 2001).
-
-        The previous turn's integration measure feeds forward: if
-        the workspace was a unified cognitive field (high integration),
-        the new percept ignites more strongly. A coherent mind
-        amplifies incoming content; a fragmented mind dampens it.
-        This is the "broadcast more strongly" effect of integration
-        (Baars, 1988; Tononi, 2004).
-        """
-        gamma_gate = 0.5 + 0.5 * self._last_gamma_synchrony
-        integration_boost = 1.0 + self._last_integration * 0.3
-        self.global_workspace.broadcast(
-            content=perception.raw_text,
-            source="perception",
-            activation=0.8 * gamma_gate * integration_boost,
-            brain_waves=self.language.current_brain_waves,
-            metadata={
-                "intent": perception.intent.value,
-                "topics": perception.topics,
-            },
-        )
-
-    def _think_cognitive_surprise(self) -> None:
+    def _think_cognitive_surprise(self, perception: Perception) -> None:
         """Compute cognitive surprise and feed it back.
 
         The cognitive trajectory model predicted what topics would
         be active this turn (based on the previous turn). Now that
-        the percept has entered the workspace, compare the prediction
-        to the actual topics. The cognitive surprise ("I didn't
-        expect to be thinking about this") feeds into self-model
-        coherence and workspace activation. This is the cognitive
-        strange loop: it predicts its own thoughts, is surprised
-        by unexpected thoughts, and that surprise changes how it
-        processes this turn (Hofstadter, 2007).
+        the percept has been extracted, compare the prediction to the
+        actual topics. The cognitive surprise ("I didn't expect to be
+        thinking about this") feeds into self-model coherence. This is
+        the cognitive strange loop: it predicts its own thoughts, is
+        surprised by unexpected thoughts, and that surprise changes how
+        it processes this turn (Hofstadter, 2007).
 
-        Cognitive surprise has three effects:
+        Cognitive surprise has two effects:
         1. Self-model coherence drops — "I don't understand my own
            mind" (it can't predict its own thoughts).
         2. The NE orienting impulse — "what was that?" (the brain's
            orienting response to unexpected cognitive content).
-        3. (Workspace activation boost is applied at the deliberation
-           broadcast, below, so the surprising content ignites more
-           strongly when it's cognitively broadcast.)
         """
-        actual_topics: dict[str, float] = {}
-        for item in self.global_workspace.items:
-            for topic in item.metadata.get("topics", []):
-                if topic and isinstance(topic, str):
-                    actual_topics[topic] = max(actual_topics.get(topic, 0.0), item.activation)
+        actual_topics = {topic: 1.0 for topic in perception.topics if topic}
         cog_reading = self.cognitive_trajectory.compute_surprise(actual_topics)
 
         if cog_reading.surprise > 0.1:
@@ -4744,7 +4546,7 @@ class FrontalLobe:
         """Read the electrochemical summary and update its cached context.
 
         The conscious layer reads ion state once per cognition turn and
-        reuses that interpretation across attention, workspace, memory,
+        reuses that interpretation across attention, memory,
         and plasticity gates. IPC/type failures preserve the last valid
         summary; if none exists, the neutral context leaves cognition
         unchanged.
@@ -4798,9 +4600,7 @@ class FrontalLobe:
 
         The 40 Hz binding model (Crick & Koch, 1990) predicts that
         gamma-band synchrony across cortical regions determines
-        whether information reaches cognitive access. We cache the
-        PLV so the global workspace broadcast can modulate its
-        ignition threshold.
+        whether information reaches cognitive access.
         """
         theta_power: float | None = None
         try:
@@ -4858,16 +4658,6 @@ class FrontalLobe:
         except Exception as e:  # noqa: BLE001
             logger.debug(f"frontal_lobe.prefrontal._compute_memory_mode_and_sync: {e!r}")
 
-        try:
-            from Inner_World.Python.brain_waves import compute_gamma_synchrony
-
-            gamma_sync = compute_gamma_synchrony(
-                brain_waves,
-                plasticity=summary.plasticity_gate,
-            )
-            self._last_gamma_synchrony = gamma_sync.synchrony
-        except Exception:  # noqa: BLE001
-            self._last_gamma_synchrony = 0.5
         return memory_mode
 
     def _blend_self_model_coherence(self) -> None:
@@ -4888,14 +4678,6 @@ class FrontalLobe:
         thoughts (low cognitive trajectory precision), its overall
         self-model coherence drops even if its neurochemical model is
         confident — it doesn't fully understand itself.
-
-        The workspace integration measure then modulates the result:
-        a unified cognitive field (high integration) boosts coherence
-        ("I feel mentally together"), while a fragmented field
-        drops it ("I feel scattered"). This is distinct from the
-        three prediction-based precisions — it measures the *unity*
-        of the current cognitive field, not how well it predicts
-        itself (Tononi, 2004).
         """
         meta_model = self.reflection.metacognitive_model
         if meta_model.feedback is None and meta_model.last_prediction is None:
@@ -4904,13 +4686,14 @@ class FrontalLobe:
         cog_traj_precision = self.cognitive_trajectory.precision
         ms = self.self_model.minimal_self
         neurochem_coherence = ms.self_model_coherence
-        blended = neurochem_coherence * 0.6 + cognitive_precision * 0.2 + cog_traj_precision * 0.2
-        # Integration modulates: ±15% of the blended value.
-        # High integration → "I feel together"; low → "scattered."
-        integration_modulation = (self._last_integration - 0.5) * 0.3
         ms.self_model_coherence = max(
             0.0,
-            min(1.0, blended + integration_modulation),
+            min(
+                1.0,
+                neurochem_coherence * 0.6
+                + cognitive_precision * 0.2
+                + cog_traj_precision * 0.2,
+            ),
         )
 
     def _update_damasio_self(self, user_input: str, emotion: EmotionalState) -> str:
@@ -4935,13 +4718,9 @@ class FrontalLobe:
             # Annotate the Damasio self hierarchy with the self-model
             # state. The label is a semantic tag, not a canned sentence.
             # The hierarchy stores it for the feeling report to compose.
-            # The integration parameter carries the previous turn's
-            # workspace integration (feed-forward) — a unified field
-            # from last turn colors this turn's feeling.
             self.damasio_self.annotate_self_model(
                 reading.state_label,
                 reading.needs_recovery,
-                integration=self._last_integration,
             )
         return damasio_feeling
 
@@ -5635,100 +5414,25 @@ class FrontalLobe:
             metadata=thought.metadata,
         )
 
-    def _broadcast_deliberation(self, thought: Thought, perception: Perception) -> None:
-        """Broadcast the winning thought and perception to the global workspace.
-
-        Gamma synchrony gates cognitive access: high PLV (the 40 Hz
-        binding hypothesis, Crick & Koch 1990) boosts the broadcast
-        activation so it's more likely to ignite the workspace
-        (cross the ignition threshold). Low PLV dampens it — the
-        thought remains subliminal, processed locally without
-        global broadcast.
-
-        Surprising thoughts ignite the workspace more strongly —
-        the orienting response to unexpected cognitive content.
-        If the cognitive trajectory model was surprised by this
-        turn's topics (the prediction didn't match what actually
-        came up), the deliberated thought gets an activation boost.
-        This is the "orienting" part of the cognitive strange loop:
-        unexpected thoughts become MORE cognitive, not less.
-        """
-        gamma_gate = 0.5 + 0.5 * self._last_gamma_synchrony  # 0.5..1.0
-        broadcast_activation = min(1.0, (thought.confidence + 0.2) * gamma_gate)
-
-        cog_reading = self.cognitive_trajectory.last_reading
-        if cog_reading is not None and cog_reading.surprise > 0.1:
-            broadcast_activation = min(1.0, broadcast_activation + cog_reading.surprise * 0.15)
-
-        self.global_workspace.broadcast(
-            content=thought.content,
-            source="deliberation",
-            activation=broadcast_activation,
-            brain_waves=self.language.current_brain_waves,
-            metadata={
-                "intent": thought.intent,
-                "topics": thought.topics,
-                "emotion": thought.emotion,
-                "gamma_synchrony": self._last_gamma_synchrony,
-            },
-        )
-        # Also broadcast perception and emotion for cross-module integration
-        # (gated by gamma synchrony — subliminal percepts don't broadcast)
-        self.global_workspace.broadcast(
-            content=perception.raw_text,
-            source="perception",
-            activation=0.8 * gamma_gate,
-            brain_waves=self.language.current_brain_waves,
-            metadata={"intent": perception.intent.value, "topics": perception.topics},
-        )
-
-    def _predict_and_integrate_workspace(self) -> None:
-        """Predict next turn's topics and measure workspace integration.
+    def _predict_next_topics(self, thought: Thought, perception: Perception) -> None:
+        """Predict next turn's topics from this turn's deliberation.
 
         ── 6.7 Cognitive trajectory — predict next turn ───────
-        After the deliberation broadcast, extract the current
-        workspace topic distribution and predict what it'll be
-        thinking about next turn. The prediction will be compared
-        to the actual topics at the start of the next turn (stage
-        1.9). This is the predictive part of the cognitive strange
-        loop: it models its own thought trajectory.
-
-        ── 6.8 Workspace integration measure ─────────────────
-        Compute how globally integrated the workspace is right now
-        (after all broadcasts). This feeds forward to the next turn:
-        high integration → stronger early percept broadcast
-        (coherent fields amplify incoming content). It also feeds
-        into self-model coherence ("I feel mentally unified" vs
-        "I feel scattered"). This is the workspace-level counterpart
-        to the cognitive trajectory precision and the Rust engine's
-        free energy — it measures the *unity* of the cognitive field
-        (Tononi, 2004; Baars, 1988).
-
-        ── 6.8b Re-annotate Damasio self with current integration ─
-        The annotation at stage 2.8b used the previous turn's
-        integration (feed-forward). Now that we have the current
-        turn's integration, re-annotate so the feeling report
-        (generated in the render stage, after this) reflects the
-        current cognitive field's unity — "I feel mentally together
-        right now" vs "I feel scattered right now."
+        After deliberation, extract the current topic distribution —
+        what the percept carried plus what the winning thought chose
+        to say — and predict what it'll be thinking about next turn.
+        The prediction will be compared to the actual topics at the
+        start of the next turn (stage 1.9). This is the predictive
+        part of the cognitive strange loop: it models its own thought
+        trajectory (Hofstadter, 2007).
         """
         current_topics: dict[str, float] = {}
-        for item in self.global_workspace.items:
-            for topic in item.metadata.get("topics", []):
-                if topic and isinstance(topic, str):
-                    current_topics[topic] = max(current_topics.get(topic, 0.0), item.activation)
+        for topic in (*perception.topics, *thought.topics):
+            if topic and isinstance(topic, str):
+                current_topics[topic] = max(current_topics.get(topic, 0.0), 1.0)
         self.cognitive_trajectory.predict(current_topics)
 
-        self._last_integration = self.global_workspace.integration
-
-        if self._last_inference_reading is not None:
-            self.damasio_self.annotate_self_model(
-                self._last_inference_reading.state_label,
-                self._last_inference_reading.needs_recovery,
-                integration=self._last_integration,
-            )
-
-    def _think_deliberate_ddm_workspace(
+    def _think_deliberate_ddm(
         self,
         perception: Perception,
         emotion: EmotionalState,
@@ -5736,8 +5440,8 @@ class FrontalLobe:
         user_input: str,
         reasoning_results: list | None,
         comprehension_result: ComprehensionResult | None = None,
-    ) -> tuple[Thought, DecisionResult | None, list[str]]:
-        """Stages 6–6.6: deliberate, DDM evidence, repetition check, workspace broadcast.
+    ) -> tuple[Thought, DecisionResult | None]:
+        """Stages 6–6.6: deliberate, DDM evidence, repetition check, topic prediction.
 
         The habit bias from procedural memory is computed here and applied
         to the DDM threshold (before evidence accumulation) and to the
@@ -5826,13 +5530,9 @@ class FrontalLobe:
         # 6.5 Check working memory for repetition (adjust if needed)
         thought = self._check_repetition(thought, emotion)
 
-        self._broadcast_deliberation(thought, perception)
-        self._predict_and_integrate_workspace()
+        self._predict_next_topics(thought, perception)
 
-        workspace_item_summaries = [
-            f"{item.source}:{str(item.content)[:40]}" for item in self.global_workspace.items
-        ]
-        return thought, ddm_result, workspace_item_summaries
+        return thought, ddm_result
 
     def _think_render_and_monitor(
         self,
@@ -6284,7 +5984,6 @@ class FrontalLobe:
         brain_waves: BrainWaveState,
         prediction_error: PCPredictionError,
         ddm_result: DecisionResult | None,
-        workspace_item_summaries: list[str],
         goal: str,
         user_model: UserModel,
         damasio_feeling: str,
@@ -6304,7 +6003,6 @@ class FrontalLobe:
             attention_foci=self.attention.focused_targets,
             decision_option=ddm_result.option if ddm_result else None,
             decision_confidence=ddm_result.confidence if ddm_result else None,
-            workspace_items=workspace_item_summaries,
             executive_goal=goal,
             user_model_summary=(
                 f"{user_model.emotional_state}"
@@ -8362,7 +8060,7 @@ class FrontalLobe:
         from the language engine. This models the basal ganglia's
         modulation of cortical processing, not its replacement
         (Graybiel, 2008). The habit bias is computed and applied in
-        :meth:`_think_deliberate_ddm_workspace`, which wraps this method.
+        :meth:`_think_deliberate_ddm`, which wraps this method.
         """
         # Pre-empt code tool requests: if the user mentions a .py file
         # and an action word, go straight to the tool layer.
@@ -9389,11 +9087,6 @@ class FrontalLobe:
                     )[:3]
                 )
                 parts.append(f"Prediction error by level: {level_str}")
-        if state.workspace_items:
-            parts.append(
-                f"Workspace: {len(state.workspace_items)} item(s) — "
-                + ", ".join(state.workspace_items[:4])
-            )
         if state.attention_foci:
             parts.append(f"Attention focused on: {', '.join(state.attention_foci[:4])}")
         if state.decision_option:
@@ -9484,15 +9177,6 @@ class FrontalLobe:
         parts.append(
             f"TD learner: {td_stats['total_updates']} updates, last RPE={td_stats['last_rpe']:.3f}"
         )
-        # Global workspace — the "spotlight of cognition".
-        gw = self.global_workspace
-        parts.append(
-            f"Global workspace: {gw.broadcast_count} broadcasts, "
-            f"{len(gw.registered_modules)} modules"
-        )
-        dominant = gw.get_dominant()
-        if dominant is not None:
-            parts.append(f"Cognitive focus: {dominant.content[:60]}")
         # Self-monitoring — how often it catches and repairs its own
         # speech errors.
         if self.self_monitor.check_count > 0:

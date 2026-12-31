@@ -1965,10 +1965,6 @@ class StatusMixin:
             # executive goal, each focus with its age since last
             # refresh, and the suppressed set.
             "attention": self._attention_status(),
-            # Workspace — the global ignition field: what's held,
-            # what's pending subliminally, sustained-attention
-            # refreshes, and who's listening.
-            "workspace": self._workspace_status(),
             # Spatial reasoning — the transform rules she has
             # verified through solves, plus the task-competence
             # substrate they feed.
@@ -2864,35 +2860,6 @@ class StatusMixin:
             }
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.status.attention: {e!r}")
-            return {}
-
-    def _workspace_status(self) -> dict[str, Any]:
-        """The global workspace's ignition field and audience."""
-        try:
-            gw = self.brain.frontal.global_workspace
-            items = gw.items
-            refreshes = [i.refresh_count for i in items]
-            return {
-                "items": len(items),
-                "pending": gw.pending_count,
-                "broadcasts": gw.broadcast_count,
-                "integration": round(gw.integration, 3),
-                "modules": len(gw.registered_modules),
-                "max_refresh": max(refreshes) if refreshes else 0,
-                "sustained": sum(1 for r in refreshes if r > 0),
-                "contents": [
-                    {
-                        "source": i.source,
-                        "kind": i.metadata.get("kind"),
-                        "activation": round(i.activation, 3),
-                        "refreshes": i.refresh_count,
-                        "age_ms": i.age_ms,
-                    }
-                    for i in items[:8]
-                ],
-            }
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.status.workspace: {e!r}")
             return {}
 
     def _spatial_reasoning_status(self) -> dict[str, Any]:

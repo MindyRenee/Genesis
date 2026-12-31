@@ -625,22 +625,6 @@ def test_semantic_memory_restore_tolerates_corrupt_payload():
     assert any(f.subject == "ok" for f in sem._facts.values())
 
 
-def test_semantic_memory_does_not_restore_stale_priming():
-    """Priming is transient and must not survive a restart.
-
-    Restoring a previous session's priming set would bias retrieval
-    toward concepts that were salient then, which is not what semantic
-    priming models.
-    """
-    from Inner_World.Python.memory.semantic import SemanticMemory
-
-    network = ConceptNetwork()
-    sem = SemanticMemory(network=network)
-    sem._primed_concepts["dog"] = 0.9
-    sem.restore({"facts": []})
-    assert sem._primed_concepts == {}
-
-
 def test_allostatic_load_round_trip():
     """A real allostatic load survives save/restore."""
     from Self_World.Python.infrastructure.persistence import (

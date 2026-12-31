@@ -321,26 +321,6 @@ Returns:<br>
 
 <dl><dt><a name="SemanticMemory-get_schema"><strong>get_schema</strong></a>(self, concept_name: 'str') -&gt; 'Schema | None'</dt><dd><span class="code">Retrieve&nbsp;the&nbsp;schema&nbsp;for&nbsp;a&nbsp;concept,&nbsp;if&nbsp;one&nbsp;exists.</span></dd></dl>
 
-<dl><dt><a name="SemanticMemory-receive_broadcast"><strong>receive_broadcast</strong></a>(self, item: 'Any') -&gt; 'None'</dt><dd><span class="code">Receive&nbsp;a&nbsp;broadcast&nbsp;from&nbsp;the&nbsp;global&nbsp;workspace.<br>
-&nbsp;<br>
-This&nbsp;is&nbsp;**semantic&nbsp;priming**&nbsp;—&nbsp;when&nbsp;cognitive&nbsp;content&nbsp;ignites<br>
-the&nbsp;workspace,&nbsp;related&nbsp;semantic&nbsp;knowledge&nbsp;is&nbsp;pre-activated&nbsp;for<br>
-retrieval.&nbsp;In&nbsp;the&nbsp;brain,&nbsp;cognitive&nbsp;access&nbsp;to&nbsp;a&nbsp;concept&nbsp;primes<br>
-associated&nbsp;semantic&nbsp;representations,&nbsp;speeding&nbsp;and&nbsp;biasing<br>
-subsequent&nbsp;retrieval&nbsp;(Meyer&nbsp;&amp;&nbsp;Schvaneveldt,&nbsp;1971;&nbsp;Neely,&nbsp;1977).<br>
-&nbsp;<br>
-The&nbsp;broadcast's&nbsp;topics&nbsp;are&nbsp;stored&nbsp;as&nbsp;primed&nbsp;concepts&nbsp;with<br>
-strength&nbsp;proportional&nbsp;to&nbsp;the&nbsp;broadcast&nbsp;activation.&nbsp;When<br>
-``retrieve_facts``&nbsp;is&nbsp;next&nbsp;called,&nbsp;facts&nbsp;about&nbsp;primed&nbsp;concepts<br>
-get&nbsp;a&nbsp;confidence&nbsp;boost&nbsp;—&nbsp;they&nbsp;rise&nbsp;in&nbsp;the&nbsp;ranking.<br>
-&nbsp;<br>
-Priming&nbsp;decays:&nbsp;each&nbsp;new&nbsp;broadcast&nbsp;replaces&nbsp;the&nbsp;priming&nbsp;set,<br>
-so&nbsp;only&nbsp;currently-cognitive&nbsp;content&nbsp;primes&nbsp;retrieval.&nbsp;This<br>
-models&nbsp;the&nbsp;transient&nbsp;nature&nbsp;of&nbsp;semantic&nbsp;priming.<br>
-&nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;item:&nbsp;A&nbsp;:class:`WorkspaceItem`&nbsp;carrying&nbsp;the&nbsp;broadcast&nbsp;content.</span></dd></dl>
-
 <dl><dt><a name="SemanticMemory-restore"><strong>restore</strong></a>(self, data: 'dict[str, Any]') -&gt; 'None'</dt><dd><span class="code">Restore&nbsp;the&nbsp;semantic&nbsp;store&nbsp;from&nbsp;persisted&nbsp;state.<br>
 &nbsp;<br>
 Tolerates&nbsp;a&nbsp;missing&nbsp;or&nbsp;partial&nbsp;payload:&nbsp;this&nbsp;is&nbsp;a<br>
@@ -351,8 +331,7 @@ the&nbsp;learned&nbsp;facts,&nbsp;not&nbsp;prevent&nbsp;the&nbsp;process&nbsp;fr
 &nbsp;<br>
 Matches&nbsp;facts&nbsp;whose&nbsp;subject,&nbsp;<a href="builtins.html#object">object</a>,&nbsp;or&nbsp;relation&nbsp;contains&nbsp;any<br>
 of&nbsp;the&nbsp;query&nbsp;terms.&nbsp;Results&nbsp;are&nbsp;ranked&nbsp;by&nbsp;confidence&nbsp;(facts<br>
-reinforced&nbsp;from&nbsp;multiple&nbsp;episodes&nbsp;rank&nbsp;higher),&nbsp;with&nbsp;a&nbsp;boost<br>
-for&nbsp;facts&nbsp;about&nbsp;concepts&nbsp;primed&nbsp;by&nbsp;global&nbsp;workspace&nbsp;broadcasts.<br>
+reinforced&nbsp;from&nbsp;multiple&nbsp;episodes&nbsp;rank&nbsp;higher).<br>
 &nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;query:&nbsp;A&nbsp;free-text&nbsp;query&nbsp;(e.g.,&nbsp;"brain&nbsp;hippocampus").<br>

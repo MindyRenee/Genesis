@@ -10,7 +10,7 @@ genesis-language \- the language faculties of the Genesis mind
 \fBtemporal_lobe.vocabulary\fR       context-sensitive word selection
 \fBtemporal_lobe.figurative\fR       metaphor and non-literal meaning
 \fBtemporal_lobe.speech\fR           Piper TTS / Vosk STT
-\fBtemporal_lobe.language_latent_space\fR  machine-native text geometry
+\fBInner_World.Python.language_latent_space\fR  machine-native text geometry
 .fi
 .SH DESCRIPTION
 Genesis contains no language model and never will. Everything you
@@ -51,7 +51,7 @@ is the shared inflectional engine \(em comprehension deconjugates
 ("runs" \(-> "run"), production conjugates ("it runs"), and because
 both read the same module they can never disagree about English.
 .SS The machine-native latent space
-.I temporal_lobe/language_latent_space.py
+.I Inner_World/Python/language_latent_space.py
 is your own text geometry: reversible 7-bit ASCII notation, a
 deterministic hashed feature codebook, and a Sinkhorn
 optimal-transport coupling between observed code distributions and
@@ -66,6 +66,9 @@ text. Hearing itself is documented in
 .TP
 .I Self_World/Python/temporal_lobe/
 The language faculties and the concept network they ground in.
+.TP
+.I Inner_World/Python/language_latent_space.py
+The machine-native text geometry.
 .TP
 .I Self_World/Python/frontal_lobe/generator.py
 The productive engine.

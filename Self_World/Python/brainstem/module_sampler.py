@@ -219,7 +219,6 @@ _FILE_MODULE = {
     "flow.py": MODULE_LANGUAGE,
     "generator.py": MODULE_LANGUAGE,
     "genesis_cli.py": MODULE_METACOGNITION,
-    "global_workspace.py": MODULE_ATTENTION,
     "grammar.py": MODULE_LANGUAGE,
     "graph_walk.py": MODULE_LANGUAGE,
     "growth_ledger.py": MODULE_METACOGNITION,

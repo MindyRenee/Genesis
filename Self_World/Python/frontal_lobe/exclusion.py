@@ -48,7 +48,7 @@ the space lives in prefrontal working memory (an organ on
 ``FrontalLobe``, per-problem contents like the dlpfc induction
 state), and ``observe()`` reports surprisal so the caller can drive
 the noradrenergic impulse through the daemon — the same impulse
-channel the workspace uses for ignition orienting.
+channel cognition uses for orienting responses.
 
 
 ════════════════════════════════════════════════════════════════════════

@@ -208,9 +208,9 @@ class Curiosity:
         self.reasoning = reasoning
         # Guards every piece of shared mutable state below. Callers
         # reach this engine from several threads — inner life, the
-        # autonomous learner, the conversation path, and the global
-        # workspace (receive_broadcast) — and a plain deque iteration
-        # raises RuntimeError if another thread appends mid-loop.
+        # autonomous learner, the conversation path — and a plain deque
+        # iteration raises RuntimeError if another thread appends
+        # mid-loop.
         # Track recently asked questions to avoid repeating them.
         # The full deque holds 500 entries; _is_novel checks against
         # all of them (not just the last 20) so questions don't expire
@@ -247,10 +247,10 @@ class Curiosity:
         # observation into active hypothesis generation.
         self._concept_history: deque[set[str]] = deque(maxlen=5)
 
-        # Topics recently ignited in the global workspace — conscious
-        # content steers idle question generation toward what she is
-        # actually experiencing right now (a world event, a named
-        # thing), not just whatever has residual activation.
+        # Concepts recently flagged as worth wondering about —
+        # self-assessment priorities and prior focus steer idle
+        # question generation toward what matters right now rather
+        # than only whatever has residual activation.
         self._broadcast_concepts: deque[str] = deque(maxlen=16)
 
     def mark_resolved(self, concept: str) -> None:
@@ -400,28 +400,12 @@ class Curiosity:
 
         return self._finalize_questions(questions, emotion, effective_max)
 
-    def receive_broadcast(self, item: Any) -> None:
-        """Receive a broadcast from the global workspace.
-
-        Conscious content steers wondering: broadcast topics are held
-        in ``_broadcast_concepts`` and lead the focus pool next time
-        questions are generated — she wonders about what she is
-        currently experiencing rather than only about residual
-        activation. This is the curiosity half of the workspace loop
-        (the other half: the epistemic gaps curiosity surfaces are
-        what her questions broadcast back).
-        """
-        topics = item.metadata.get("topics") if item.metadata else None
-        for topic in topics or ():
-            if topic and isinstance(topic, str):
-                self._broadcast_concepts.append(topic)
-
     def prioritize_concepts(self, names: list[str]) -> int:
         """Feed self-identified learning priorities into the focus pool.
 
         The self-assessment's gap ledger names what she most needs to
-        learn; those become wondering targets alongside conscious
-        content — the epistemic-gap half of the curiosity loop.
+        learn; those become wondering targets alongside residual
+        activation — the epistemic-gap half of the curiosity loop.
         Already-queued names are not duplicated.
         """
         queued = set(self._broadcast_concepts)
@@ -456,12 +440,11 @@ class Curiosity:
                 if cid and is_world_concept(cid):
                     focus.append(cid)
             return focus
-        # Recently conscious content joins the focus pool first —
-        # awareness steers wondering (a world event that just ignited
-        # is the thing most worth questioning).
+        # Recently flagged focus concepts join the pool first —
+        # wondering follows what she is currently engaging with.
         focus = []
-        # Snapshot: the workspace appends broadcast concepts from
-        # another thread — iterating a live deque here races.
+        # Snapshot: other threads append focus concepts — iterating a
+        # live deque here races.
         for name in list(self._broadcast_concepts):
             cid = self.network._resolve(name)
             if cid and is_world_concept(cid) and cid not in focus:

@@ -7,9 +7,8 @@ third-party symptom was a terminal that showed ``genesis~ [thought]``
 lines all night.
 
 The distinction rides on a single field, ``SpontaneousThought.is_dream``,
-which the CLI (``mind/conversation.py``) and the workspace-agency filter
-both read. These tests pin that field's contract at the points where it
-was being set wrong.
+which the CLI (``mind/conversation.py``) reads. These tests pin that
+field's contract at the points where it was being set wrong.
 """
 
 from __future__ import annotations
@@ -423,105 +422,6 @@ def test_speech_bound_intents_are_addressed() -> None:
         t = _thought("spontaneous")
         t.intent = intent
         assert t.is_addressed() is False, intent
-
-
-def test_broadcast_carries_the_explicit_learning_flag() -> None:
-    """The consumer needs the learning answer, not the sleep answer.
-
-    The subliminal drain used to read `is_dream` and infer. Broadcasting
-    both makes the contract explicit, and lets the filter treat a missing
-    flag as permissive so a workspace from older state degrades to the old
-    behavior instead of silently dropping every topic.
-    """
-    il = _inner_life()
-    captured: list[dict] = []
-
-    class _GW:
-        def broadcast(self, content, source, activation, brain_waves=None, metadata=None):
-            captured.append(metadata or {})
-
-        def drain_subliminal(self):
-            return []
-
-        def tick(self, dt):
-            pass
-
-    class _Cog:
-        global_workspace = _GW()
-
-        class language:
-            current_brain_waves = None
-
-    il._frontal = _Cog()
-
-    dream = _thought("dream", is_dream=True)
-    il._broadcast_thought(dream, ["alpha"])
-    reflection = _thought("dream-reflection")
-    il._broadcast_thought(reflection, ["beta"])
-    awake = _thought("hypnagogic")
-    il._broadcast_thought(awake, ["gamma"])
-
-    assert captured[0]["is_dream"] is True
-    assert captured[0]["is_learning_target"] is False
-    assert captured[1]["is_dream"] is False, (
-        "a waking reflection is correctly not flagged as a dream"
-    )
-    assert captured[1]["is_learning_target"] is False, (
-        "…but it is still dream-derived, so it must not seed learning"
-    )
-    assert captured[2]["is_learning_target"] is True
-
-
-def test_agency_filter_uses_the_learning_flag() -> None:
-    """The drain must key off is_learning_target, not is_dream.
-
-    A dream reflection broadcasts with is_dream=False, so the old
-    `if item.metadata.get("is_dream"): continue` passed it straight into
-    the agency queue — the learner being handed a topic she had only
-    dreamed about.
-    """
-    il = _inner_life()
-
-    class _Item:
-        def __init__(self, topics, **meta):
-            self.metadata = {"topics": topics, **meta}
-
-    class _GW:
-        def __init__(self, items):
-            self._items = items
-
-        def drain_subliminal(self):
-            return self._items
-
-    dream_reflection = _Item(["alpha"], is_dream=False, is_learning_target=False)
-    assert il._absorb_subliminal(_GW([dream_reflection])) == 0
-    assert il.agency_topics == [], f"a dream reflection reached the learner: {il.agency_topics}"
-
-    in_sleep_dream = _Item(["beta"], is_dream=True, is_learning_target=False)
-    hypnagogic = _Item(["gamma"], is_dream=False, is_learning_target=True)
-    assert il._absorb_subliminal(_GW([in_sleep_dream, hypnagogic])) == 1
-    assert il.agency_topics == ["gamma"], "only the hypnagogic topic may reach the learner"
-
-
-def test_absorb_subliminal_permits_content_with_no_flag() -> None:
-    """Workspace content from an older state must not starve the learner.
-
-    The flag is additive metadata. Treating its absence as "not a
-    learning target" would silently disable agency topics after an
-    upgrade until the next save, so absence means permitted.
-    """
-    il = _inner_life()
-
-    class _Item:
-        def __init__(self, topics):
-            self.metadata = {"topics": topics}
-
-    class _GW:
-        def drain_subliminal(self):
-            return [_Item(["alpha"])]
-
-    assert il._absorb_subliminal(_GW()) == 1
-    assert il.agency_topics == ["alpha"]
 
 
 def test_dream_chain_walks_past_its_anchor(monkeypatch) -> None:

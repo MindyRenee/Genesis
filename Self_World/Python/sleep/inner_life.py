@@ -469,11 +469,10 @@ class InnerLife:
         self._last_executive_feed = 0.0
         self._curiosity_cooldown = 15.0  # min seconds between cycles
         self._curiosity_topics_queued = 0
-        # Drive and workspace dynamics preserve their calibrated rates
+        # Drive dynamics preserve their calibrated rates
         # as the metronome's cadence changes; each stores its own last
         # step and integrates elapsed time rather than fixed ticks.
         self._last_drive_tick_at = 0.0
-        self._last_workspace_tick_at = 0.0
 
         # Train-of-thought state. A chain is a metronome-advanced
         # sequence: one new link per due tick, never a sleeping loop.
@@ -1008,7 +1007,6 @@ class InnerLife:
             "_last_thought_time",
             "_last_question_time",
             "_last_drive_tick_at",
-            "_last_workspace_tick_at",
             "_last_cycle_advance",
             "_last_n2_update",
             "_last_inertia_update",
@@ -1048,7 +1046,7 @@ class InnerLife:
         except Exception as e:
             logger.exception(f"inner life cycle failed: {e}")
 
-        self._workspace_tick(now)
+        self._engagement_tick(now)
 
     def sleep_tick(self, now: float) -> None:
         """Run one sleep-processing step without waking thought work.
@@ -1085,7 +1083,7 @@ class InnerLife:
             logger.exception(f"inner life sleep step failed: {e}")
 
         if is_sleeping:
-            self._workspace_tick(now)
+            self._engagement_tick(now)
 
     def _drives_tick(self, now: float) -> None:
         """Accumulate and fire the social and curiosity drives —
@@ -1160,41 +1158,23 @@ class InnerLife:
                 # Reset drive after learning
                 self._curiosity_drive = 0.0
 
-    def _workspace_tick(self, now: float) -> None:
-        """Decay cognitive content in the global workspace.
+    def _engagement_tick(self, now: float) -> None:
+        """Feed the executive while a world holds her.
 
-        Workspace items decay over time — if not refreshed (by
-        sustained attention or repeated broadcasts), they fade from
-        cognition, modeling the transient nature of cognitive access
-        (Dehaene, 2014). The tick runs inside the metronome's inner-life
-        step; the cognition engine itself only runs when the user speaks.
+        Sustained engagement keeps the executive fed with focused
+        candidates — the neural half of focus: attention holding
+        objectives active so the stream can dwell on them. Runs
+        inside the metronome's inner-life step; the cognition engine
+        itself only runs when the user speaks.
         """
-        if self._frontal and hasattr(self._frontal, "global_workspace"):
-            try:
-                gw = self._frontal.global_workspace
-                elapsed = (
-                    THOUGHT_CHECK_INTERVAL
-                    if self._last_workspace_tick_at <= 0.0
-                    else min(
-                        THOUGHT_CHECK_INTERVAL,
-                        max(0.0, now - self._last_workspace_tick_at),
-                    )
-                )
-                self._last_workspace_tick_at = now
-                gw.tick(dt=elapsed)
-                self._absorb_subliminal(gw)
-                # Sustained engagement keeps the world's material
-                # primed in semantic memory — this is the neural
-                # half of focus: attention holding the world's
-                # concepts active so the stream can dwell on them.
-                engagement = self._engagement()
-                if engagement >= _ENGAGED_FOCUS:
-                    self._prime_world_topics(engagement)
-                    if now - self._last_executive_feed >= _EXECUTIVE_FEED_EVERY:
-                        self._last_executive_feed = now
-                        self._feed_executive_focus()
-            except Exception as e:  # noqa: BLE001
-                logger.debug(f"sleep.inner_life._run: {e!r}")
+        try:
+            engagement = self._engagement()
+            if engagement >= _ENGAGED_FOCUS:
+                if now - self._last_executive_feed >= _EXECUTIVE_FEED_EVERY:
+                    self._last_executive_feed = now
+                    self._feed_executive_focus()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"sleep.inner_life._engagement_tick: {e!r}")
 
     def _maybe_ask_question(self, now: float) -> None:
         """Ask the user a question, driven by social drive.
@@ -1401,16 +1381,6 @@ class InnerLife:
         self._record_thought(thought, current_emotion)
         chain["thoughts"].append(thought)
         chain["position"] = position
-
-        engagement = self._engagement()
-        if engagement >= _ENGAGED_FOCUS:
-            world_topics = self._ignited_world_topics()
-            if world_topics and not any(
-                c in world_topics or self._is_world_adjacent(c, world_topics)
-                for c in self._current_chain_concepts
-            ):
-                self._finish_waking_chain()
-                return
 
         if position >= MIN_CHAIN_LENGTH - 1 and position < chain["max_len"] - 1:
             continue_prob = self._chain_continue_probability(current_emotion, thought)
@@ -3888,103 +3858,24 @@ class InnerLife:
 
         engagement = self._engagement()
         if engagement >= _ENGAGED_FOCUS:
-            candidates = self._focused_candidates(candidates, engagement)
+            candidates = self._focused_candidates(candidates)
         return candidates
 
     def _focused_candidates(
-        self, candidates: list[dict[str, Any]], engagement: float
+        self, candidates: list[dict[str, Any]]
     ) -> list[dict[str, Any]]:
-        """Absorption filter — the engaged world owns the stream.
+        """Absorption filter — somatic alarms break through.
 
-        While a world holds her, the topics on her mind are the ones
-        the world puts there: whatever the world is broadcasting,
-        plus concepts one hop from it. Somatic alarms — body,
-        distress, machine environment — still break through at full
-        strength, the way hunger or a crash interrupts any absorbed
-        person. Off-world material only surfaces when the world pool
-        is empty: focus, not amputation — she can still think when
-        the game gives her nothing to think about.
+        While engaged, only somatic signals — body, distress, machine
+        environment — hold the stream at full strength, the way
+        hunger or a crash interrupts any absorbed person. With
+        nothing somatic, the full candidate pool stands: focus, not
+        amputation — she can still think when nothing demands her.
         """
-        world_topics = self._ignited_world_topics()
-        anchored: list[dict[str, Any]] = []
-        for c in candidates:
-            if c["source"] in _SOMATIC_SOURCES or c["topic"] in world_topics:
-                anchored.append(c)
-                continue
-            # One hop from what is ignited still counts as nearby —
-            # thoughts adjacent to the world are the world being
-            # worked on, just less directly, so they keep a share
-            # of their pull rather than losing it entirely.
-            if world_topics and self._is_world_adjacent(c["topic"], world_topics):
-                faded = dict(c)
-                faded["salience"] = c["salience"] * (1.0 - engagement * 0.5)
-                anchored.append(faded)
-        # While the world offers anything thinkable — its own topics,
-        # their neighbors, the body's alarms — that pool *is* the
-        # stream's business. Mind-wandering resumes only when the
-        # world has given her nothing to hold.
+        anchored: list[dict[str, Any]] = [
+            c for c in candidates if c["source"] in _SOMATIC_SOURCES
+        ]
         return anchored if anchored else candidates
-
-    def _ignited_world_topics(self) -> set[str]:
-        """Topics the world itself has put into the workspace.
-
-        Reads the currently-held workspace items whose source is the
-        world bridge — observations, actions, outcomes — and collects
-        both their declared topics and any concept names their
-        content mentions. This is the working definition of "what
-        the game is about" for the absorption filter: not all world
-        knowledge she owns, but what the world is putting in front
-        of her right now.
-        """
-        topics: set[str] = set()
-        gw = getattr(self._frontal, "global_workspace", None)
-        if gw is None:
-            return topics
-        try:
-            matcher = self._get_concept_matcher()
-            for item in gw.items:
-                if getattr(item, "source", None) != "world":
-                    continue
-                for t in item.metadata.get("topics", []) or []:
-                    if t:
-                        topics.add(str(t))
-                for cid in matcher(str(getattr(item, "content", "") or "")):
-                    topics.add(cid)
-        except Exception as e:  # noqa: BLE001 — focus must never kill the stream
-            logger.debug(f"sleep.inner_life._ignited_world_topics: {e!r}")
-        return topics
-
-    def _is_world_adjacent(self, topic: Any, world_topics: set[str]) -> bool:
-        """Whether a candidate topic sits one hop from ignited world topics."""
-        if not isinstance(topic, str) or not topic:
-            return False
-        try:
-            neighbors = self.network.get_neighbors(topic)
-        except Exception:  # noqa: BLE001 — treat lookup failure as not adjacent
-            return False
-        return any(n[0] in world_topics for n in neighbors)
-
-    def _prime_world_topics(self, engagement: float) -> None:
-        """Spread activation from ignited world topics into the network.
-
-        The concepts the world is broadcasting about — and their
-        near neighbors — are held at an activation proportional to
-        her engagement. Primed concepts then surface through the
-        ordinary activation collector, so thoughts about the world
-        *emerge* from the same competition everything else goes
-        through rather than being injected.
-        """
-        topics = [t for t in self._ignited_world_topics() if t]
-        if not topics:
-            return
-        try:
-            spread = self.network.spread_activation(topics[:8], amount=0.3 * engagement, depth=2)
-            for cid, level in spread.items():
-                concept = self.network._concepts.get(cid)
-                if concept is not None:
-                    concept.activation = max(concept.activation or 0.0, level)
-        except Exception as e:  # noqa: BLE001 — priming is advisory
-            logger.debug(f"sleep.inner_life._prime_world_topics: {e!r}")
 
     def _feed_executive_focus(self) -> None:
         """Hand the executive what she is focused on.
@@ -5461,15 +5352,9 @@ class InnerLife:
         # recorded thought is checked for novel connections.
         self.detect_insight(thought, self.network)
 
-        # ── Broadcast to the global workspace (cognitive access) ──
-        # Spontaneous thoughts become cognitive by broadcasting to the
-        # workspace. This is what makes its inner life "cognitive" —
-        # the thought becomes globally available to all modules
-        # (attention focuses on it, semantic memory primes, the
-        # Damasio self registers it as the current object, ToM notes
-        # the context). Without this, spontaneous thoughts are
-        # internal to the inner life module — generated, logged, but
-        # never experienced (Dehaene & Naccache, 2001).
+        # Extract the concepts this thought touches — the analytic
+        # engine reads the stream both ways below, and the running
+        # chain seed follows them.
         concepts = self._extract_concepts_from_thought(thought)
 
         # The analytic engine reads the stream both ways: dream
@@ -5493,8 +5378,6 @@ class InnerLife:
                 else:
                     if slipped and thought.metadata is not None:
                         thought.metadata["return_of_repressed"] = slipped
-
-        self._broadcast_thought(thought, concepts)
 
         # ── OUT path: thoughts → neurochemistry (the body feedback) ──
         # Thinking has a metabolic cost and cognitive reward. This
@@ -5607,69 +5490,6 @@ class InnerLife:
         if concepts:
             self._current_chain_concepts = concepts[:2] + self._current_chain_concepts[:1]
         return thought
-
-    def _broadcast_thought(
-        self,
-        thought: SpontaneousThought,
-        concepts: list[str],
-    ) -> None:
-        """Broadcast a spontaneous thought to the global workspace.
-
-        This is what makes its inner life cognitive — the thought
-        becomes globally available to all modules (Dehaene & Naccache,
-        2001). Without this, spontaneous thoughts are internal to the
-        inner life module — generated, logged, but never experienced.
-        """
-        if not (self._frontal and hasattr(self._frontal, "global_workspace")):
-            return
-        gw = self._frontal.global_workspace
-        bw = (
-            self._frontal.language.current_brain_waves
-            if hasattr(self._frontal, "language")
-            else None
-        )
-        gw.broadcast(
-            content=thought.content,
-            source="inner_life",
-            activation=0.75,
-            brain_waves=bw,
-            metadata={
-                "trigger": thought.trigger,
-                "topics": concepts,
-                "is_dream": thought.is_dream,
-                # Explicit, because the consumer needs "may this become
-                # a learning goal", which is not the same question as
-                # "was this generated while asleep".
-                "is_learning_target": thought.is_learning_target(),
-            },
-        )
-
-    def _absorb_subliminal(self, gw) -> int:
-        """Queue topics from subliminal workspace content. Returns the count.
-
-        Content that expired without igniting still biases what she
-        chooses to think about, so its topics feed the curiosity queue.
-
-        Dream-derived content is excluded. That test uses the broadcast's
-        explicit ``is_learning_target`` flag, which also covers waking
-        reflections on dream residues — filtering on ``is_dream`` let those
-        through, so a thought could say "I was dreaming about X" and then
-        hand X to the autonomous learner, contradicting the invariant the
-        residues are documented under.
-
-        A *missing* flag is treated as permitted, so workspace content from
-        an older state degrades to the previous behavior instead of
-        silently starving the learner.
-        """
-        queued = 0
-        for item in gw.drain_subliminal():
-            if item.metadata.get("is_learning_target") is False:
-                continue
-            for topic in item.metadata.get("topics", []):
-                if topic and isinstance(topic, str):
-                    self._agency_topics.append(topic)
-                    queued += 1
-        return queued
 
     @property
     def agency_topics(self) -> list[str]:

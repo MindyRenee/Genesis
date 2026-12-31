@@ -60,7 +60,7 @@ SPARK_MAX = 0.14
 #
 # SUSTAIN_THRESHOLD: activation at or above this gets the logistic
 # self-input ``a += RECURRENCE_GAIN * a * (1 - a)`` — the same form
-# as the workspace settle's sustain term, at field scale. 0.25 sits
+# as a broadcast settle's sustain term, at field scale. 0.25 sits
 # above the spark band (SPARK_MAX = 0.14) so a lone ignition can't
 # bootstrap a permanent attractor, but low enough that a coalition
 # of neighbors trading activation can reach it through mutual
@@ -890,8 +890,8 @@ class DynamicsMixin:
 
         The flow rebuilding its own potential: concepts at or above
         ``SUSTAIN_THRESHOLD`` feed their activation back into
-        themselves (logistic sustain — the same form the workspace
-        settle uses on broadcast items), then every active concept
+        themselves (logistic sustain — self-excitation fed back into
+        the same field), then every active concept
         is divided by the shared energy budget. A coalition's
         dominance is bought at the field's expense, so regimes
         compete instead of saturating together.

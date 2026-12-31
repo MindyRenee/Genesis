@@ -311,8 +311,8 @@ Python modules that send ACh impulses:
       drowsy resistance, alertness maintenance, amygdala valence path
     - mind.py: _on_v1_gamma — V1 gamma power -> cortical ACh feedback
     - vision.py: visual attention/gain drive on looks
-    - frontal_lobe/prefrontal.py: _on_workspace_ignition — ACh tag
-      marking ignited content for encoding (suppressed in NREM,
+    - frontal_lobe/prefrontal.py: comprehension/attention tagging —
+      ACh marking attended content for encoding (suppressed in NREM,
       allowed in REM)
     - Self_World/Python/sleep/inner_life.py: thinking cost (+0.02 per
       thought, gated on alertness < 0.8)
@@ -360,7 +360,7 @@ Typical impulse scenarios (emotional_regulator.py):
 Other senders' magnitudes:
     - vision.py visual drive: 0.05 + salience*0.15 + gamma*0.08
     - mind.py V1 gamma: gamma_power * 0.2
-    - prefrontal ignition tag: (0.008 + margin*0.012) * scale
+    - prefrontal comprehension tag: (0.008 + margin*0.012) * scale
     - inner_life thinking cost: +0.02 (alertness < 0.8)
     - inference policies: focus +0.03, explore +0.02
 """

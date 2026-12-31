@@ -602,13 +602,11 @@ class TestInnerLifeSleepArchitecture:
         il._last_thought_time = 0.0
         il._run_thought_generation = Mock()
         il._drives_tick = Mock()
-        il._workspace_tick = Mock()
 
         il.sleep_tick(10.0)
 
         il._run_thought_generation.assert_called_once_with(10.0, sleep_only=True)
         il._drives_tick.assert_not_called()
-        il._workspace_tick.assert_called_once_with(10.0)
 
     def test_backward_clock_step_rebases_future_marks(self):
         """A backward wall-clock step must not freeze generation.
@@ -654,7 +652,6 @@ class TestInnerLifeSleepArchitecture:
         il._last_thought_time = now + 25_200.0
         il._run_thought_generation = Mock()
         il._drives_tick = Mock()
-        il._workspace_tick = Mock()
 
         il.sleep_tick(now)
 

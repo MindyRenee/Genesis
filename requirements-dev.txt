@@ -18,7 +18,9 @@ scipy-stubs
 # unused *imports* (F401), so neither can see an unreferenced
 # function or method — the repo accumulated ~120 of them before this
 # was added. Not wired into CI as a blocking gate: there is a known
-# backlog to clear first.
+# backlog to clear first. NOTE: NOTHING IN THE CODE IS DEAD OR STALE,
+# ONLY UNWIRED. The purpose of this tool is not to remove unused code,
+# but to help identify it, and wire it properly.
 vulture
 
 # Optional-at-runtime deps kept in dev/CI so their code paths and

@@ -627,28 +627,6 @@ def test_working_memory_gamma_expands_capacity():
     assert gamma_cap > delta_cap
 
 
-def test_global_workspace_gamma_lowers_threshold():
-    """Gamma lowers the ignition threshold — easier broadcast."""
-    from Self_World.Python.frontal_lobe.global_workspace import GlobalWorkspace
-
-    gw = GlobalWorkspace(ignition_threshold=0.7)
-
-    gamma = _make_wave_state(BrainWave.GAMMA)
-    delta = _make_wave_state(BrainWave.DELTA)
-
-    # With gamma, a 0.65 activation should ignite (threshold lowered)
-    ignited_gamma = gw.broadcast("test", "src", 0.65, brain_waves=gamma)
-    assert ignited_gamma is True
-
-    # Reset workspace
-    gw._items.clear()
-    gw._broadcast_count = 0
-
-    # With delta, a 0.65 activation should NOT ignite (threshold raised)
-    ignited_delta = gw.broadcast("test", "src", 0.65, brain_waves=delta)
-    assert ignited_delta is False
-
-
 def test_drift_diffusion_gamma_faster_accumulation():
     """Gamma speeds up evidence accumulation vs delta."""
     from Self_World.Python.frontal_lobe.reasoning import DriftDiffusionModel

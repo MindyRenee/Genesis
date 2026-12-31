@@ -1615,22 +1615,10 @@ class SleepMixin:
         return episode_secs, was_nap, was_user_initiated
 
     def _wake_epilogue(self) -> None:
-        """Post-wake housekeeping — rest timer, workspace clear,
+        """Post-wake housekeeping — rest timer,
         regulator notify, and pending dream-residue restore state."""
         # Reset the rest timer for the ultradian cycle
         self._last_rest_time = time.time()
-
-        # Clear the global workspace — during sleep, the inner life
-        # thread keeps ticking the workspace (decaying items), but
-        # sleep-related broadcasts (dreams, spontaneous thoughts) may
-        # have populated it. Clearing on wake gives a fresh cognitive
-        # field for waking content. Without this, dream residues
-        # linger in the workspace and color the first waking thoughts
-        # through the workspace's cross-module integration.
-        try:
-            self.brain.frontal.global_workspace.clear()
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.sleep.wake: {e!r}")
 
         # Notify the regulator that rest has ended (resets its
         # cooldown timer so it doesn't immediately try to meditate

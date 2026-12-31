@@ -65,7 +65,6 @@ import re
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any
 
 from Self_World.Python.limbic_system.sentiment import analyze_sentiment
 from Self_World.Python.perception.core import is_plausible_name
@@ -908,35 +907,3 @@ class TheoryOfMind:
         """Reset the user model (e.g., for a new conversation partner)."""
         self._model = UserModel()
         self._concept_history.clear()
-
-    # ── Global workspace integration ──────────────────────────────
-
-    def receive_broadcast(self, item: Any) -> None:
-        """Receive a broadcast from the global workspace.
-
-        This is **cognitive context for user modeling** — when
-        cognitive content ignites the workspace, it becomes context
-        that informs how Genesis models the user. In social cognition,
-        theory of mind is continuously updated by what's cognitively
-        attended to (Frith & Frith, 2006): we infer others' mental
-        states from what *we* are currently aware of in the
-        interaction.
-
-        The broadcast's topics are stored as cognitive context. When
-        ``update_from_user_input`` is next called, these topics
-        reinforce the user's knowledge tracking — if the user is
-        talking about a topic that's currently cognitive, that
-        concept's mention count is incremented, strengthening the
-        model's confidence in the user's familiarity with it.
-
-        Args:
-            item: A :class:`WorkspaceItem` carrying the broadcast content.
-        """
-        topics = item.metadata.get("topics") if item.metadata else None
-        if not topics:
-            return
-        for topic in topics:
-            if topic and isinstance(topic, str):
-                key = topic.lower().strip()
-                if key:
-                    self._concept_history[key] = self._concept_history.get(key, 0) + 1

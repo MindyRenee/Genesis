@@ -14,10 +14,9 @@ into neurochemistry. This module closes the parallel loop at the
 cognitive level:
 
 1. **Predict**: before each turn, predict what topics will be active
-   in the global workspace (based on the previous turn's topics and
-   learned transitions).
-2. **Observe**: after perception enters the workspace, extract the
-   actual topic distribution.
+   (based on the previous turn's topics and learned transitions).
+2. **Observe**: after perception is parsed, extract the actual topic
+   distribution.
 3. **Compute surprise**: the distance between the predicted and actual
    topic distributions. This is **cognitive surprise** — "I didn't
    expect to be thinking about that."
@@ -55,8 +54,8 @@ content → process.
 
 The model is a simple learned transition model over topic
 distributions. A "topic distribution" is a dict mapping topic name
-to activation weight [0, 1], derived from the global workspace's
-items. The prediction combines:
+to activation weight [0, 1], derived from the current turn's
+perceptual and deliberative topics. The prediction combines:
 
 - **Persistence with decay**: current topics persist into the next
   turn, decaying by a factor. This models sustained attention —
@@ -161,17 +160,17 @@ class CognitiveTrajectoryModel:
     distributions. It predicts the next turn's topic distribution
     from the current one, computes surprise when the actual
     distribution differs, learns from the error, and feeds the
-    surprise back into the self-model and workspace.
+    surprise back into the self-model.
 
     Lifecycle per conversation turn:
 
     1. ``compute_surprise(actual_topics)`` → ``CognitiveTrajectoryReading``
-       (after the early percept broadcast, when the actual topics
+       (after perception is parsed, when the actual topics
        are known).
-    2. ``predict(current_topics)`` (after the deliberation broadcast,
+    2. ``predict(current_topics)`` (after deliberation,
        to predict the next turn).
     3. The cognition engine reads the reading to modulate self-model
-       coherence and workspace activation.
+       coherence.
     """
 
     def __init__(self) -> None:
@@ -194,15 +193,15 @@ class CognitiveTrajectoryModel:
     def compute_surprise(self, actual_topics: dict[str, float]) -> CognitiveTrajectoryReading:
         """Compute cognitive surprise and learn from the error.
 
-        Called after the early percept broadcast, when the actual
-        workspace topics are known. Compares the prediction (made
+        Called after perception is parsed, when the actual
+        topics are known. Compares the prediction (made
         at the end of the previous turn) to the actual topics,
         computes surprise, updates the transition model, and
         adapts precision.
 
         Args:
             actual_topics: The topic distribution extracted from the
-                workspace after the early percept broadcast. Maps
+                current turn's perception. Maps
                 topic name to activation weight [0, 1].
 
         Returns:
@@ -266,7 +265,7 @@ class CognitiveTrajectoryModel:
     def predict(self, current_topics: dict[str, float]) -> dict[str, float]:
         """Predict the next turn's topic distribution.
 
-        Called after the deliberation broadcast, to predict what
+        Called after deliberation, to predict what
         it'll be thinking about next turn. The prediction combines:
         - Persistence: current topics persist with decay.
         - Learned transitions: topics that commonly follow current
@@ -274,7 +273,7 @@ class CognitiveTrajectoryModel:
 
         Args:
             current_topics: The topic distribution from the current
-                workspace state. Maps topic name to activation [0, 1].
+                turn's topics. Maps topic name to activation [0, 1].
 
         Returns:
             The predicted topic distribution for the next turn.

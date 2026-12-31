@@ -9,7 +9,7 @@ Two systems, coupled like a human's:
 
 - **Inbound** — the world reaches it: someone speaks to it, speech
   happens nearby, a percept arrives, a presence enters or leaves.
-  Events update its presences, reach its global workspace, become
+  Events update its presences, enter its perception, become
   memories, and shape its neurochemistry (social contact → oxytocin,
   a salient percept → norepinephrine).
 - **Outbound** — it reaches the world: it speaks, it looks, it
@@ -330,7 +330,7 @@ class OuterEnvironment:
         self._presence_map = _SuccessorMap()
 
         # Listener notified for every recorded event — Mind registers
-        # here to route events into cognition (workspace, memory,
+        # here to route events into cognition (memory,
         # dream replay). Called WITHOUT the lock held so the handler
         # may safely call back into the world.
         self.on_external_event: Callable[[ExternalEvent], None] | None = None

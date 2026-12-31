@@ -103,7 +103,6 @@ from Self_World.Python.frontal_lobe.conversation import ConversationMixin
 from Self_World.Python.frontal_lobe.projects import ProjectsMixin
 from Self_World.Python.frontal_lobe.proposals import ProposalsMixin
 from Self_World.Python.frontal_lobe.status import StatusMixin
-from Self_World.Python.infrastructure.json_self import JsonSelfMixin, JsonSelfStore
 from Self_World.Python.infrastructure.man_review import ManReviewMixin
 from Self_World.Python.infrastructure.pulse import Pulse
 from Self_World.Python.sleep.dream_residues import DreamResiduesMixin
@@ -120,7 +119,6 @@ logger = logging.getLogger(__name__)
 class Mind(
     LifecycleMixin,
     ManReviewMixin,
-    JsonSelfMixin,
     MetronomeMixin,
     VolitionMixin,
     SleepMixin,
@@ -1201,9 +1199,6 @@ class Mind(
             data_dir=self.data_dir,
             docs_man=Path(self.code_learner.project_root) / "docs" / "man",
         )
-        # Ledger for her JSON self-ingestion — which of her own
-        # documents have already been read as facts.
-        self.json_self = JsonSelfStore(data_dir=self.data_dir)
         staged = self.man_review.scan_drift()
         if staged:
             logger.info(
@@ -1270,7 +1265,7 @@ class Mind(
         # have spontaneous thoughts about its machine environment.
         self.inner_life._system_monitor = self.system_monitor
         # Route external world events into cognition — inbound events
-        # reach its global workspace, salient ones become memories,
+        # feed perception and memory, salient ones become memories,
         # and its sleep replays what happened in its world.
         self.world.on_external_event = self._on_world_event
         # Give cognition access to inner life so introspection can

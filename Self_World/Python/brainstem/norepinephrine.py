@@ -256,7 +256,7 @@ Python modules that send NE impulses:
       (effort); excessive load → CRH + NE (stress); verified deep
       rest withdraws NE
     - sleep/wake_cycle.py: +0.05 on wake, −0.05 on sleep onset
-    - frontal_lobe/prefrontal.py: workspace ignition
+    - frontal_lobe/prefrontal.py: attended-content NE tagging
       ((0.010 + margin·0.020)·scale, alertness-gated), exclusion
       surprise LC burst (0.02 + bits·0.005, NREM-silent),
       cognitive surprise·0.02

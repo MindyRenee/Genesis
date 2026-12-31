@@ -523,16 +523,6 @@ Args:<br>
 
 <dl><dt><a name="WorkingMemory-is_on_topic"><strong>is_on_topic</strong></a>(self, topics: 'list[str]') -&gt; 'bool'</dt><dd><span class="code">Check&nbsp;if&nbsp;the&nbsp;given&nbsp;topics&nbsp;are&nbsp;related&nbsp;to&nbsp;the&nbsp;current&nbsp;thread.</span></dd></dl>
 
-<dl><dt><a name="WorkingMemory-receive_broadcast"><strong>receive_broadcast</strong></a>(self, item: 'Any') -&gt; 'None'</dt><dd><span class="code">Receive&nbsp;a&nbsp;broadcast&nbsp;from&nbsp;the&nbsp;global&nbsp;workspace.<br>
-&nbsp;<br>
-Conscious&nbsp;content&nbsp;IS&nbsp;working-memory&nbsp;content&nbsp;—&nbsp;the&nbsp;workspace↔WM<br>
-coupling&nbsp;(Baddeley,&nbsp;1993):&nbsp;broadcast&nbsp;topics&nbsp;activate&nbsp;in&nbsp;the<br>
-attention&nbsp;buffer&nbsp;scaled&nbsp;by&nbsp;broadcast&nbsp;activation,&nbsp;and&nbsp;structured<br>
-relations&nbsp;carried&nbsp;in&nbsp;``metadata["relations"]``&nbsp;(e.g.&nbsp;world<br>
-affordances&nbsp;like&nbsp;``("entity:3",&nbsp;"affords",&nbsp;"collect")``)&nbsp;land&nbsp;in<br>
-the&nbsp;visuospatial&nbsp;sketchpad,&nbsp;where&nbsp;the&nbsp;longer&nbsp;spatial&nbsp;decay<br>
-constant&nbsp;lets&nbsp;them&nbsp;outlive&nbsp;the&nbsp;moment&nbsp;they&nbsp;were&nbsp;perceived.</span></dd></dl>
-
 <dl><dt><a name="WorkingMemory-rehearse"><strong>rehearse</strong></a>(self, item: 'str') -&gt; 'bool'</dt><dd><span class="code">Rehearse&nbsp;an&nbsp;item&nbsp;—&nbsp;reset&nbsp;its&nbsp;decay&nbsp;timer.<br>
 &nbsp;<br>
 Rehearsal&nbsp;is&nbsp;the&nbsp;articulatory&nbsp;control&nbsp;process:&nbsp;sub-vocal<br>

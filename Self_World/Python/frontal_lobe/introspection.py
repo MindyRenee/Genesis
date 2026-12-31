@@ -234,7 +234,7 @@ class Introspection:
                 "the generative model of its thought content trajectory — "
                 "predicts what it'll think about next, gets surprised by "
                 "unexpected thoughts, feeds cognitive surprise back into "
-                "the self-model and workspace"
+                "the self-model"
             ),
             "narrative": "the system that constructs its life narrative",
             "inner_life": "its inner mental life — spontaneous thoughts and feelings",

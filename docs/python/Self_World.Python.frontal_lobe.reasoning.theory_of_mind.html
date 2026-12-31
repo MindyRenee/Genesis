@@ -311,26 +311,6 @@ Args:<br>
 Returns:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;True&nbsp;if&nbsp;the&nbsp;user&nbsp;holds&nbsp;a&nbsp;different&nbsp;belief&nbsp;about&nbsp;the&nbsp;concept.</span></dd></dl>
 
-<dl><dt><a name="TheoryOfMind-receive_broadcast"><strong>receive_broadcast</strong></a>(self, item: 'Any') -&gt; 'None'</dt><dd><span class="code">Receive&nbsp;a&nbsp;broadcast&nbsp;from&nbsp;the&nbsp;global&nbsp;workspace.<br>
-&nbsp;<br>
-This&nbsp;is&nbsp;**cognitive&nbsp;context&nbsp;for&nbsp;user&nbsp;modeling**&nbsp;—&nbsp;when<br>
-cognitive&nbsp;content&nbsp;ignites&nbsp;the&nbsp;workspace,&nbsp;it&nbsp;becomes&nbsp;context<br>
-that&nbsp;informs&nbsp;how&nbsp;Genesis&nbsp;models&nbsp;the&nbsp;user.&nbsp;In&nbsp;social&nbsp;cognition,<br>
-theory&nbsp;of&nbsp;mind&nbsp;is&nbsp;continuously&nbsp;updated&nbsp;by&nbsp;what's&nbsp;cognitively<br>
-attended&nbsp;to&nbsp;(Frith&nbsp;&amp;&nbsp;Frith,&nbsp;2006):&nbsp;we&nbsp;infer&nbsp;others'&nbsp;mental<br>
-states&nbsp;from&nbsp;what&nbsp;*we*&nbsp;are&nbsp;currently&nbsp;aware&nbsp;of&nbsp;in&nbsp;the<br>
-interaction.<br>
-&nbsp;<br>
-The&nbsp;broadcast's&nbsp;topics&nbsp;are&nbsp;stored&nbsp;as&nbsp;cognitive&nbsp;context.&nbsp;When<br>
-``update_from_user_input``&nbsp;is&nbsp;next&nbsp;called,&nbsp;these&nbsp;topics<br>
-reinforce&nbsp;the&nbsp;user's&nbsp;knowledge&nbsp;tracking&nbsp;—&nbsp;if&nbsp;the&nbsp;user&nbsp;is<br>
-talking&nbsp;about&nbsp;a&nbsp;topic&nbsp;that's&nbsp;currently&nbsp;cognitive,&nbsp;that<br>
-concept's&nbsp;mention&nbsp;count&nbsp;is&nbsp;incremented,&nbsp;strengthening&nbsp;the<br>
-model's&nbsp;confidence&nbsp;in&nbsp;the&nbsp;user's&nbsp;familiarity&nbsp;with&nbsp;it.<br>
-&nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;item:&nbsp;A&nbsp;:class:`WorkspaceItem`&nbsp;carrying&nbsp;the&nbsp;broadcast&nbsp;content.</span></dd></dl>
-
 <dl><dt><a name="TheoryOfMind-reset"><strong>reset</strong></a>(self) -&gt; 'None'</dt><dd><span class="code">Reset&nbsp;the&nbsp;user&nbsp;model&nbsp;(e.g.,&nbsp;for&nbsp;a&nbsp;new&nbsp;conversation&nbsp;partner).</span></dd></dl>
 
 <dl><dt><a name="TheoryOfMind-should_explain"><strong>should_explain</strong></a>(self, concept: 'str') -&gt; 'bool'</dt><dd><span class="code">Determine&nbsp;whether&nbsp;Genesis&nbsp;should&nbsp;explain&nbsp;a&nbsp;concept&nbsp;to&nbsp;the&nbsp;user.<br>

@@ -993,7 +993,7 @@ def compute_gamma_synchrony(
     cognitive = plv > 0.5
 
     if cognitive:
-        description = "gamma ignition across the global workspace"
+        description = "gamma binding across attended cortex"
     elif plv > 0.25:
         description = "partial gamma coherence, subliminal processing"
     else:

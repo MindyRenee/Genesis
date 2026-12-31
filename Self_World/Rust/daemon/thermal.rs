@@ -52,6 +52,7 @@ const POWER_LIMIT_FALLBACK_W: f64 = 35.0;
 // minutes: fast enough to track a dusty heatsink, slow enough that
 // sensor noise cannot yank the model.
 const RLS_FORGETTING: f64 = 0.9995;
+const RLS_P_MAX: f64 = 1.0;
 const AMBIENT_TRACK_RATE: f64 = 0.002;
 
 // Ambient is only identifiable at idle equilibrium: low load AND a
@@ -61,13 +62,15 @@ const AMBIENT_TRACK_RATE: f64 = 0.002;
 const AMBIENT_LOAD_MAX: f64 = 0.05;
 const AMBIENT_SETTLED_DT: f64 = 0.05; // °C/s
 
-// Sanity clamps on the identified gains — a real machine cannot
-// have C < 1 J/K or cool faster than ~0.1 /s/K; clamping keeps a
-// bad sample from destabilizing the estimate.
+// Sanity clamps on the identified gains and effective thermal
+// resistance — prevents pathological RLS excursions from corrupting
+// ambient or forecast horizons.
 const A_MIN: f64 = 0.002;
 const A_MAX: f64 = 0.2;
 const C_MIN: f64 = 0.001;
 const C_MAX: f64 = 0.1;
+const R_EFF_MIN_K_PER_W: f64 = 0.05;
+const R_EFF_MAX_K_PER_W: f64 = 12.0;
 
 /// Forecast horizon for the published sense — one minute is the
 /// span over which "she is heating up" is a useful warning rather
@@ -93,21 +96,26 @@ fn read_trimmed(path: &Path) -> Option<String> {
 /// the package draw, which is exactly the ceiling the utilization
 /// proxy ramps toward.
 pub fn find_power_limit_w() -> Option<f32> {
-    let entries = fs::read_dir("/sys/class/powercap").ok()?;
-    for entry in entries.flatten() {
-        let dir = entry.path();
+    let mut dirs: Vec<_> = fs::read_dir("/sys/class/powercap")
+        .ok()?
+        .flatten()
+        .map(|e| e.path())
+        .collect();
+    dirs.sort();
+
+    for dir in dirs {
         if read_trimmed(&dir.join("name")).as_deref() != Some("package-0") {
             continue;
         }
-        // Long-term (constraint_0) is the sustained ceiling the
-        // utilization proxy ramps toward; it is also the constraint
-        // most likely to be readable.
         for suffix in ["constraint_0_power_limit_uw", "constraint_1_power_limit_uw"] {
             if let Some(raw) = read_trimmed(&dir.join(suffix))
                 && let Ok(uw) = raw.parse::<u64>()
                 && uw > 0
             {
-                return Some((uw as f32) / 1_000_000.0);
+                let watts = (uw as f64) / 1_000_000.0;
+                if watts.is_finite() && watts > 0.0 {
+                    return Some(watts as f32);
+                }
             }
         }
     }
@@ -147,8 +155,8 @@ fn system_busy_fraction(prev: Option<(u64, u64)>) -> (f64, (u64, u64)) {
         return (0.0, prev.unwrap_or((0, 0)));
     }
     // user nice system idle iowait irq softirq steal
-    let idle = parts[3] + parts[4];
-    let total: u64 = parts[..n].iter().sum();
+    let idle = parts[3].saturating_add(parts[4]);
+    let total: u64 = parts[..n].iter().copied().sum();
     let snap = (idle, total);
     let Some((pi, pt)) = prev else {
         return (0.0, snap);
@@ -156,11 +164,9 @@ fn system_busy_fraction(prev: Option<(u64, u64)>) -> (f64, (u64, u64)) {
     if total <= pt {
         return (0.0, snap);
     }
-    let (di, dt) = (idle as i64 - pi as i64, total - pt);
-    if dt == 0 {
-        return (0.0, snap);
-    }
-    let frac = 1.0 - (di.max(0) as f64 / dt as f64);
+    let dt = total - pt;
+    let idle_delta = idle.saturating_sub(pi).min(dt);
+    let frac = 1.0 - (idle_delta as f64 / dt as f64);
     (clamp_f64(frac, 0.0, 1.0), snap)
 }
 
@@ -169,7 +175,12 @@ fn system_busy_fraction(prev: Option<(u64, u64)>) -> (f64, (u64, u64)) {
 /// top end, which the ramp slightly overestimates: conservative for
 /// a thermal model (predicting hotter is safer than cooler).
 pub fn power_proxy_w(load_frac: f64, power_limit_w: f64) -> f64 {
-    POWER_IDLE_W + clamp_f64(load_frac, 0.0, 1.0) * (power_limit_w - POWER_IDLE_W)
+    let limit = if power_limit_w.is_finite() && power_limit_w > POWER_IDLE_W {
+        power_limit_w
+    } else {
+        POWER_LIMIT_FALLBACK_W
+    };
+    POWER_IDLE_W + clamp_f64(load_frac, 0.0, 1.0) * (limit - POWER_IDLE_W)
 }
 
 /// Multiplicative cooling conductance at a fan fraction.
@@ -179,10 +190,10 @@ pub fn power_proxy_w(load_frac: f64, power_limit_w: f64) -> f64 {
 /// base-convection path only, the same presence discipline the body
 /// uses: an absent sensor is never a reading.
 pub fn fan_conductance_factor(fan_frac: Option<f64>) -> f64 {
-    match fan_frac {
+    match fan_frac.filter(|u| u.is_finite()) {
         None => 1.0,
         Some(u) => {
-            let u = clamp_f64(u, 0.0, 1.0);
+            let u = u.clamp(0.0, 1.0);
             1.0 + FAN_GAIN_PRIOR * u.powf(FAN_EXPONENT)
         }
     }
@@ -262,39 +273,27 @@ impl ThermalModel {
             rls_p22: 1e-3,
             power_limit_w: find_power_limit_w()
                 .map(|v| v as f64)
+                .filter(|v| v.is_finite() && *v > 0.0)
                 .unwrap_or(POWER_LIMIT_FALLBACK_W),
         }
     }
 
     /// Advance the model with one sensed sample.
-    ///
-    /// `temp_c` is the die/package reading (None = no sensor — the
-    /// absent-sensor discipline: never a fever, never a reading).
-    /// `fan_frac` is normalized fan effort, None when no fan sensor
-    /// exists. `dt` is the wall-clock seconds since the previous
-    /// update — the caller's interoception cadence supplies it, so
-    /// the model's clock is the body's, not a hidden timer.
-    ///
-    /// Returns the posterior reading, or None without a temperature.
     pub fn update(
         &mut self,
         temp_c: Option<f32>,
         fan_frac: Option<f32>,
         dt: f64,
     ) -> Option<ThermalReading> {
-        let temp_c = temp_c.filter(|t| t.is_finite())?;
-        let temp_c = temp_c as f64;
+        let temp_c = temp_c.filter(|t| t.is_finite())? as f64;
         let (load_frac, snap) = system_busy_fraction(self.proc_prev);
         self.proc_prev = Some(snap);
-        let fan_frac = fan_frac.map(|f| f as f64);
+        let fan_frac = fan_frac.filter(|f| f.is_finite()).map(|f| f as f64);
         let power_w = power_proxy_w(load_frac, self.power_limit_w);
         let fan_factor = fan_conductance_factor(fan_frac);
-        let dt = clamp_f64(dt, 0.0, 10.0);
+        let dt = if dt.is_finite() { dt.clamp(0.0, 10.0) } else { 0.0 };
 
         let Some(prev_temp) = self.last_temp_c else {
-            // First contact: initialize, no derivative yet. Ambient
-            // waits for a settled idle sample — one reading cannot
-            // establish equilibrium.
             self.last_temp_c = Some(temp_c);
             self.last_instant = Some(Instant::now());
             return Some(self.reading(temp_c, power_w, fan_factor, 0.0));
@@ -305,26 +304,25 @@ impl ThermalModel {
         }
 
         let gradient = temp_c - self.ambient_c;
-        // Measured derivative, winsorized — one glitchy sample must
-        // not become a measurement the RLS trusts.
         let measured = ((temp_c - prev_temp) / dt).clamp(-2.0, 2.0);
 
         // Regression: dT/dt = a·P − c·g(fan)·(T − T_amb) + ε.
-        // Two-parameter RLS with forgetting — stable, no matrix
-        // inversions, converges in minutes of varied load.
         let phi0 = power_w;
         let phi1 = -fan_factor * gradient;
-        let denom = 1.0 + phi0 * (self.rls_p11 * phi0) + phi1 * (self.rls_p22 * phi1);
+        let inv_lambda = 1.0 / RLS_FORGETTING;
+        let p11_prior = (self.rls_p11 * inv_lambda).min(RLS_P_MAX);
+        let p22_prior = (self.rls_p22 * inv_lambda).min(RLS_P_MAX);
+        let denom = 1.0 + phi0 * (p11_prior * phi0) + phi1 * (p22_prior * phi1);
         if denom.is_finite() && denom > 0.0 {
-            let k1 = self.rls_p11 * phi0 / denom;
-            let k2 = self.rls_p22 * phi1 / denom;
+            let k1 = p11_prior * phi0 / denom;
+            let k2 = p22_prior * phi1 / denom;
             let err = measured - (self.a_heat * phi0 + self.c_cool * phi1);
             let t1 = self.a_heat + k1 * err;
             let t2 = self.c_cool + k2 * err;
             self.a_heat = clamp_f64(t1, A_MIN, A_MAX);
             self.c_cool = clamp_f64(t2, C_MIN, C_MAX);
-            self.rls_p11 = (self.rls_p11 - k1 * phi0 * self.rls_p11 / RLS_FORGETTING).max(1e-8);
-            self.rls_p22 = (self.rls_p22 - k2 * phi1 * self.rls_p22 / RLS_FORGETTING).max(1e-8);
+            self.rls_p11 = (p11_prior - k1 * phi0 * p11_prior).clamp(1e-8, RLS_P_MAX);
+            self.rls_p22 = (p22_prior - k2 * phi1 * p22_prior).clamp(1e-8, RLS_P_MAX);
         }
 
         self.track_ambient(
@@ -357,14 +355,16 @@ impl ThermalModel {
         if !settled || load_frac > AMBIENT_LOAD_MAX {
             return;
         }
-        // Effective resistance at this fan speed: R = a/(c·g)
-        // (K/W), from the steady-state match T−Tamb = a·P/(c·g).
-        let r_eff = if self.c_cool > 0.0 {
-            self.a_heat / (self.c_cool * fan_factor).max(1e-9)
+        let r_eff = if self.c_cool > 0.0 && fan_factor > 0.0 {
+            (self.a_heat / (self.c_cool * fan_factor))
+                .clamp(R_EFF_MIN_K_PER_W, R_EFF_MAX_K_PER_W)
         } else {
             0.0
         };
         let sample = temp_c - power_w * r_eff;
+        if !sample.is_finite() {
+            return;
+        }
         if self.ambient_initialized {
             self.ambient_c += AMBIENT_TRACK_RATE * (sample - self.ambient_c);
         } else {
@@ -383,7 +383,6 @@ impl ThermalModel {
         temp_rate: f64,
     ) -> ThermalReading {
         let gradient = temp_c - self.ambient_c;
-        // Q_out = gradient / R_eff = c·g·gradient / a  (watts)
         let heat_out = self.c_cool * fan_factor * gradient / self.a_heat.max(1e-9);
         let tau = 1.0 / (self.c_cool * fan_factor).max(1e-6);
         let (forecast, t85, t95) = self.forecast(temp_c, power_w, fan_factor);
@@ -416,12 +415,16 @@ impl ThermalModel {
             if t_ss <= threshold {
                 return -1.0;
             }
-            let ratio = (threshold - t_ss) / (temp_c - t_ss);
-            if ratio <= 0.0 {
+            let denom = temp_c - t_ss;
+            if denom.abs() < 1e-9 {
+                return -1.0;
+            }
+            let ratio = (threshold - t_ss) / denom;
+            if !ratio.is_finite() || ratio <= 0.0 {
                 return -1.0;
             }
             let t_hit = -tau * ratio.ln();
-            if t_hit <= CROSSING_HORIZON_S {
+            if t_hit.is_finite() && t_hit >= 0.0 && t_hit <= CROSSING_HORIZON_S {
                 t_hit
             } else {
                 -1.0
@@ -468,10 +471,6 @@ mod tests {
         m.ambient_initialized = true;
         m.a_heat = 0.02;
         m.c_cool = 0.011;
-        // Hot die, idle load (system load will be ~whatever the test
-        // machine does — force it by checking sign robustness):
-        // with ambient fixed at 25 and temp 90, the cooling term
-        // dominates any plausible power input.
         feed(&mut m, &[90.0, 89.0, 88.0], 1.0, Some(1.0));
         let r = m.reading(88.0, 10.0, fan_conductance_factor(Some(1.0)), 0.0);
         assert!(r.tau_s > 0.0);
@@ -492,7 +491,6 @@ mod tests {
         let fan = Some(0.5f32);
         let g = fan_conductance_factor(fan.map(|f| f as f64));
         let p = 30.0;
-        // Analytic: T(t) = T_ss + (T0 − T_ss)e^(−t/τ)
         let tau = 1.0 / (0.011 * g);
         let t_ss = 25.0 + 0.02 * p / (0.011 * g);
         let expected = t_ss + (50.0 - t_ss) * (-60.0 / tau).exp();
@@ -508,18 +506,15 @@ mod tests {
         m.ambient_initialized = true;
         m.a_heat = 0.02;
         m.c_cool = 0.011;
-        // Steady state above 95: crossings should be reported.
         let r = m.reading(80.0, 51.0, fan_conductance_factor(Some(0.0)), 0.0);
         let t_ss = 25.0 + 0.02 * 51.0 / 0.011;
         assert!(t_ss > 95.0);
         assert!(r.t85_s >= 0.0 && r.t85_s <= 600.0);
         assert!(r.t95_s >= 0.0 && r.t95_s <= 600.0);
         assert!(r.t85_s < r.t95_s, "85 must be reached before 95");
-        // Already past the threshold → 0.
         let r2 = m.reading(96.0, 51.0, fan_conductance_factor(Some(0.0)), 0.0);
         assert_eq!(r2.t85_s, 0.0);
         assert_eq!(r2.t95_s, 0.0);
-        // Cooling toward a low asymptote → never.
         let r3 = m.reading(50.0, 8.0, fan_conductance_factor(Some(1.0)), 0.0);
         assert_eq!(r3.t85_s, -1.0);
         assert_eq!(r3.t95_s, -1.0);
@@ -530,21 +525,16 @@ mod tests {
         let mut m = ThermalModel::new();
         m.a_heat = 0.02;
         m.c_cool = 0.011;
-        // Off-equilibrium: a steeply falling die must not teach
-        // ambient even at low load — settled gate rejects it.
         m.track_ambient(60.0, 0.01, 8.0, 4.0, false);
         assert!(!m.ambient_initialized);
-        // Settled idle: T − P·R is then the honest local ambient.
         m.track_ambient(45.0, 0.01, 8.0, 4.0, true);
         assert!(m.ambient_initialized);
-        // r_eff = a/(c·g) = 0.02/(0.011·4) ≈ 0.45 K/W → sample ≈ 45−3.6.
         assert!((m.ambient_c - 41.4).abs() < 0.5, "ambient {}", m.ambient_c);
     }
 
     #[test]
     fn test_rls_gains_stay_in_bounds() {
         let mut m = ThermalModel::new();
-        // Feed garbage extremes — gains must remain clamped.
         for i in 0..50 {
             let t = 50.0 + (i as f64 % 7.0);
             m.update(Some(t as f32), Some(1.0), 0.05);
@@ -556,11 +546,11 @@ mod tests {
     #[test]
     fn test_fan_conductance_bounds() {
         assert_eq!(fan_conductance_factor(None), 1.0);
+        assert_eq!(fan_conductance_factor(Some(f64::NAN)), 1.0);
         let off = fan_conductance_factor(Some(0.0));
         let full = fan_conductance_factor(Some(1.0));
         assert!((off - 1.0).abs() < 1e-9);
         assert!(full > 3.5 && full < 4.5);
-        // Fan helps: same gradient, more conductance → shorter tau.
         let mut m = ThermalModel::new();
         m.ambient_c = 25.0;
         m.ambient_initialized = true;
@@ -576,7 +566,6 @@ mod tests {
         assert!(idle < full);
         assert!((idle - POWER_IDLE_W).abs() < 1e-9);
         assert!((full - 50.0).abs() < 1e-9);
-        // Overload clamps at the limit.
         assert!((power_proxy_w(2.0, 50.0) - 50.0).abs() < 1e-9);
     }
 }

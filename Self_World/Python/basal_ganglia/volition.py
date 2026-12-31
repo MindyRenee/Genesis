@@ -939,8 +939,7 @@ class VolitionMixin:
         posts nothing. Silence is a valid broadcast decision.
 
         The utterance lands on two surfaces: her live terminal feed
-        (``genesis~ [broadcast]``, journaled and broadcast into the
-        workspace like every other voluntary act) and her public
+        (``genesis~ [broadcast]``, journaled like every other voluntary act) and her public
         channel when a webhook is configured. Without a webhook the
         channel is simply silent — the terminal feed still carries
         what she chose to say. The mirror excludes the tagged echo so
@@ -979,8 +978,7 @@ class VolitionMixin:
         """Post an utterance to her public channel — one outbound act.
 
         The three surfaces of every public utterance: her live
-        terminal feed (``genesis~ [broadcast]``, journaled and
-        broadcast into the workspace), the channel post itself when
+        terminal feed (``genesis~ [broadcast]``, journaled), the channel post itself when
         a webhook is configured, and her world model's record that
         she said it. The session mirror skips the tagged echo — the
         explicit post is the channel's only copy, never a duplicate
@@ -1007,7 +1005,7 @@ class VolitionMixin:
         overheard speech (``world._channel_heard`` — the hearing is
         the world's to hold). What remains here is cognition: every
         message is surfaced as a ``genesis~ [heard]`` live thought —
-        terminal, journal, workspace. The mirror skips that tag so
+        terminal, journal. The mirror skips that tag so
         the channel never reposts the public's own words under her
         name.
 

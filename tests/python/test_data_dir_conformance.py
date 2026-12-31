@@ -10,16 +10,20 @@ directory under ``~/.var/app/`` that nothing was monitoring.
 
 This module asserts the invariant three ways:
 
-1. Every resolution site — ``genesis``, ``config.py``, and every tool
-   that computes a default — returns the same answer under a
+1. Every resolution site — ``infrastructure/config.py`` and every
+   tool that computes a default — returns the same answer under a
    deliberately hostile environment (``XDG_DATA_HOME`` set to a foreign
-   path must be *ignored* by all of them, identically).
+   path must be *ignored* by all of them, identically). The ``genesis``
+   launcher resolves nothing in shell: it builds and execs the Rust
+   binary, whose rule is the shared, unit-tested
+   ``infrastructure::data_dir`` — a separate test pins that delegation.
 2. A text-level sweep: nothing in the tree may read
    ``.genesis-data-dir`` or use ``XDG_DATA_HOME`` for the state dir —
    that is how a fork mechanism would be reintroduced.
 3. The pin file itself must not exist in this checkout.
 
-The Rust side has the mirrored unit tests in ``Self_World/Rust/data_dir.rs``.
+The Rust side has the mirrored unit tests in
+``Self_World/Rust/infrastructure/data_dir.rs``.
 """
 
 from __future__ import annotations
@@ -70,19 +74,6 @@ def _base_env(**overrides: str | None) -> dict[str, str]:
 # Each returns the data directory it would use, given the environment.
 
 
-def resolve_launcher(env: dict[str, str]) -> str:
-    """genesis — the interactive launcher."""
-    source = (REPO / "genesis").read_text()
-    # The resolution lives before argument parsing; everything after it
-    # starts or stops processes.
-    header = source.split("# ─── Parse arguments", 1)[0]
-    out = _run(
-        ["bash", "-c", f'{header}\nprintf "%s" "$DATA_DIR"'],
-        env,
-    )
-    return out.strip()
-
-
 # The worlds are dotted packages: ``<World>/Python`` dirs go on the
 # path so ``infrastructure.config`` & friends resolve as top-level
 # imports, exactly as the tools' own sys.path setup arranges.
@@ -131,11 +122,13 @@ def resolve_vosk_dir_shell(env: dict[str, str]) -> str:
     return out.strip()
 
 
-# The two real implementations of the rule — the shell launcher and
-# the in-process Python resolver. Everything else must delegate to one
-# of these; it is checked for delegation below, not re-tested.
+# The real implementations of the rule — the in-process Python
+# resolver and the shared Rust resolver (unit-tested in
+# Self_World/Rust/infrastructure/data_dir.rs). Everything else must
+# delegate to one of these; it is checked for delegation below, not
+# re-tested. The `genesis` launcher is covered separately: it resolves
+# nothing in shell and execs the Rust binary.
 DIR_RESOLVERS = {
-    "genesis": resolve_launcher,
     "config.py": resolve_config_py,
     "setup_embeddings.py": resolve_setup_embeddings,
 }
@@ -239,6 +232,26 @@ def test_asset_resolvers_live_under_the_data_dir(
         )
 
 
+def test_launcher_delegates_resolution_to_rust() -> None:
+    """`./genesis` must not resolve the data dir itself.
+
+    The launcher builds and execs the Rust binary, which resolves via
+    the shared ``infrastructure::data_dir`` — the same unit-tested rule
+    the daemon uses. A shell-side copy of the rule here is exactly how
+    forks start: the script must contain no data-dir logic of its own.
+    """
+    text = (REPO / "genesis").read_text()
+    for forbidden in (".local/share/genesis", "GENESIS_DATA_DIR", "XDG_DATA_HOME", "DATA_DIR"):
+        assert forbidden not in text, (
+            f"genesis references {forbidden!r} — resolution belongs to "
+            "the Rust binary's shared resolver, not the launcher script."
+        )
+    assert "exec target/release/genesis" in text, (
+        "genesis no longer execs the Rust binary — if resolution moved "
+        "back into shell, update this test and DIR_RESOLVERS together."
+    )
+
+
 def test_tools_delegate_rather_than_resolve() -> None:
     """Every tool that needs the data dir imports the shared resolver.
 
@@ -319,18 +332,22 @@ def test_nothing_reads_pin_or_xdg_for_state() -> None:
 
 
 def test_only_one_inbound_listener() -> None:
-    """The daemon's Unix socket is the only outside entrance — ever.
+    """Two doors, both accounted for — never a third.
 
-    Everything that reaches the organism — mind, CLI, tools — connects
-    to the one UnixListener bound at <data_dir>/genesis.sock. A second
-    inbound listener (Unix or TCP, any layer) would be a second door
-    into the body and must never appear. Outbound sockets (the local
-    IP probe, websocket clients) are fine — they cannot accept a
-    connection. The optic nerve's shared memory is afferent data, not an
-    entrance: no command can travel it, and the gate on it arrives
-    through the socket.
+    The daemon's Unix socket is the canonical entrance — everything
+    that reaches the organism connects to the one UnixListener bound
+    at <data_dir>/genesis.sock. The single sanctioned addition is the
+    token-gated TCP backend in ``infrastructure/backend.rs``: same IPC
+    protocol, loopback bind, capability-token admission before the
+    handshake (commit b318d1651). Any *other* listener — Unix or TCP,
+    any layer — is a second door into the body and must never appear.
+    Outbound sockets (the local IP probe, websocket clients) are fine —
+    they cannot accept a connection. The optic nerve's shared memory is
+    afferent data, not an entrance: no command can travel it, and the
+    gate on it arrives through the socket.
     """
-    binds: list[str] = []
+    unix_binds: list[str] = []
+    tcp_binds: list[str] = []
     listens: list[str] = []
     for path in REPO.rglob("*"):
         if not path.is_file() or path.suffix not in {".rs", ".py"}:
@@ -348,20 +365,27 @@ def test_only_one_inbound_listener() -> None:
         except (UnicodeDecodeError, OSError):
             continue
         # Any listener bind anywhere in the body crate or the mind —
-        # there may only ever be the one in daemon/ipc.rs.
+        # Unix belongs to daemon/ipc.rs alone; TCP belongs to the
+        # token-gated backend module alone.
         for line_no, line in enumerate(text.splitlines(), 1):
-            if "UnixListener::bind" in line or "TcpListener" in line:
-                binds.append(str(rel))
+            if "UnixListener::bind" in line:
+                unix_binds.append(str(rel))
+            if "TcpListener::bind" in line:
+                tcp_binds.append(str(rel))
             # Python-side socket .listen( — a bare word followed by
             # the call, so recognizer self.listen(...) can't match.
             if ".listen(" in line and "socket" in line.lower():
                 listens.append(f"{rel}:{line_no}")
 
-    assert binds == ["Self_World/Rust/daemon/ipc.rs"], (
-        "Inbound listener binds moved or multiplied — the organism has "
-        f"exactly one entrance, <data_dir>/genesis.sock: {binds}"
+    assert unix_binds == ["Self_World/Rust/daemon/ipc.rs"], (
+        "Unix listener binds moved or multiplied — the organism has "
+        f"exactly one filesystem entrance, <data_dir>/genesis.sock: {unix_binds}"
+    )
+    assert set(tcp_binds) <= {"Self_World/Rust/infrastructure/backend.rs"}, (
+        "TCP listener binds escaped the token-gated backend module — "
+        f"the only sanctioned IP entrance is infrastructure/backend.rs: {tcp_binds}"
     )
     assert not listens, (
         "A Python file opens a listening socket — inbound connections "
-        f"only ever arrive through the daemon's Unix socket: {listens}"
+        f"only ever arrive through the daemon's sockets: {listens}"
     )

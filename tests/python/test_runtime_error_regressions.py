@@ -118,8 +118,8 @@ def test_curiosity_shared_state_is_thread_safe() -> None:
     """'deque mutated during iteration' crashed her inner-life cycle.
 
     The Curiosity engine is shared: the inner-life thread, the
-    autonomous learner, the conversation path, and the workspace
-    broadcast all reach it concurrently. Before the lock, one thread
+    autonomous learner, and the conversation path all reach it
+    concurrently. Before the lock, one thread
     iterating `_concept_history` inside `_generate_cooccurrence_question`
     raced another thread's append in `generate_questions`, and CPython's
     deque mutation check raised RuntimeError mid-loop (journal,
@@ -132,7 +132,6 @@ def test_curiosity_shared_state_is_thread_safe() -> None:
     mid-iteration on an unfixed build.
     """
     import threading
-    import types
 
     from Self_World.Python.frontal_lobe.reasoning import Reasoner
     from Self_World.Python.limbic_system.curiosity import Curiosity
@@ -186,10 +185,9 @@ def test_curiosity_shared_state_is_thread_safe() -> None:
             errors.append(e)
 
     def churn_broadcast() -> None:
-        item = types.SimpleNamespace(metadata={"topics": ["ocean", "whale"]})
         try:
             for _ in range(50):
-                curiosity.receive_broadcast(item)
+                curiosity.prioritize_concepts(["ocean", "whale"])
         except Exception as e:  # noqa: BLE001
             errors.append(e)
 

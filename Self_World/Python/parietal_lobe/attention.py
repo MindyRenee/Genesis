@@ -63,7 +63,7 @@ import math
 import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
@@ -654,30 +654,3 @@ class AttentionSystem:
         self._suppressed.clear()
         self._current_goal = ""
 
-    # ─── Global workspace integration ──────────────────────────────
-
-    def receive_broadcast(self, item: Any) -> None:
-        """Receive a broadcast from the global workspace.
-
-        This is **attentional capture** — when information ignites the
-        global workspace (becomes conscious), attention is drawn to it.
-        In GWT, the broadcast IS the mechanism by which conscious content
-        gains control over attentional resources (Dehaene & Naccache,
-        2001). Without this, conscious content would be broadcast but
-        couldn't influence what the system focuses on next.
-
-        The broadcast's topics (from ``item.metadata["topics"]``) are
-        focused on with intensity proportional to the broadcast
-        activation. This means highly-activated conscious content
-        captures attention more strongly than fringe content.
-
-        Args:
-            item: A :class:`WorkspaceItem` carrying the broadcast content.
-        """
-        topics = item.metadata.get("topics") if item.metadata else None
-        if not topics:
-            return
-        intensity = max(0.0, min(1.0, item.activation * 0.8))
-        for topic in topics:
-            if topic and isinstance(topic, str):
-                self.focus_on(topic, intensity=intensity)

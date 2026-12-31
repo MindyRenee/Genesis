@@ -13,7 +13,7 @@ rest of her world already uses:
 
 - **memory and cognition** — every board arrives through
   ``OuterEnvironment.perceive`` with the grid as its percept, so it reaches
-  her global workspace, is parsed into objects by her parietal scene
+  her perception pipeline, is parsed into objects by her parietal scene
   parser and grounded in her concept network, becomes an episodic
   memory when salient, and is queued for dream replay. Every move is
   recorded through ``OuterEnvironment.it_acted``.
@@ -161,7 +161,7 @@ class Arcade:
         """Tell her the arcade is here, then fetch what it offers in the background.
 
         The notice enters her world's stream like any other event, so it
-        reaches her workspace, her episodic memory and her dream replay.
+        reaches her perception, her episodic memory and her dream replay.
         """
         network = getattr(self.world, "_network", None)
         if network is not None:

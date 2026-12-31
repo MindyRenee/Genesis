@@ -654,13 +654,6 @@ level and are referenced by this subsystem.
         world. Tools are callable capabilities. Prefrontal tool use
         (humans' tool use is PFC + parietal + motor).
 
-    global_workspace.py (in this package)
-        GlobalWorkspace — Dehaene's Global Workspace Theory. The
-        cognitive access broadcast system. When information in any
-        module reaches high activation, it's broadcast to all others.
-        This is the whole-brain integration layer — not purely
-        frontal, but the prefrontal cortex is the primary broadcaster.
-
     (top level) mind.py
         Mind — the top-level orchestrator. Ties everything together:
         self-model, emotion, perception, memory, cognition, language.
@@ -829,7 +822,6 @@ __all__ = [
     "executive",
     "flow",
     "generator",
-    "global_workspace",
     "glutamate",
     "grammar",
     "graph_walk",

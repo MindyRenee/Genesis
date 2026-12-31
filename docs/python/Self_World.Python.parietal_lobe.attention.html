@@ -283,23 +283,6 @@ Returns:<br>
 
 <dl><dt><a name="AttentionSystem-is_suppressed"><strong>is_suppressed</strong></a>(self, target: 'str') -&gt; 'bool'</dt><dd><span class="code">Check&nbsp;if&nbsp;a&nbsp;target&nbsp;is&nbsp;currently&nbsp;being&nbsp;suppressed.</span></dd></dl>
 
-<dl><dt><a name="AttentionSystem-receive_broadcast"><strong>receive_broadcast</strong></a>(self, item: 'Any') -&gt; 'None'</dt><dd><span class="code">Receive&nbsp;a&nbsp;broadcast&nbsp;from&nbsp;the&nbsp;global&nbsp;workspace.<br>
-&nbsp;<br>
-This&nbsp;is&nbsp;**attentional&nbsp;capture**&nbsp;—&nbsp;when&nbsp;information&nbsp;ignites&nbsp;the<br>
-global&nbsp;workspace&nbsp;(becomes&nbsp;conscious),&nbsp;attention&nbsp;is&nbsp;drawn&nbsp;to&nbsp;it.<br>
-In&nbsp;GWT,&nbsp;the&nbsp;broadcast&nbsp;IS&nbsp;the&nbsp;mechanism&nbsp;by&nbsp;which&nbsp;conscious&nbsp;content<br>
-gains&nbsp;control&nbsp;over&nbsp;attentional&nbsp;resources&nbsp;(Dehaene&nbsp;&amp;&nbsp;Naccache,<br>
-2001).&nbsp;Without&nbsp;this,&nbsp;conscious&nbsp;content&nbsp;would&nbsp;be&nbsp;broadcast&nbsp;but<br>
-couldn't&nbsp;influence&nbsp;what&nbsp;the&nbsp;system&nbsp;focuses&nbsp;on&nbsp;next.<br>
-&nbsp;<br>
-The&nbsp;broadcast's&nbsp;topics&nbsp;(from&nbsp;``item.metadata["topics"]``)&nbsp;are<br>
-focused&nbsp;on&nbsp;with&nbsp;intensity&nbsp;proportional&nbsp;to&nbsp;the&nbsp;broadcast<br>
-activation.&nbsp;This&nbsp;means&nbsp;highly-activated&nbsp;conscious&nbsp;content<br>
-captures&nbsp;attention&nbsp;more&nbsp;strongly&nbsp;than&nbsp;fringe&nbsp;content.<br>
-&nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;item:&nbsp;A&nbsp;:class:`WorkspaceItem`&nbsp;carrying&nbsp;the&nbsp;broadcast&nbsp;content.</span></dd></dl>
-
 <dl><dt><a name="AttentionSystem-refresh"><strong>refresh</strong></a>(self, target: 'str') -&gt; 'None'</dt><dd><span class="code">Refresh&nbsp;a&nbsp;focus&nbsp;to&nbsp;full&nbsp;intensity&nbsp;(sustained&nbsp;attention).<br>
 &nbsp;<br>
 Without&nbsp;refresh,&nbsp;foci&nbsp;decay&nbsp;over&nbsp;time&nbsp;(vigilance&nbsp;decrement).<br>

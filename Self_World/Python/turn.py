@@ -73,8 +73,7 @@ class Turn:
             logger.debug("think() timing (early route): %s", timing)
             return early
 
-        engine._think_early_broadcast(perception)
-        engine._think_cognitive_surprise()
+        engine._think_cognitive_surprise(perception)
 
         (
             emotion,
@@ -87,7 +86,6 @@ class Turn:
             goal,
             thought,
             _ddm_result,
-            _workspace_item_summaries,
             response,
             _repairs,
             answer_assessment,

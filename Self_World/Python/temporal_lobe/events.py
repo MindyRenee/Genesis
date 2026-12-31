@@ -10,11 +10,11 @@ flowing in both directions:
 
 This is the counterpart to the inner life's thought stream: thoughts
 arise inside it; events arrive from outside it. Both feed the same
-cognition — the global workspace, memory, and neurochemistry.
+cognition — perception, memory, and neurochemistry.
 
 Events carry ``topics`` — words in the event that exist as concepts in
 its network. Topics ground the event in what it actually knows, so a
-presence's interests and the workspace's topic coherence reflect its
+presence's interests and topic coherence reflect its
 real concept graph rather than raw text.
 """
 
@@ -87,7 +87,7 @@ class ExternalEvent:
         content: Semantic description of what happened. For speech this
             is the utterance text; for actions a short semantic summary.
         salience: Finite evidence for how much this event matters.
-            Salient events are broadcast to the workspace and stored as
+            Salient events enter cognition and are stored as
             memories.
         addressed: Whether the event was directed at its specifically.
         topics: Concept names from its network that appear in the

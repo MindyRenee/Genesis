@@ -47,7 +47,6 @@ class IonCognitiveContext:
     metabolic_strain: float
     physiological_balance: float
     attention_gain: float
-    workspace_gain: float
     memory_consolidation_gain: float
     synaptic_plasticity_gain: float
 
@@ -69,7 +68,6 @@ class IonCognitiveContext:
             metabolic_strain=0.0,
             physiological_balance=0.875,
             attention_gain=1.0,
-            workspace_gain=1.0,
             memory_consolidation_gain=1.0,
             synaptic_plasticity_gain=1.0,
         )
@@ -128,13 +126,6 @@ def interpret_ions(summary: IonSummary | None) -> IonCognitiveContext:
         - 0.10 * (1.0 - integrity),
         1.0,
     )
-    workspace_gain = _finite_or(
-        1.0
-        + 0.20 * excitability
-        + 0.15 * (physiological_balance - 0.875)
-        - 0.10 * metabolic_strain,
-        1.0,
-    )
     memory_consolidation_gain = _finite_or(
         1.0 + 0.15 * (atp - 0.9) + 0.20 * (integrity - 1.0) - 0.15 * (load - 0.25),
         1.0,
@@ -159,7 +150,6 @@ def interpret_ions(summary: IonSummary | None) -> IonCognitiveContext:
         metabolic_strain=metabolic_strain,
         physiological_balance=physiological_balance,
         attention_gain=attention_gain,
-        workspace_gain=workspace_gain,
         memory_consolidation_gain=memory_consolidation_gain,
         synaptic_plasticity_gain=synaptic_plasticity_gain,
     )

@@ -413,11 +413,10 @@ def test_status_after_startup_reads_firing_from_interoception() -> None:
     assert firing["modules"][0]["name"] == "reasoning"
 
 
-def test_status_after_startup_reads_attention_and_workspace_from_frontal() -> None:
-    """A fresh /status reads attention and workspace data from the frontal lobe."""
+def test_status_after_startup_reads_attention_from_frontal() -> None:
+    """A fresh /status reads attention data from the frontal lobe."""
     from types import SimpleNamespace
 
-    from Self_World.Python.frontal_lobe.global_workspace import GlobalWorkspace
     from Self_World.Python.frontal_lobe.status import StatusMixin
     from Self_World.Python.parietal_lobe.attention import AttentionSystem
 
@@ -426,7 +425,6 @@ def test_status_after_startup_reads_attention_and_workspace_from_frontal() -> No
             self.brain = SimpleNamespace(
                 frontal=SimpleNamespace(
                     attention=AttentionSystem(),
-                    global_workspace=GlobalWorkspace(),
                 )
             )
             self.is_teaching = False
@@ -445,7 +443,6 @@ def test_status_after_startup_reads_attention_and_workspace_from_frontal() -> No
                 "interactions": 0,
                 "language": "generative",
                 "attention": self._attention_status(),
-                "workspace": self._workspace_status(),
             }
 
         def brain_waves(self):
@@ -457,9 +454,6 @@ def test_status_after_startup_reads_attention_and_workspace_from_frontal() -> No
     status = mind.status()
     assert status["attention"]["focused"] == 0
     assert status["attention"]["suppressed"] == []
-    assert status["workspace"]["items"] == 0
-    assert status["workspace"]["broadcasts"] == 0
-    assert isinstance(status["workspace"]["modules"], int)
 
 
 def test_shutdown_reports_failed_final_save(tmp_path):

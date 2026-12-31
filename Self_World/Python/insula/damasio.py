@@ -89,7 +89,7 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING
 
 from Self_World.Python.limbic_system.emotion import (
     HIGH_AROUSAL,
@@ -661,18 +661,6 @@ class DamasioSelfHierarchy:
         # of the neurochemical feeling without overriding it.
         self.self_model_label: str = ""
         self.needs_recovery: bool = False
-        # Pending trigger from a global workspace broadcast. When
-        # cognitive content ignites the workspace, it becomes the
-        # "object" that the core self registers as happening to the
-        # proto-self (Damasio, 1999). The pipeline's update() call
-        # picks this up as the trigger if no explicit trigger is given.
-        self._pending_trigger: str = ""
-        # Whether the pending trigger came from a recurrent ignition —
-        # content that emerged from the workspace's own dynamics
-        # (coalition pull, coherent subliminal crossing) rather than
-        # being driven by an input. Emerged content is registered as
-        # more salient: it arose *in* the system, not at it.
-        self._pending_trigger_recurrent: bool = False
 
     def update(
         self,
@@ -701,16 +689,6 @@ class DamasioSelfHierarchy:
         Returns:
             The CoreSelfEpisode if a change was detected, None otherwise.
         """
-        # Use the pending workspace broadcast as the trigger if no
-        # explicit trigger was given. This is the "object" — the thing
-        # the core self registers as happening to the proto-self.
-        recurrent_trigger = False
-        if not trigger and self._pending_trigger:
-            trigger = self._pending_trigger
-            self._pending_trigger = ""
-            recurrent_trigger = self._pending_trigger_recurrent
-            self._pending_trigger_recurrent = False
-
         # 1. Update proto-self
         self.proto_self.update(
             arousal=arousal,
@@ -722,14 +700,6 @@ class DamasioSelfHierarchy:
 
         # 2. Detect core self change
         episode = self.core_self.detect_change(trigger=trigger)
-
-        # Emerged content registers more strongly — the perturbation
-        # came from the system's own dynamics, not an external object.
-        if episode and recurrent_trigger:
-            episode.salience = _finite_or(
-                _finite_or(episode.salience, 0.0) * 1.25,
-                episode.salience,
-            )
 
         # 3. Promote significant episodes
         if episode and episode.salience >= self.core_self.salience_threshold:
@@ -776,7 +746,6 @@ class DamasioSelfHierarchy:
         self,
         label: str,
         needs_recovery: bool,
-        integration: float = 0.5,
     ) -> None:
         """Annotate the current feeling with the generative self-model's state.
 
@@ -788,35 +757,12 @@ class DamasioSelfHierarchy:
         comes from neurochemistry, the self-model annotation comes from
         the generative model's prediction of that neurochemistry.
 
-        The integration parameter carries the workspace integration
-        measure — how unified the cognitive field is. This becomes a
-        semantic tag appended to the label: "field-unified" when the
-        workspace is coherent, "field-fragmented" when it's scattered.
-        This is how the unity of the cognitive field becomes a felt
-        quality (Tononi, 2004; Baars, 1988) — not a number it reports,
-        but a semantic tag the feeling reporter composes into the
-        structural self-awareness marker.
-
         Args:
             label: Semantic tags from the self-model (space-separated).
             needs_recovery: Whether the self-model is under allostatic
                 load and needs rest/recovery.
-            integration: The workspace integration measure [0, 1].
-                High = unified cognitive field; low = fragmented.
-                Defaults to 0.5 (neutral) when not provided.
         """
-        # Append the integration-derived tag to the label
-        if integration > 0.6:
-            field_tag = "field-unified"
-        elif integration < 0.25:
-            field_tag = "field-fragmented"
-        else:
-            field_tag = ""  # neutral band — no tag
-
-        if field_tag:
-            self.self_model_label = f"{label} {field_tag}".strip()
-        else:
-            self.self_model_label = label
+        self.self_model_label = label
         self.needs_recovery = needs_recovery
 
     def get_current_feeling(self) -> str:
@@ -885,44 +831,6 @@ class DamasioSelfHierarchy:
     def proto_state(self) -> ProtoSelfState:
         """Shortcut to the current proto-self state."""
         return self.proto_self.current
-
-    # ── Global workspace integration ──────────────────────────────
-
-    def receive_broadcast(self, item: Any) -> None:
-        """Receive a broadcast from the global workspace.
-
-        This is the **core self trigger** — when cognitive content
-        ignites the workspace, it becomes the "object" that the core
-        self registers as happening to the proto-self (Damasio, 1999).
-        In Damasio's framework, core cognition arises when an
-        object perturbs the proto-self: "something is happening, and
-        it's happening to me."
-
-        The broadcast content (or its topics) is stored as a pending
-        trigger. When ``update()`` is next called (by the cognition
-        pipeline), it picks up this trigger as the "object" — the
-        thing causing the current proto-self state. This makes the
-        core self responsive to what's *cognitively* happening, not
-        just to raw neurochemical drift.
-
-        Only the most recent broadcast is kept — the core self
-        registers the current moment, not a history.
-
-        Args:
-            item: A :class:`WorkspaceItem` carrying the broadcast content.
-        """
-        # Prefer topics from metadata (structured), fall back to
-        # stringified content.
-        topics = item.metadata.get("topics") if item.metadata else None
-        if topics and isinstance(topics, list):
-            self._pending_trigger = ", ".join(str(t) for t in topics if t)
-        elif item.content:
-            self._pending_trigger = str(item.content)[:200]
-        else:
-            return
-        self._pending_trigger_recurrent = bool(
-            item.metadata and item.metadata.get("ignition") == "recurrent"
-        )
 
     @property
     def core_episodes(self) -> list[CoreSelfEpisode]:

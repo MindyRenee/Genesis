@@ -62,7 +62,6 @@ from __future__ import annotations
 import time
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any
 
 from Inner_World.Python.brain_waves import BrainWave, BrainWaveState
 from Self_World.Python.genesis_client import NeuroSummary
@@ -1060,38 +1059,6 @@ class WorkingMemory:
         self._attention[item] = 1.0
         self._access_counts[item] = self._access_counts.get(item, 0) + 1
         return True
-
-    def receive_broadcast(self, item: Any) -> None:
-        """Receive a broadcast from the global workspace.
-
-        Conscious content IS working-memory content — the workspace↔WM
-        coupling (Baddeley, 1993): broadcast topics activate in the
-        attention buffer scaled by broadcast activation, and structured
-        relations carried in ``metadata["relations"]`` (e.g. world
-        affordances like ``("entity:3", "affords", "collect")``) land in
-        the visuospatial sketchpad, where the longer spatial decay
-        constant lets them outlive the moment they were perceived.
-        """
-        verbal: list[str] = []
-        relations: list[tuple[str, str, str]] = []
-        if item.metadata:
-            topics = item.metadata.get("topics")
-            if topics:
-                amount = max(0.0, min(1.0, item.activation)) * 0.5
-                for topic in topics:
-                    if topic and isinstance(topic, str):
-                        verbal.append(topic)
-                        self._activate(topic, amount=amount)
-                self._update_slots()
-            for rel in item.metadata.get("relations", ()):
-                if isinstance(rel, (list, tuple)) and len(rel) == 3:
-                    relations.append((str(rel[0]), str(rel[1]), str(rel[2])))
-        # The central executive coordinates the slave systems —
-        # verbally-accessible topics go to the phonological loop for
-        # rehearsal, structural relations to the sketchpad's longer
-        # spatial decay.
-        if verbal or relations:
-            self.central_executive.coordinate(verbal_items=verbal, relations=relations)
 
     def get_attention(self, threshold: float = 0.1) -> dict[str, float]:
         """Get currently attended concepts above threshold."""

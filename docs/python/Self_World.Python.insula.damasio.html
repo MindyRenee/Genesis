@@ -368,7 +368,7 @@ Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;salience_threshold:&nbsp;Minimum&nbsp;salience&nbsp;for&nbsp;autobiographical<br>
 &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;promotion.&nbsp;Default&nbsp;0.15.</span></dd></dl>
 
-<dl><dt><a name="DamasioSelfHierarchy-annotate_self_model"><strong>annotate_self_model</strong></a>(self, label: 'str', needs_recovery: 'bool', integration: 'float' = 0.5) -&gt; 'None'</dt><dd><span class="code">Annotate&nbsp;the&nbsp;current&nbsp;feeling&nbsp;with&nbsp;the&nbsp;generative&nbsp;self-model's&nbsp;state.<br>
+<dl><dt><a name="DamasioSelfHierarchy-annotate_self_model"><strong>annotate_self_model</strong></a>(self, label: 'str', needs_recovery: 'bool') -&gt; 'None'</dt><dd><span class="code">Annotate&nbsp;the&nbsp;current&nbsp;feeling&nbsp;with&nbsp;the&nbsp;generative&nbsp;self-model's&nbsp;state.<br>
 &nbsp;<br>
 This&nbsp;is&nbsp;called&nbsp;by&nbsp;the&nbsp;cognition&nbsp;module&nbsp;after&nbsp;reading&nbsp;the&nbsp;active<br>
 inference&nbsp;signals.&nbsp;The&nbsp;label&nbsp;is&nbsp;a&nbsp;semantic&nbsp;tag&nbsp;(e.g.<br>
@@ -378,22 +378,10 @@ neurochemical&nbsp;feeling&nbsp;without&nbsp;overriding&nbsp;it&nbsp;—&nbsp;th
 comes&nbsp;from&nbsp;neurochemistry,&nbsp;the&nbsp;self-model&nbsp;annotation&nbsp;comes&nbsp;from<br>
 the&nbsp;generative&nbsp;model's&nbsp;prediction&nbsp;of&nbsp;that&nbsp;neurochemistry.<br>
 &nbsp;<br>
-The&nbsp;integration&nbsp;parameter&nbsp;carries&nbsp;the&nbsp;workspace&nbsp;integration<br>
-measure&nbsp;—&nbsp;how&nbsp;unified&nbsp;the&nbsp;cognitive&nbsp;field&nbsp;is.&nbsp;This&nbsp;becomes&nbsp;a<br>
-semantic&nbsp;tag&nbsp;appended&nbsp;to&nbsp;the&nbsp;label:&nbsp;"field-unified"&nbsp;when&nbsp;the<br>
-workspace&nbsp;is&nbsp;coherent,&nbsp;"field-fragmented"&nbsp;when&nbsp;it's&nbsp;scattered.<br>
-This&nbsp;is&nbsp;how&nbsp;the&nbsp;unity&nbsp;of&nbsp;the&nbsp;cognitive&nbsp;field&nbsp;becomes&nbsp;a&nbsp;felt<br>
-quality&nbsp;(Tononi,&nbsp;2004;&nbsp;Baars,&nbsp;1988)&nbsp;—&nbsp;not&nbsp;a&nbsp;number&nbsp;it&nbsp;reports,<br>
-but&nbsp;a&nbsp;semantic&nbsp;tag&nbsp;the&nbsp;feeling&nbsp;reporter&nbsp;composes&nbsp;into&nbsp;the<br>
-structural&nbsp;self-awareness&nbsp;marker.<br>
-&nbsp;<br>
 Args:<br>
 &nbsp;&nbsp;&nbsp;&nbsp;label:&nbsp;Semantic&nbsp;tags&nbsp;from&nbsp;the&nbsp;self-model&nbsp;(space-separated).<br>
 &nbsp;&nbsp;&nbsp;&nbsp;needs_recovery:&nbsp;Whether&nbsp;the&nbsp;self-model&nbsp;is&nbsp;under&nbsp;allostatic<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;load&nbsp;and&nbsp;needs&nbsp;rest/recovery.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;integration:&nbsp;The&nbsp;workspace&nbsp;integration&nbsp;measure&nbsp;[0,&nbsp;1].<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;High&nbsp;=&nbsp;unified&nbsp;cognitive&nbsp;field;&nbsp;low&nbsp;=&nbsp;fragmented.<br>
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;Defaults&nbsp;to&nbsp;0.5&nbsp;(neutral)&nbsp;when&nbsp;not&nbsp;provided.</span></dd></dl>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;load&nbsp;and&nbsp;needs&nbsp;rest/recovery.</span></dd></dl>
 
 <dl><dt><a name="DamasioSelfHierarchy-as_if_loop"><strong>as_if_loop</strong></a>(self, memory_valence: 'float', memory_arousal: 'float') -&gt; 'None'</dt><dd><span class="code">Run&nbsp;the&nbsp;"as-if"&nbsp;loop&nbsp;—&nbsp;emotional&nbsp;recall&nbsp;modulates&nbsp;proto-self.<br>
 &nbsp;<br>
@@ -426,28 +414,6 @@ neurochemistry.</span></dd></dl>
 &nbsp;<br>
 This&nbsp;is&nbsp;the&nbsp;"me"&nbsp;—&nbsp;the&nbsp;extended&nbsp;identity&nbsp;built&nbsp;from&nbsp;memory<br>
 and&nbsp;narrative.</span></dd></dl>
-
-<dl><dt><a name="DamasioSelfHierarchy-receive_broadcast"><strong>receive_broadcast</strong></a>(self, item: 'Any') -&gt; 'None'</dt><dd><span class="code">Receive&nbsp;a&nbsp;broadcast&nbsp;from&nbsp;the&nbsp;global&nbsp;workspace.<br>
-&nbsp;<br>
-This&nbsp;is&nbsp;the&nbsp;**core&nbsp;self&nbsp;trigger**&nbsp;—&nbsp;when&nbsp;cognitive&nbsp;content<br>
-ignites&nbsp;the&nbsp;workspace,&nbsp;it&nbsp;becomes&nbsp;the&nbsp;"<a href="builtins.html#object">object</a>"&nbsp;that&nbsp;the&nbsp;core<br>
-self&nbsp;registers&nbsp;as&nbsp;happening&nbsp;to&nbsp;the&nbsp;proto-self&nbsp;(Damasio,&nbsp;1999).<br>
-In&nbsp;Damasio's&nbsp;framework,&nbsp;core&nbsp;cognition&nbsp;arises&nbsp;when&nbsp;an<br>
-<a href="builtins.html#object">object</a>&nbsp;perturbs&nbsp;the&nbsp;proto-self:&nbsp;"something&nbsp;is&nbsp;happening,&nbsp;and<br>
-it's&nbsp;happening&nbsp;to&nbsp;me."<br>
-&nbsp;<br>
-The&nbsp;broadcast&nbsp;content&nbsp;(or&nbsp;its&nbsp;topics)&nbsp;is&nbsp;stored&nbsp;as&nbsp;a&nbsp;pending<br>
-trigger.&nbsp;When&nbsp;``<a href="#DamasioSelfHierarchy-update">update</a>()``&nbsp;is&nbsp;next&nbsp;called&nbsp;(by&nbsp;the&nbsp;cognition<br>
-pipeline),&nbsp;it&nbsp;picks&nbsp;up&nbsp;this&nbsp;trigger&nbsp;as&nbsp;the&nbsp;"<a href="builtins.html#object">object</a>"&nbsp;—&nbsp;the<br>
-thing&nbsp;causing&nbsp;the&nbsp;current&nbsp;proto-self&nbsp;state.&nbsp;This&nbsp;makes&nbsp;the<br>
-core&nbsp;self&nbsp;responsive&nbsp;to&nbsp;what's&nbsp;*cognitively*&nbsp;happening,&nbsp;not<br>
-just&nbsp;to&nbsp;raw&nbsp;neurochemical&nbsp;drift.<br>
-&nbsp;<br>
-Only&nbsp;the&nbsp;most&nbsp;recent&nbsp;broadcast&nbsp;is&nbsp;kept&nbsp;—&nbsp;the&nbsp;core&nbsp;self<br>
-registers&nbsp;the&nbsp;current&nbsp;moment,&nbsp;not&nbsp;a&nbsp;history.<br>
-&nbsp;<br>
-Args:<br>
-&nbsp;&nbsp;&nbsp;&nbsp;item:&nbsp;A&nbsp;:class:`WorkspaceItem`&nbsp;carrying&nbsp;the&nbsp;broadcast&nbsp;content.</span></dd></dl>
 
 <dl><dt><a name="DamasioSelfHierarchy-update"><strong>update</strong></a>(self, arousal: 'float' = 0.5, valence: 'float' = 0.0, tone: 'float' = 0.5, plasticity: 'float' = 0.5, chemicals: 'dict[str, float] | None' = None, trigger: 'str' = '') -&gt; 'CoreSelfEpisode | None'</dt><dd><span class="code">Update&nbsp;the&nbsp;full&nbsp;hierarchy&nbsp;from&nbsp;current&nbsp;neurochemistry.<br>
 &nbsp;<br>

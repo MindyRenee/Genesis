@@ -449,11 +449,6 @@ class SemanticMemory:
         self.facts_extracted: int = 0
         self.schemas_formed: int = 0
         self.consolidations: int = 0
-        # Primed concepts from global workspace broadcasts.
-        # Maps concept name → priming strength (0..1). Facts about
-        # primed concepts get a retrieval boost, modeling semantic
-        # priming from cognitive content (Meyer & Schvaneveldt, 1971).
-        self._primed_concepts: dict[str, float] = {}
 
     # ── Fact extraction ──────────────────────────────────────────
 
@@ -1223,8 +1218,7 @@ class SemanticMemory:
 
         Matches facts whose subject, object, or relation contains any
         of the query terms. Results are ranked by confidence (facts
-        reinforced from multiple episodes rank higher), with a boost
-        for facts about concepts primed by global workspace broadcasts.
+        reinforced from multiple episodes rank higher).
 
         Args:
             query: A free-text query (e.g., "brain hippocampus").
@@ -1254,21 +1248,7 @@ class SemanticMemory:
             blob = f"{fact.subject} {fact.relation} {fact.object}".lower()
             if any(t.search(blob) for t in term_res) or any(t.search(blob) for t in schema_res):
                 results.append(fact)
-        # Boost confidence for facts about primed concepts (semantic
-        # priming from cognitive content).
-        if self._primed_concepts:
-
-            def _rank_key(f: Fact) -> float:
-                """Sort key: confidence boosted by priming for relevant concepts."""
-                priming = max(
-                    self._primed_concepts.get(f.subject.lower(), 0.0),
-                    self._primed_concepts.get(f.object.lower(), 0.0),
-                )
-                return f.confidence + priming * 0.3
-
-            results.sort(key=_rank_key, reverse=True)
-        else:
-            results.sort(key=lambda f: f.confidence, reverse=True)
+        results.sort(key=lambda f: f.confidence, reverse=True)
         return results
 
     def get_schema(self, concept_name: str) -> Schema | None:
@@ -1332,10 +1312,6 @@ class SemanticMemory:
             "facts_extracted": self.facts_extracted,
             "schemas_formed": self.schemas_formed,
             "consolidations": self.consolidations,
-            # Priming is a transient cognitive state, deliberately not
-            # persisted: restoring a stale priming set would bias
-            # retrieval toward concepts that were salient in a previous
-            # session. See `receive_broadcast`.
         }
 
     def restore(self, data: dict[str, Any]) -> None:
@@ -1353,7 +1329,6 @@ class SemanticMemory:
         self.facts_extracted = 0
         self.schemas_formed = 0
         self.consolidations = 0
-        self._primed_concepts = {}
 
         facts = data.get("facts") or []
         restored = 0
@@ -1422,8 +1397,6 @@ class SemanticMemory:
                 setattr(self, attr, int(data.get(attr, default)))
             except (TypeError, ValueError):
                 setattr(self, attr, default)
-        # Priming is intentionally not restored.
-        self._primed_concepts = {}
         if restored:
             logger.info(f"restored {restored} semantic facts and {len(self._schemas)} schemas")
 
@@ -1436,38 +1409,6 @@ class SemanticMemory:
     def schema_count(self) -> int:
         """Number of schemas formed."""
         return len(self._schemas)
-
-    # ── Global workspace integration ──────────────────────────────
-
-    def receive_broadcast(self, item: Any) -> None:
-        """Receive a broadcast from the global workspace.
-
-        This is **semantic priming** — when cognitive content ignites
-        the workspace, related semantic knowledge is pre-activated for
-        retrieval. In the brain, cognitive access to a concept primes
-        associated semantic representations, speeding and biasing
-        subsequent retrieval (Meyer & Schvaneveldt, 1971; Neely, 1977).
-
-        The broadcast's topics are stored as primed concepts with
-        strength proportional to the broadcast activation. When
-        ``retrieve_facts`` is next called, facts about primed concepts
-        get a confidence boost — they rise in the ranking.
-
-        Priming decays: each new broadcast replaces the priming set,
-        so only currently-cognitive content primes retrieval. This
-        models the transient nature of semantic priming.
-
-        Args:
-            item: A :class:`WorkspaceItem` carrying the broadcast content.
-        """
-        topics = item.metadata.get("topics") if item.metadata else None
-        if not topics:
-            return
-        strength = max(0.0, min(1.0, item.activation))
-        for topic in topics:
-            if topic and isinstance(topic, str):
-                self._primed_concepts[topic.lower()] = strength
-
 
 # ─── Helpers ──────────────────────────────────────────────────────────
 

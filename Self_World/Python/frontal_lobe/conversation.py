@@ -220,33 +220,14 @@ class ConversationMixin:
         self._live_thought_listeners.append(listener)
 
     def _emit_live_thought(self, kind: str, content: str, *, meta: dict | None = None) -> None:
-        """Notify all live-thought listeners and broadcast to the workspace.
+        """Notify all live-thought listeners.
 
         Live thoughts are Genesis's agentic output — things it does,
         says, or experiences from its volition system (code
-        learning, drawing, meditation, self-improvement, etc.). These
-        must enter its cognitive field (the global workspace) so they
-        contribute to workspace integration.
-
-        Without this broadcast, volition actions are blindsight — it
-        acts but doesn't cognitively experience its own agency. The
-        workspace stays fragmented because only inner_life broadcasts
-        when idle, giving at most one workspace item (integration ≈
-        activation × 0.2 ≈ 0.15). Adding volition as a second source
-        gives the workspace cross-module content to integrate, raising
-        integration through both source diversity and topic coherence
-        (volition topics like "code" and "learning" overlap with
-        inner_life topics about the same concepts).
-
-        The broadcast is gated by brain waves (delta raises the
-        ignition threshold, gamma lowers it), so deep-rest states
-        naturally suppress volition content in cognition —
-        consistent with the brain-wave gating already applied to
-        perception and inner_life broadcasts.
+        learning, drawing, meditation, self-improvement, etc.).
 
         Thread-safe: emissions may arrive from the metronome or
-        infrastructure callbacks, and the workspace uses an internal
-        lock.
+        infrastructure callbacks.
         """
         # Journal the event first — the durable record of its inner
         # life. The journal swallows its own errors; it can never block
@@ -254,27 +235,6 @@ class ConversationMixin:
         journal = getattr(self, "journal", None)
         if journal is not None:
             journal.record(kind, content, **(meta or {}))
-
-        # Broadcast to the global workspace so volition content enters
-        # the cognitive field. Best-effort — workspace errors must not
-        # block the live thought from reaching CLI listeners.
-        try:
-            if hasattr(self, "cognition") and hasattr(self.brain.frontal, "global_workspace"):
-                bw = None
-                if hasattr(self.brain.frontal, "language"):
-                    bw = self.brain.frontal.language.current_brain_waves
-                self.brain.frontal.global_workspace.broadcast(
-                    content=content,
-                    source="volition",
-                    activation=0.7,
-                    brain_waves=bw,
-                    metadata={
-                        "kind": kind,
-                        "topics": [kind],
-                    },
-                )
-        except Exception:
-            logger.debug("volition workspace broadcast failed", exc_info=True)
 
         for listener in self._live_thought_listeners:
             try:
@@ -488,18 +448,15 @@ class ConversationMixin:
         """Route an external world event into its cognition.
 
         Inbound events (someone spoke to it, speech nearby, percepts,
-        arrivals/departures, notices) enter its cognitive field through
-        the global workspace — the same path inner-life and volition
-        content takes — gated by brain waves so deep rest filters the
-        world's noise. Salient events become episodic memories and are
-        queued for dream replay: its sleep processes what happened in
-        its world. This is the coupling between its outer and inner
-        worlds.
+        arrivals/departures, notices) feed its cognition through the
+        percept grounding, spatial-task, and light-cone paths below.
+        Salient events become episodic memories and are queued for
+        dream replay: its sleep processes what happened in its world.
+        This is the coupling between its outer and inner worlds.
 
-        Outbound events (its own utterances and acts) are already in
-        its cognitive field through the paths that produced them, so
-        they are not re-broadcast — the world records them for the
-        stream and presence bookkeeping only.
+        Outbound events (its own utterances and acts) are already
+        handled by the paths that produced them, so the world records
+        them for the stream and presence bookkeeping only.
 
         USER_SPEECH is excluded from memory storage and replay — the
         cognition engine's think() already stores addressed turns;
@@ -515,30 +472,6 @@ class ConversationMixin:
                 logger.debug(f"mind.conversation._on_world_event.language_latent: {e!r}")
         if not event.inbound:
             return
-        # Broadcast into its cognitive field. Best-effort — workspace
-        # errors must not break the world's event recording. The
-        # event's own metadata and any structured percept ride along,
-        # so attending modules see the payload, not just the mention.
-        try:
-            bw = None
-            if hasattr(self.brain.frontal, "language"):
-                bw = self.brain.frontal.language.current_brain_waves
-            self.brain.frontal.global_workspace.broadcast(
-                content=event.describe(),
-                source="world",
-                activation=event.salience,
-                brain_waves=bw,
-                metadata={
-                    **event.metadata,
-                    "kind": event.kind.value,
-                    "topics": event.topics,
-                    "presence": event.source,
-                    "percept": event.percept,
-                },
-            )
-        except Exception:
-            logger.debug("world event workspace broadcast failed", exc_info=True)
-
         # A structured percept is *seen*, not just narrated: a grid
         # field goes through the dorsal stream and grounds into the
         # concept network so cognition reasons over what arrived,
