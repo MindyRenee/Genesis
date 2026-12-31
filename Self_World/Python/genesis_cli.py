@@ -1535,7 +1535,8 @@ def _cmd_register_face(mind: Mind, rest: str) -> str:
         )
         return f"\n  genesis> {result}\n"
 
-    success = recognizer.register_face(name, rgb)
+    h, w = rgb.shape[:2]
+    success = recognizer.register_face(name, rgb.tobytes(), w, h)
     if success:
         result = mind._render_self_report(
             f"learned {name}'s face, will recognize them next time",

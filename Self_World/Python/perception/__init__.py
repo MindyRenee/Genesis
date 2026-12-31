@@ -8,7 +8,8 @@ Subsystems:
         classification of what the user says
     IntegratedPerception — integrated perception pipeline
     perceive, compute_intent_probabilities — perception functions
-    FaceRecognizer, DetectedFace, KnownFace — face recognition
+    DetectedFace, KnownFace — face-recognition vocabulary (the
+        recognizer itself is ``genesis_body.FaceRecognizer`` in Rust)
 
 The auditory front end lives in ``temporal_lobe`` (``auditory.py``
 cortex, ``speech.py`` voice); the visual
@@ -27,7 +28,7 @@ from Self_World.Python.occipital_lobe.image_utils import (
     resize_for_vision,
 )
 from Self_World.Python.occipital_lobe.mtl_bridge import MemoryBridge, TrainingExample
-from Self_World.Python.occipital_lobe.recognition import DetectedFace, FaceRecognizer, KnownFace
+from Self_World.Python.occipital_lobe.recognition import DetectedFace, KnownFace
 from Self_World.Python.occipital_lobe.vtc import VTCFeatureSpace
 
 from .core import (
@@ -45,7 +46,6 @@ from .core import (
 
 __all__ = [
     "DetectedFace",
-    "FaceRecognizer",
     "IntegratedPerception",
     "Intent",
     "KnownFace",

@@ -103,6 +103,14 @@ shared_memory = "*"
 syn = { version = "*", features = ["full", "parsing", "printing", "visit"] }
 v4l = "0.14"
 jpeg-decoder = "*"
+# Lightweight classical CV for occipital_lobe::recognition — blob
+# detection and image resizing only. No ONNX runtime, no model
+# files: face candidates come from skin-chroma segmentation and
+# identity from patch-embedding cosine matching.
+image = "*"
+imageproc = "*"
+serde = { version = "*", features = ["derive"] }
+serde_json = "*"
 
 # Dev profile: dep debug info was the bulk of target/'s multi-GB
 # footprint. Line tables keep file:line in backtraces and panic

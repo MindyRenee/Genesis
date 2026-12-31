@@ -561,8 +561,9 @@ Modules homed in or used by this subsystem:
         Intent / QuestionType — input-side comprehension
         classification (what kind of speech act, what kind of
         question) — Wernicke's-side parsing. FaceRecognizer —
-        YuNet detection + SFace 128-d embeddings; the fusiform face
-        area (occipitotemporal; also used by vision).
+        the fusiform face area (occipitotemporal; also used by
+        vision): skin-chroma detection + patch-embedding matching
+        in ``genesis_body``, words in ``occipital_lobe/recognition.py``.
 
     (Wernicke's side of language) figurative.py, statistical_learner.py,
                 semantic_grounding.py, base.py, morphology.py

@@ -75,14 +75,13 @@ from Self_World.Python.infrastructure.paths import code_root
 from Self_World.Python.insula.system_monitor import SystemMonitor
 from Self_World.Python.journal import CognitiveJournal, set_active
 from Self_World.Python.limbic_system.limbic import LimbicSystem
-from Self_World.Python.occipital_lobe.vision import Vision
+from Self_World.Python.occipital_lobe.vision import Vision, face_recognizer
 from Self_World.Python.occipital_lobe.visual_cortex import VisualCortex
 from Self_World.Python.occipital_lobe.visual_spacetime import (
     VisualSpacetimeBridge,
     egocentric_projection,
 )
 from Self_World.Python.parietal_lobe.parietal import ParietalLobe
-from Self_World.Python.perception import FaceRecognizer
 from Self_World.Python.sleep.inner_life import InnerLife
 from Self_World.Python.temporal_lobe.base import Language
 from Self_World.Python.temporal_lobe.temporal import TemporalLobe
@@ -952,7 +951,7 @@ class Mind(
         self.vision.set_dorsal_callback(self._on_dorsal_stream)
         # Wire the face recognizer to its data directory so known
         # faces persist across sessions
-        self.vision.set_face_recognizer(FaceRecognizer(data_dir=self.data_dir))
+        self.vision.set_face_recognizer(face_recognizer(self.data_dir))
         # The dorsal stream's two-view geometry feeds the shared causal
         # workspace through a calibrated egocentric projection — the eye
         # at the origin; range is real only where a travel baseline

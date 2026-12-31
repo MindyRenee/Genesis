@@ -588,11 +588,91 @@ fn spatial_equal(a: Vec<Vec<i64>>, b: Vec<Vec<i64>>) -> PyResult<bool> {
     Ok(ga == gb)
 }
 
+/// Lightweight face detection and identification — classical CV in
+/// the body: skin-chroma segmentation + connected components for
+/// detection, 16×16 patch-embedding cosine matching for identity,
+/// named faces plus anonymous "face:N" clusters persisted beside her
+/// data in the old registry's two files. `detect_faces` returns a
+/// list of dicts — the same fields the retired Python `DetectedFace`
+/// carried: `name`, `confidence`, `bbox`, `tier`, `person_key`.
+#[pyclass(name = "FaceRecognizer")]
+pub struct PyFaceRecognizer {
+    inner: crate::occipital_lobe::recognition::FaceRecognizer,
+}
+
+#[pymethods]
+impl PyFaceRecognizer {
+    #[new]
+    fn new(data_dir: Option<String>) -> Self {
+        let dir = data_dir.map(std::path::PathBuf::from);
+        Self {
+            inner: crate::occipital_lobe::recognition::FaceRecognizer::new(dir.as_deref()),
+        }
+    }
+
+    /// Always available — there are no model files to be missing.
+    fn is_available(&self) -> bool {
+        true
+    }
+
+    /// Detect faces in an RGB frame; returns a list of dicts.
+    /// `rgb` is the raw H×W×3 buffer (row-major, RGB order).
+    fn detect_faces<'py>(
+        &mut self,
+        py: Python<'py>,
+        rgb: Vec<u8>,
+        width: u32,
+        height: u32,
+        learn_strangers: bool,
+    ) -> Vec<Bound<'py, PyDict>> {
+        self.inner
+            .detect(&rgb, width, height, learn_strangers)
+            .iter()
+            .map(|hit| {
+                let d = PyDict::new(py);
+                let _ = d.set_item("name", hit.name.as_deref());
+                let _ = d.set_item("confidence", hit.confidence);
+                let _ = d.set_item("bbox", hit.bbox.to_vec());
+                let _ = d.set_item("tier", hit.tier);
+                let _ = d.set_item("person_key", hit.person_key.as_deref());
+                d
+            })
+            .collect()
+    }
+
+    /// Register a name from a fresh RGB frame — ``/register-face``.
+    /// `rgb` is the raw H×W×3 buffer (row-major, RGB order).
+    fn register_face(&mut self, name: &str, rgb: Vec<u8>, width: u32, height: u32) -> bool {
+        self.inner.register_face(name, &rgb, width, height)
+    }
+
+    /// Promote an anonymous "face:N" cluster to a name; returns the
+    /// cluster id, or None when the cluster is unknown.
+    fn name_face(&mut self, person_key: &str, name: &str) -> Option<String> {
+        self.inner.name_face(person_key, name)
+    }
+
+    /// How many times this anonymous face has been seen.
+    fn cluster_sightings(&self, cluster_id: &str) -> u32 {
+        self.inner.cluster_sightings(cluster_id)
+    }
+
+    /// The names of all known people.
+    fn known_names(&self) -> Vec<String> {
+        self.inner.known_names()
+    }
+
+    fn save(&mut self) {
+        self.inner.save();
+    }
+}
+
 /// The `genesis_body` module.
 #[pymodule]
 fn genesis_body(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(hand_dial, m)?)?;
     m.add_class::<PyEye>()?;
+    m.add_class::<PyFaceRecognizer>()?;
     m.add_function(wrap_pyfunction!(spatial_apply, m)?)?;
     m.add_function(wrap_pyfunction!(spatial_accuracy, m)?)?;
     m.add_function(wrap_pyfunction!(spatial_equal, m)?)?;

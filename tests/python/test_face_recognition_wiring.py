@@ -24,9 +24,16 @@ def test_vision_initializes_face_recognizer_with_canonical_data_dir(
             return True
 
     monkeypatch.setattr(vision_mod, "default_data_dir", lambda: data_dir)
-    monkeypatch.setattr(vision_mod, "FaceRecognizer", AvailableFaceRecognizer)
+    monkeypatch.setattr(vision_mod, "face_recognizer", lambda d: AvailableFaceRecognizer(d))
 
     recognizer = Vision()._get_face_recognizer()
 
     assert isinstance(recognizer, AvailableFaceRecognizer)
     assert captured["data_dir"] == data_dir
+
+
+def test_get_face_recognizer_none_when_body_lacks_it(monkeypatch) -> None:
+    """An absent or pre-recognition genesis_body degrades to no faces,
+    never to an exception on the look path."""
+    monkeypatch.setattr(vision_mod, "face_recognizer", lambda d: None)
+    assert Vision()._get_face_recognizer() is None

@@ -29,7 +29,8 @@ Cortex reads those maps, never pixels:
   energy (``occipital_lobe::cortex``), then incremental PCA and ridge
   binding in ``visual_cortex.py`` (VTC → MTL)
 - recognizers — objects in ``occipital_lobe.object_recognition``
-  (IT), faces in ``occipital_lobe.recognition`` (FFA: YuNet + SFace)
+  (IT), faces in ``genesis_body.FaceRecognizer``
+  (``occipital_lobe.recognition`` is its words-side doc)
 - dorsal "where" stream — MSTd two-view epipolar geometry and MT
   optic flow in ``occipital_lobe.epipolar``/``occipital_lobe.motion``,
   feeding the parietal priority map
@@ -62,7 +63,6 @@ from Self_World.Python.infrastructure.config import default_data_dir
 from Self_World.Python.occipital_lobe.epipolar import EpipolarProcessor, TwoViewReport
 from Self_World.Python.occipital_lobe.motion import MotionField, MotionProcessor
 from Self_World.Python.occipital_lobe.object_recognition import DetectedObject, ObjectRecognizer
-from Self_World.Python.occipital_lobe.recognition import FaceRecognizer
 from Self_World.Python.occipital_lobe.sight.optic_nerve import (
     NAME as _OPTIC_NERVE_NAME,
 )
@@ -156,6 +156,25 @@ _OPTIC_REPROBE_S = 2.0
 _DEFAULT_FRAME_DT = 1.0 / 30.0
 
 
+def face_recognizer(data_dir=None):
+    """The body's face recognizer — ``genesis_body.FaceRecognizer``.
+
+    Classical CV in Rust: skin-chroma segmentation for detection,
+    16×16 patch-embedding cosine matching for identity, named faces
+    plus anonymous "face:N" clusters persisted beside her data. No
+    model files, no cv2 — always available when the extension is.
+    Returns None when the body is absent or too old to carry it.
+    """
+    try:
+        _body: Any = __import__("genesis_body")
+    except ImportError:
+        return None
+    cls = getattr(_body, "FaceRecognizer", None)
+    if cls is None:
+        return None
+    return cls(str(data_dir) if data_dir is not None else None)
+
+
 @dataclass
 class VisionScene:
     """The structured content of one glance — perception, not prose.
@@ -203,6 +222,11 @@ class VisionScene:
     warmth: str = ""
     brightness: float = 0.0
     faces: list[str] = field(default_factory=list)
+    # Whether this look ran the DNN identification stages — False
+    # means faces/objects are empty because recognition was off,
+    # not because the scene held none. Downstream presence marking
+    # must not read stale last-seen trackers as this look's finding.
+    recognized: bool = False
     n_unknown_faces: int = 0
     # Faces matching an anonymous cluster — people she has seen
     # before but never named. Distinct from strangers: "familiar"
@@ -417,7 +441,7 @@ class Vision:
         self._last_objects: list[str] = []  # names of objects last seen
         # Face recognition — its "fusiform face area" (FFA).
         # Lazily created on first use. Detects and identifies people.
-        self._face_recognizer: FaceRecognizer | None = None
+        self._face_recognizer: Any | None = None
         self._last_faces: list[str] = []  # names of people last seen
         # Person keys of last seen faces — names for recognized people,
         # "face:N" cluster ids for familiar strangers. This is what the
@@ -490,7 +514,7 @@ class Vision:
         """
         self._on_dorsal = callback
 
-    def set_face_recognizer(self, recognizer: FaceRecognizer | None) -> None:
+    def set_face_recognizer(self, recognizer: Any | None) -> None:
         """Install a configured face recognizer.
 
         Mind binds the recognizer to its own data directory so known
@@ -700,14 +724,16 @@ class Vision:
             self._available = False
         return self._available
 
-    def _get_face_recognizer(self) -> FaceRecognizer | None:
+    def _get_face_recognizer(self) -> Any | None:
         """Get or lazily create the face recognizer.
 
-        Returns None if face recognition models aren't available.
+        The recognizer lives in the body — ``genesis_body.FaceRecognizer``,
+        classical CV with no model files. Returns None when the
+        extension is absent or too old to carry it.
         """
         if self._face_recognizer is None:
-            self._face_recognizer = FaceRecognizer(data_dir=default_data_dir())
-        if not self._face_recognizer.is_available():
+            self._face_recognizer = face_recognizer(default_data_dir())
+        if self._face_recognizer is None or not self._face_recognizer.is_available():
             return None
         return self._face_recognizer
 
@@ -750,7 +776,7 @@ class Vision:
 
     # ── Public percept API ─────────────────────────────────────────
 
-    def get_face_recognizer(self) -> FaceRecognizer | None:
+    def get_face_recognizer(self) -> Any | None:
         """Public access to the face recognizer for registration."""
         return self._get_face_recognizer()
 
@@ -824,19 +850,25 @@ class Vision:
         recognizer = self._get_face_recognizer()
         if recognizer is not None:
             try:
-                faces = recognizer.detect_faces(rgb, learn_strangers=learn_strangers)
+                h, w = rgb.shape[:2]
+                faces = recognizer.detect_faces(
+                    np.ascontiguousarray(rgb, dtype=np.uint8).tobytes(),
+                    w,
+                    h,
+                    learn_strangers,
+                )
                 for f in faces:
-                    if f.name:
-                        face_names.append(f.name)
-                    elif f.tier == "familiar":
+                    if f.get("name"):
+                        face_names.append(f["name"])
+                    elif f.get("tier") == "familiar":
                         n_familiar_faces += 1
                     else:
                         n_unknown_faces += 1
                     # Every face carries a person key — named or the
                     # anonymous "face:N" cluster — so a familiar
                     # stranger's presence registers like anyone's.
-                    if f.person_key:
-                        person_keys.append(f.person_key)
+                    if f.get("person_key"):
+                        person_keys.append(f["person_key"])
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"vision._recognize_faces: {e!r}")
         self._last_faces = face_names
@@ -853,6 +885,7 @@ class Vision:
         mirror: bool | None = None,
         nerve: str = "optic",
         facing: str | None = None,
+        recognize: bool = False,
     ) -> VisionScene:
         """Look through an afferent nerve and return the structured scene.
 
@@ -878,6 +911,15 @@ class Vision:
         segment name is also accepted (see ``NERVE_SEGMENTS``). The
         thalamic gate applies to every nerve — cortex cannot see
         around a closed thalamus on any channel.
+
+        ``recognize`` runs the DNN identification stages (YOLO
+        objects, YuNet+SFace faces) — seconds of cv2.dnn inference
+        that does not belong on every glance. It is opt-in: the
+        percept (eye, colour, lighting, geometry, motion) is the
+        look; naming what is in it is a deliberate second act.
+        Face/object identification is meant to move into the Rust
+        body — until then it stays available but off the metronome's
+        clock.
 
         The return value is structured percept data, not a sentence —
         the caller hands ``scene.as_metadata()`` to the language engine,
@@ -919,8 +961,10 @@ class Vision:
                 if facing is None and mirror is None
                 else facing or ("within" if mirror else "without"),
                 nerve,
+                recognize=recognize,
             )
             scene.nerve = nerve
+            scene.recognized = recognize
             return scene
         except Exception as e:  # noqa: BLE001
             logger.debug(f"vision.see: {e!r}")
@@ -1095,6 +1139,7 @@ class Vision:
         network,
         facing: str,
         nerve: str = "optic",
+        recognize: bool = False,
     ) -> VisionScene:
         """Perceive one captured frame: the eye, recognition,
         geometry, packaging, integration."""
@@ -1181,18 +1226,28 @@ class Vision:
         prev_light = prev_sig.get("light")
 
         # ── Object recognition (IT cortex) ─────────────────────
-        objects, object_colors = self._recognize_objects(percept_rgb)
+        # Opt-in only — YOLO is seconds of DNN inference, not a
+        # per-glance cost. ``recognize=False`` leaves the lists empty;
+        # the last-seen trackers keep their previous values, which is
+        # what "last recognized" means anyway.
+        objects: list = []
+        object_colors: dict = {}
+        face_names: list[str] = []
+        n_unknown_faces = 0
+        n_familiar_faces = 0
+        if recognize:
+            objects, object_colors = self._recognize_objects(percept_rgb)
 
-        # ── Face recognition (FFA) ─────────────────────────────
-        # Identity is handedness-independent, but the detector and
-        # SFace embeddings are trained on standard photographs —
-        # the looking-out frame is the canonical view. Registration
-        # and matching always run on it so a mirrored look can't
-        # flip who she knows; only her *report* carries the facing
-        # orientation. (Un-mirroring the view is exact: the frame is
-        # a pure axis flip.)
-        faces_rgb = mirror_view(percept_rgb) if facing == "within" else percept_rgb
-        face_names, n_unknown_faces, n_familiar_faces = self._recognize_faces(faces_rgb)
+            # ── Face recognition (FFA) ─────────────────────────
+            # Identity is handedness-independent, but the detector and
+            # SFace embeddings are trained on standard photographs —
+            # the looking-out frame is the canonical view. Registration
+            # and matching always run on it so a mirrored look can't
+            # flip who she knows; only her *report* carries the facing
+            # orientation. (Un-mirroring the view is exact: the frame is
+            # a pure axis flip.)
+            faces_rgb = mirror_view(percept_rgb) if facing == "within" else percept_rgb
+            face_names, n_unknown_faces, n_familiar_faces = self._recognize_faces(faces_rgb)
 
         # ── MSTd (dorsal stream): two-view geometry of this look
         # against the last — self-motion, heading, parallax depth

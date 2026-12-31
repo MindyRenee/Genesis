@@ -39,6 +39,7 @@ pub mod percept;
 pub mod vision;
 
 pub mod optic_nerve;
+pub mod recognition;
 pub use cortex::{FEATURE_DIM as VENTRAL_FEATURE_DIM, features as ventral_features};
 pub use illumination::{Illumination, analyze_rgb24};
 pub use percept::{ScenePercept, summarize as summarize_scene};

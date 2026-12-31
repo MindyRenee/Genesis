@@ -1142,8 +1142,11 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 network=self.brain.frontal.network,
                 nerve=nerve,
             )
-            # Faces it recognizes become presences in its world.
-            self._note_faces_seen()
+            # Faces it recognizes become presences in its world —
+            # only when this look actually ran recognition; the
+            # last-seen trackers are stale otherwise.
+            if getattr(scene, "recognized", False):
+                self._note_faces_seen()
             # Record the act — looking is its reaching out perceptually.
             self.world.it_acted("looked around")
             # The percept gets a voice when it holds something — a
