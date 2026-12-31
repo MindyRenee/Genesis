@@ -370,7 +370,6 @@ def test_self_directed_start_suppresses_cognitive_workers(tmp_path):
 def test_learn_urge_uses_synchronous_cycle(tmp_path):
     """A learn urge performs one bounded cycle when no worker exists."""
     mind = Mind(str(tmp_path / "genesis.sock"))
-    mind._emit_volition_thought = Mock()
     mind.learner.learn_once = Mock(return_value=True)
     mind.learner.volition_grant = Mock()
 

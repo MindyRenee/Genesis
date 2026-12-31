@@ -191,16 +191,7 @@ class MeditationMixin:
             return
         now_mono = time.monotonic() if now is None else now
         if self._meditation_due_at is not None and now_mono >= self._meditation_due_at:
-            complete = self._meditation_completion_thought
             self.wake_from_meditation()
-            if complete:
-                try:
-                    self._emit_volition_thought(
-                        ("meditation", "breath", "calm", "stillness"),
-                        "thought",
-                    )
-                except Exception as e:  # noqa: BLE001
-                    logger.debug(f"sleep.sleep._advance_meditation: {e!r}")
             return
         if now_mono >= self._meditation_next_impulse_at:
             # Deadline first: a failed emit must not retry every

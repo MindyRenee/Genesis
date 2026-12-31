@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -942,7 +943,12 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
         )
         return self.language.render(thought, emo)
 
-    def learn_code(self, max_files: int = 100, investigate: bool = False) -> str:  # noqa: V105 — wired via mind.py + basal_ganglia/volition.py
+    def learn_code(
+        self,
+        max_files: int = 100,
+        investigate: bool = False,
+        should_stop: Callable[[], bool] | None = None,
+    ) -> str:  # noqa: V105 — wired via mind.py + basal_ganglia/volition.py
         """Learn from its own source code.
 
         Reads Python and Rust source files, extracts functions,
@@ -955,12 +961,18 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
         walk order. That is the autonomous study bout: bounded,
         curiosity-driven, and biased toward what she knows least.
 
+        ``should_stop`` is polled inside the analysis so a shutdown
+        can abandon the bout at a file boundary instead of running
+        to completion through teardown.
+
         Returns a human-readable summary of what it learned.
         """
         if investigate:
-            result = self.code_learner.investigate_code(max_files=max_files)
+            result = self.code_learner.investigate_code(
+                max_files=max_files, should_stop=should_stop
+            )
         else:
-            result = self.code_learner.learn_codebase(max_files=max_files)
+            result = self.code_learner.learn_codebase(max_files=max_files, should_stop=should_stop)
         # Create bridges between the new code concepts and existing
         # dictionary/personal concepts — this is how it connects
         # what it learned from code to what it already knows.

@@ -2669,14 +2669,10 @@ def _resonate_holder(**overrides):
     """A minimal stand-in for Mind for _perform_resonate."""
     from types import SimpleNamespace
 
-    emitted: list[tuple] = []
-    holder = SimpleNamespace(
-        is_resting=False,
-        _emit_volition_thought=lambda seeds, ttype: emitted.append((seeds, ttype)),
-    )
+    holder = SimpleNamespace(is_resting=False)
     for key, value in overrides.items():
         setattr(holder, key, value)
-    return holder, emitted
+    return holder
 
 
 def test_resonate_grants_the_emission_window(monkeypatch) -> None:
@@ -2687,12 +2683,11 @@ def test_resonate_grants_the_emission_window(monkeypatch) -> None:
 
     monkeypatch.setattr(fp, "grant_emission", lambda s: granted.append(s))
 
-    holder, emitted = _resonate_holder()
+    holder = _resonate_holder()
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     VolitionMixin._perform_resonate(holder)
     assert granted == [60.0]
-    assert emitted and emitted[0][1] == "resonating"
 
 
 def test_resonate_stays_silent_while_resting(monkeypatch) -> None:
@@ -2701,11 +2696,11 @@ def test_resonate_stays_silent_while_resting(monkeypatch) -> None:
     import Inner_World.Python.field_probe as fp
 
     monkeypatch.setattr(fp, "grant_emission", lambda s: granted.append(s))
-    holder, emitted = _resonate_holder(is_resting=True)
+    holder = _resonate_holder(is_resting=True)
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
     VolitionMixin._perform_resonate(holder)
-    assert granted == [] and emitted == []
+    assert granted == []
 
 
 def _broadcast_holder(**overrides):
@@ -2836,7 +2831,6 @@ def _draw_holder(**overrides):
     holder, posts, said, _network, _composer, emitted = _broadcast_holder(**overrides)
     acted: list[tuple] = []
     holder.world.it_acted = lambda act, detail="": acted.append((act, detail))
-    holder._emit_volition_thought = lambda seeds, kind: None
     holder._store_drawing_event = lambda result: None
     return holder, posts, said, emitted, acted
 

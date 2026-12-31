@@ -657,8 +657,8 @@ def test_emission_driven_inside_consent_window(_no_emitters) -> None:
     assert apply_field_stimulus(_FakeClient(_signature())) is True
     assert len(_no_emitters.calls["radio_apply"]) == 1
     spectrum = _no_emitters.calls["radio_apply"][0][1]
-    # _current_spectrum is None before the first assess, else 10
-    # wire-ordered powers — both honest, never fabricated.
+    # _emission_reading is (None, None) before the first assess, else
+    # 10 wire-ordered powers — both honest, never fabricated.
     assert spectrum is None or len(spectrum) == 10
     # Consent still open on the next tick ⇒ driven again, not silenced.
     assert apply_field_stimulus(_FakeClient(_signature())) is True
@@ -700,6 +700,61 @@ def test_emitted_rhythm_falls_back_to_carrier(_no_emitters, monkeypatch) -> None
     assert apply_field_stimulus(_FakeClient(_signature(carrier=7.5))) is True
     emit_sig = _no_emitters.calls["radio_apply"][0][0]
     assert emit_sig.carrier_freq == pytest.approx(7.5)
+
+
+def test_nonfinite_energies_read_as_absent() -> None:
+    """+inf must not clamp to the channel cap — a corrupt reading is an
+    absent channel, same discipline as the entrainment path."""
+    from Inner_World.Python.field_probe import _signature_stimulus
+
+    t = [0.0] * 10
+    t[3] = math.inf  # alpha slot
+    sig = _signature(throughput=tuple(t), pstate_rate=math.inf, irq_rate=math.nan)
+    pairs = dict(_signature_stimulus(sig))
+    assert BrainWave.ALPHA not in pairs
+    # NaN irq_rate fails its own gate; inf pstate_rate must too.
+    assert pairs.get(BrainWave.BETA3, 0.0) == 0.0
+    assert BrainWave.BETA2 not in pairs
+
+
+def test_infinite_sensor_rate_closes_nyquist_gate() -> None:
+    """An inf telemetry rate would make every band "below Nyquist" —
+    the gate must fail closed, not open."""
+    from Inner_World.Python.field_probe import _signature_stimulus
+
+    rssi = [0.3] * 10
+    sig = _signature()
+    object.__setattr__(sig, "rf_rssi_bands", tuple(rssi))
+    object.__setattr__(sig, "rf_sensor_hz", math.inf)
+    pairs = dict(_signature_stimulus(sig))
+    assert not pairs
+
+
+def test_mismatched_phasor_lengths_do_not_crash() -> None:
+    """A signature whose phasor tuples disagree in length entrains
+    only the bands all channels cover — never an IndexError."""
+    from Inner_World.Python.brain_waves import reset_oscillator
+    from Inner_World.Python.field_probe import _apply_rf_entrainment
+
+    reset_oscillator()
+    try:
+        sig = _signature()
+        object.__setattr__(sig, "rf_flux_bands", tuple([0.2] * 10))
+        object.__setattr__(sig, "rf_flux_phases", tuple([1.0] * 12))
+        object.__setattr__(sig, "rf_flux_phase_coherence", tuple([0.9] * 3))
+        _apply_rf_entrainment(sig)  # must not raise
+    finally:
+        reset_oscillator()
+
+
+def test_malformed_signature_returns_false_not_raise(_no_emitters) -> None:
+    """A signature whose fields can't be read skips the channel —
+    apply_field_stimulus never propagates into assess_brain_waves."""
+    from Inner_World.Python.field_probe import apply_field_stimulus
+
+    sig = _signature()
+    object.__setattr__(sig, "throughput_bands", ("not-a-float",) * 10)
+    assert apply_field_stimulus(_FakeClient(sig)) is False
 
 
 def test_consent_window_expires() -> None:

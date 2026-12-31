@@ -822,6 +822,16 @@ def test_learn_codebase():
     assert len(result.file_results) == result.files_analyzed
 
 
+def test_learn_codebase_should_stop_abandons_walk():
+    """A true should_stop abandons the walk before the first file."""
+    learner = _make_learner()
+    result = learner.learn_codebase(max_files=20, should_stop=lambda: True)
+
+    assert result.files_analyzed == 0
+    assert result.concepts_added == 0
+    assert result.file_results == []
+
+
 def test_deduplication():
     """Analyzing the same file twice does not add duplicate concepts."""
     learner = _make_learner()

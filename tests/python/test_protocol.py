@@ -653,6 +653,54 @@ def test_client_missing_socket_fails_quietly_without_reconnect(caplog):
     assert not any("attempting reconnect" in r.message for r in caplog.records)
 
 
+def test_client_closing_fails_quietly_despite_existing_socket(caplog):
+    """begin_close() suppresses the reconnect warning during teardown.
+
+    disconnect() races in-flight commands on every draining thread;
+    with the socket file still on disk the old path logged
+    "attempting reconnect" and tried to reopen a link the teardown
+    had already made futile. A closing client must fail quietly.
+    """
+    client, _ = _client_with_read_socket()
+    client.begin_close()
+
+    with (
+        patch("Self_World.Python.genesis_client.client.write_message"),
+        patch(
+            "Self_World.Python.genesis_client.client.read_message",
+            side_effect=ConnectionError("lost"),
+        ),
+        patch.object(client, "_connect_read") as connect_read,
+        caplog.at_level(logging.WARNING, "genesis_client.client"),
+    ):
+        with pytest.raises(ConnectionError):
+            client._request(GET_STATE)
+
+    connect_read.assert_not_called()
+    assert not any("attempting reconnect" in r.message for r in caplog.records)
+
+
+def test_client_closing_refuses_new_channels():
+    """A closing client never opens a fresh channel on demand."""
+    client = GenesisClient("/unused/genesis.sock", request_timeout=1.5)
+    client._ever_connected = True
+    client.begin_close()
+    with pytest.raises(ConnectionError, match="closing"):
+        client._request(GET_STATE)
+
+
+def test_client_connect_clears_closing():
+    """connect() is the explicit way back — it lifts begin_close()."""
+    client = GenesisClient("/unused/genesis.sock", request_timeout=1.5)
+    client.begin_close()
+    assert client._closing
+    # _connect would fail on the missing socket; patch around it and
+    # confirm the flag itself is what connect() resets.
+    with patch.object(client, "_connect"):
+        client.connect()
+    assert not client._closing
+
+
 def test_client_failed_retry_closes_both_sockets():
     """Test client failed retry closes both sockets."""
     client, sock = _client_with_read_socket()

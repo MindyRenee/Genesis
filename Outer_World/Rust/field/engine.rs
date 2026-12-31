@@ -100,6 +100,7 @@ impl SystemEngine {
         }
     }
 
+    /// New.
     pub fn new(
         couplings: Vec<Vec<Matrix>>,
         biases: Vec<Vector>,
@@ -135,6 +136,7 @@ impl SystemEngine {
         })
     }
 
+    /// Dimension.
     pub fn dimension(&self) -> usize {
         self.biases.first().map_or(0, Vector::len)
     }

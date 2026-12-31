@@ -391,6 +391,14 @@ class BrainWaveState:
     # N3, spindles centrally, gamma over prefrontal/parietal cortex.
     regional_powers: dict[str, dict[BrainWave, float]] = field(default_factory=dict)
 
+    # Per-region attributed power *mass* — the unnormalized
+    # affinity-weighted totals behind ``regional_powers``. The
+    # distributions above are normalized within each region (every
+    # region sums to 1), so they carry composition but not amount;
+    # this is the amount, and the only honest answer to "where is
+    # the activity concentrated."
+    regional_mass: dict[str, float] = field(default_factory=dict)
+
     # Regional gamma binding layer — instantaneous phases of the four
     # regional gamma oscillators, and the windowed phase-locking value
     # computed from their rolling phase history. ``gamma_plv`` is the
@@ -469,11 +477,8 @@ class BrainWaveState:
                 parts.append(
                     f"{strongest.slow_band}→{strongest.fast_band} coupling ({strongest.mode})"
                 )
-        if self.regional_powers:
-            top_region = max(
-                self.regional_powers.items(),
-                key=lambda kv: sum(kv[1].values()),
-            )
+        if self.regional_mass:
+            top_region = max(self.regional_mass.items(), key=lambda kv: kv[1])
             parts.append(f"activity concentrated over {top_region[0]}")
 
         return ", ".join(parts)
@@ -1132,7 +1137,7 @@ _BAND_REGION_AFFINITY: dict[BrainWave, dict[str, float]] = {
 
 def _regional_powers(
     powers: dict[BrainWave, float], phase_name: str
-) -> dict[str, dict[BrainWave, float]]:
+) -> tuple[dict[str, dict[BrainWave, float]], dict[str, float]]:
     """Distribute global band powers over cortical/subcortical regions.
 
     Each region's band weights are the product of global band power
@@ -1140,6 +1145,11 @@ def _regional_powers(
     every region carries a full distribution (sum to 1). Phase-aware
     boosts make the topology state-dependent: REM theta concentrates
     in the hippocampus, N3 slow waves concentrate frontally.
+
+    Returns ``(distributions, mass)``: the per-region normalized
+    band vectors, and each region's unnormalized attributed power —
+    the quantity that answers "where is the activity", since the
+    distributions alone all sum to 1 and cannot.
     """
     affinity = {band: dict(regions) for band, regions in _BAND_REGION_AFFINITY.items()}
     if phase_name == "rem":
@@ -1154,14 +1164,16 @@ def _regional_powers(
         affinity[BrainWave.DELTA]["frontal"] *= 1.5
         affinity[BrainWave.DELTA]["prefrontal"] *= 1.2
     out: dict[str, dict[BrainWave, float]] = {}
+    mass: dict[str, float] = {}
     for region in _REGIONS:
         raw = {band: powers[band] * affinity[band][region] for band in BrainWave}
         total = sum(raw.values())
+        mass[region] = total
         if total > 0.0:
             out[region] = {band: value / total for band, value in raw.items()}
         else:
             out[region] = dict.fromkeys(BrainWave, 0.0)
-    return out
+    return out, mass
 
 
 def _sawtooth(phase: float) -> float:
@@ -1668,6 +1680,10 @@ class BrainWaveOscillator:
             decay = decay if math.isfinite(decay) else 0.95
             decay = min(1.0, max(0.0, decay))
             strength = strength if math.isfinite(strength) else 0.0
+            # Same ±0.5 bound hold_stimulus enforces — a pulse is an
+            # event-sized perturbation of the band's own target, not
+            # a license to dominate the spectrum outright.
+            strength = max(-0.5, min(0.5, strength))
             self._stimulus[band] = self._stimulus[band] * decay + strength
 
     def hold_stimulus(self, band: BrainWave, level: float) -> None:
@@ -2151,6 +2167,17 @@ class BrainWaveOscillator:
             if gain != 1.0:
                 powers[band] *= gain
 
+        # Every regime lands on the same ~1.0 power budget the waking
+        # and drowsy branches normalize to internally — the sleep and
+        # simple-phase tables are authored unnormalized (0.84–1.03),
+        # and the gains above rescale anyway. One final normalization
+        # keeps target radii comparable across states: PAC depth and
+        # top-down drive are absolute quantities, not relative ones.
+        total = sum(powers.values())
+        if total > 0.0 and math.isfinite(total):
+            for band in powers:
+                powers[band] /= total
+
         return powers, label, description
 
     def _step(
@@ -2445,7 +2472,11 @@ class BrainWaveOscillator:
             modulated_targets[BrainWave.ALPHA] *= _rem_alpha_envelope(infra_mid)
         for slow in slow_bands:
             for fast in fast_bands:
-                if slow == fast:
+                # PAC is cross-frequency: the carrier must run
+                # genuinely slower. SIGMA (14 Hz) sits above BETA1
+                # (13.5 Hz) on the center table — same-range, not a
+                # slow→fast coupling.
+                if self._FREQS[slow] >= self._FREQS[fast]:
                     continue
                 # PAC strength: geometric mean of measured amplitudes
                 pac = math.sqrt(self._amplitude[slow] * self._amplitude[fast])
@@ -2587,6 +2618,7 @@ class BrainWaveOscillator:
         consolidation = _compute_consolidation(powers, consolidation_w, encoding_w)
 
         gamma_plv, gamma_plv_pairs = _windowed_gamma_plv(self._regional_gamma_hist)
+        regional, mass = _regional_powers(powers, summary.phase_name)
         self._last_powers = dict(powers)
         state = BrainWaveState(
             dominant=dominant,
@@ -2598,7 +2630,8 @@ class BrainWaveOscillator:
             label=label,
             description=description,
             phases=dict(self._phase),
-            regional_powers=_regional_powers(powers, summary.phase_name),
+            regional_powers=regional,
+            regional_mass=mass,
             regional_gamma_phases=dict(self._regional_gamma_phase),
             gamma_plv=gamma_plv,
             gamma_plv_pairs=gamma_plv_pairs,
@@ -2638,50 +2671,66 @@ class BrainWaveOscillator:
             BrainWave.EPSILON,
         )
         gate = 0.5 + 0.5 * (consolidation_w + encoding_w) / 2.0
+        # PAC is cross-*frequency*: the carrier must genuinely run
+        # slower than the modulated band. SIGMA (14 Hz) sits above
+        # BETA1 (13.5 Hz) on the band's own center table — that pair
+        # is same-range, not a slow→fast coupling, and is skipped.
+        pac_pairs = [
+            (slow, fast)
+            for slow in slow_bands
+            for fast in fast_bands
+            if self._FREQS[slow] < self._FREQS[fast]
+        ]
+        # Tort's MI is intrinsically small (≈d²/2 for modulation
+        # depth d ≤ _PAC_DEPTH·gate ≈ 0.15 → MI ≈ 0.011), so the raw
+        # statistic can never fill the documented 0–1 strength scale.
+        # Report coupling *relative to the depth this gating could
+        # maximally produce* — mi/mi_max ∈ [0,1] — so "strength" means
+        # what the field says it means.
+        d_max = self._PAC_DEPTH * gate
+        mi_max = -math.log(1.0 - d_max * d_max / 2.0) if d_max < 1.0 else 2.0
 
         result: dict[str, Any] = {}
-        for slow in slow_bands:
-            for fast in fast_bands:
-                if slow == fast:
-                    continue
-                slow_power = powers[slow]
-                fast_power = powers[fast]
-                if slow_power <= 0.0 or fast_power <= 0.0:
-                    continue
-                # Modulation index: KL divergence from uniform of amplitude
-                # distribution across slow phase bins. For sinusoidal modulation
-                # with depth d, MI = -log(1 - d^2/2) ≈ d^2/2.
-                d = math.sqrt(slow_power * fast_power) * self._PAC_DEPTH * gate
-                mi = -math.log(1 - d * d / 2) if d < 1.0 else 2.0
-                # Phase modulation: how much the slow phase currently
-                # boosts or suppresses the fast band, resolved
-                # instantaneously through the measured phasors —
-                # _modulation_index is the Tort per-sample depth.
-                phase_mod = 0.5 + 0.5 * _wave_phase_value(
-                    slow, self._phase[slow], self._last_phase_name or ""
-                )
-                inst_depth = self._modulation_index(
-                    self._phase[slow],
-                    self._amplitude[fast],
-                    slow,
-                )
-                strength = max(
-                    0.0,
-                    min(
-                        1.0,
-                        mi
-                        * (0.7 + 0.3 * phase_mod)
-                        * (0.5 + 0.5 * min(1.0, inst_depth / max(self._PAC_DEPTH, 1e-9))),
-                    ),
-                )
-                mode = _cognitive_mode_for_coupling(slow.value, fast.value)
-                key = f"{slow.value}->{fast.value}"
-                result[key] = CrossFrequencyCoupling(
-                    slow_band=slow.value,
-                    fast_band=fast.value,
-                    coupling_strength=strength,
-                    mode=mode,
-                )
+        for slow, fast in pac_pairs:
+            slow_power = powers[slow]
+            fast_power = powers[fast]
+            if slow_power <= 0.0 or fast_power <= 0.0:
+                continue
+            # Modulation index: KL divergence from uniform of amplitude
+            # distribution across slow phase bins. For sinusoidal modulation
+            # with depth d, MI = -log(1 - d^2/2) ≈ d^2/2.
+            d = math.sqrt(slow_power * fast_power) * self._PAC_DEPTH * gate
+            mi = -math.log(1 - d * d / 2) if d < 1.0 else 2.0
+            mi_norm = mi / mi_max if mi_max > 0.0 else 0.0
+            # Phase modulation: how much the slow phase currently
+            # boosts or suppresses the fast band, resolved
+            # instantaneously through the measured phasors —
+            # _modulation_index is the Tort per-sample depth.
+            phase_mod = 0.5 + 0.5 * _wave_phase_value(
+                slow, self._phase[slow], self._last_phase_name or ""
+            )
+            inst_depth = self._modulation_index(
+                self._phase[slow],
+                self._amplitude[fast],
+                slow,
+            )
+            strength = max(
+                0.0,
+                min(
+                    1.0,
+                    mi_norm
+                    * (0.7 + 0.3 * phase_mod)
+                    * (0.5 + 0.5 * min(1.0, inst_depth / max(self._PAC_DEPTH, 1e-9))),
+                ),
+            )
+            mode = _cognitive_mode_for_coupling(slow.value, fast.value)
+            key = f"{slow.value}->{fast.value}"
+            result[key] = CrossFrequencyCoupling(
+                slow_band=slow.value,
+                fast_band=fast.value,
+                coupling_strength=strength,
+                mode=mode,
+            )
         return result
 
 
@@ -3077,7 +3126,7 @@ def _sleep_phase_powers(
             BrainWave.GAMMA: 0.20,
             BrainWave.EPSILON: 0.00,
         }
-        label = "gamma"
+        label = "theta"
         description = (
             "REM sleep — waking-like beta/gamma activity with "
             "hippocampal sawtooth theta, vivid emotional dreaming"
@@ -3117,7 +3166,7 @@ def _sleep_phase_powers(
             BrainWave.GAMMA: 0.03,
             BrainWave.EPSILON: 0.00,
         }
-        label = "sigma"
+        label = "theta"
         description = "N2 sleep — spindles and K-complexes, memories transferring to neocortex"
     else:
         # N3: slow-wave sleep — delta-dominant (0.5-4 Hz), the

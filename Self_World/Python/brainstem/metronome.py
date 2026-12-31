@@ -1343,6 +1343,13 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
 
                 # ── 3-4. Heartbeat modules and sensors ──
                 self._cycle_sensors(now)
+                # stop() lands mid-cycle: _cycle_stop only interrupts
+                # the inter-cycle wait, so each phase boundary re-checks
+                # _running and abandons the rest of the pass rather
+                # than holding the shutdown join open through phases
+                # that no longer matter.
+                if not self._running:
+                    break
 
                 # ── 5. Body control ──
                 (last_body_control_sig, last_self_priority) = self._cycle_body_control(
@@ -1357,15 +1364,21 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
 
                 # ── 5c. Continuous emotional regulation ──
                 self._cycle_emotion(now)
+                if not self._running:
+                    break
 
                 # ── 6. Consolidate (state-threshold-driven) ──
                 last_stm_count = self._cycle_consolidate(
                     now,
                     last_stm_count,
                 )
+                if not self._running:
+                    break
 
                 # ── 7-9b. Associate, dream, save inference, identity ──
                 self._cycle_periodic_maintenance(now)
+                if not self._running:
+                    break
 
                 # ── 10-13. Auto-sleep, volition, warn, cognition ──
                 self._cycle_final_steps(now)

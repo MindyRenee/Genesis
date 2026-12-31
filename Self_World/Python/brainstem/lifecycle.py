@@ -198,6 +198,10 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         # A start after a prior stop() clears the stop latch so resume
         # paths work again on the restarted mind.
         self._stop_latched = False  # noqa: V101 — read by sleep/wake_cycle.py + meditation.py resume gates
+        # Same for the cycle pulse: stop() sets it to wake the
+        # metronome's cadence sleep, and a restarted mind needs it
+        # clear or every wait returns instantly.
+        self._cycle_stop.clear()
 
         # Session sentinel — read the previous mind's marker BEFORE
         # overwriting it; _note_discontinuity compares it once state
@@ -1032,6 +1036,13 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             except (OSError, ConnectionError, RuntimeError, KeyboardInterrupt) as e:
                 logger.debug(f"mind.lifecycle.stop: {e!r}")  # daemon may already be gone
 
+        # The disconnect sweep below closes every thread-local
+        # channel at once; threads still draining (the feed, a late
+        # store) hit EBADF on their in-flight command. Marking the
+        # client closing first makes those failures quiet — no
+        # reconnect attempt, no warning that reads as a crash on
+        # the way out.
+        self.client.begin_close()
         try:
             self.client.disconnect()
         except (OSError, ConnectionError, RuntimeError, KeyboardInterrupt) as e:

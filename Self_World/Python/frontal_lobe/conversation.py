@@ -1367,10 +1367,6 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
             # reflex. High cortisol + negative valence = stress.
             if emotion.arousal > 0.65 and emotion.valence < -0.2 and not self._is_meditating:
                 self._last_conv_self_invoke = now
-                self._emit_volition_thought(
-                    ("stress", "regulation", "calm", "meditation"),
-                    "thought",
-                )
                 self.self_invoke("/meditate")
                 return
 
@@ -1381,10 +1377,6 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
                 adenosine = state.chemicals.get("adenosine", 0.0)
                 if adenosine > 0.6 and emotion.arousal < 0.3:
                     self._last_conv_self_invoke = now
-                    self._emit_volition_thought(
-                        ("sleep", "rest", "tiredness", "dreaming"),
-                        "thought",
-                    )
                     self.self_invoke("/sleep")
                     return
             except Exception as e:  # noqa: BLE001
@@ -1397,10 +1389,6 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
                 curiosity = self.learner.curiosity.assess_curiosity(emotion)
                 if curiosity > 0.7 and emotion.valence > 0.1:
                     self._last_conv_self_invoke = now
-                    self._emit_volition_thought(
-                        ("introspection", "self", "understanding", "reflection"),
-                        "thinking",
-                    )
                     self.self_invoke("/introspect")
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.conversation._check_post_conversation_self_invoke: {e!r}")

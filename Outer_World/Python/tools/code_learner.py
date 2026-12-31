@@ -486,12 +486,17 @@ class CodeLearner:
         self,
         max_files: int = 100,
         include_tests: bool = True,
+        should_stop: Callable[[], bool] | None = None,
     ) -> CodeLearningResult:
         """Walk the project tree and learn from all source files.
 
         Skips build artifacts (``target/``, ``__pycache__/``), very
         large files, and files already analyzed. Test files are
         included by default — it should know its own tests.
+
+        ``should_stop`` is polled between files — a true answer
+        abandons the walk at the next file boundary, returning what
+        it learned so far.
 
         Returns a summary of what was learned.
         """
@@ -506,6 +511,8 @@ class CodeLearner:
         for path in self._iter_source_files(include_tests=include_tests):
             if files_seen >= max_files:
                 break
+            if should_stop is not None and should_stop():
+                break
             rel = str(path.relative_to(self.project_root))
             if rel in self._analyzed_files:
                 # Coverage is durable, but it must not suppress re-learning
@@ -516,7 +523,7 @@ class CodeLearner:
                 if current_fingerprint is None or current_fingerprint == known_fingerprint:
                     continue
 
-            result = self.learn_file(str(path))
+            result = self.learn_file(str(path), should_stop=should_stop)
             file_results.append(result)
             concepts_added += result.concepts_added
             relationships_added += result.relationships_added

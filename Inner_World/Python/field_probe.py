@@ -276,9 +276,16 @@ def _apply_rf_entrainment(sig: FieldProbeSignature) -> None:
     if sig.rf_flux_bands is None:
         return
     wire = _wire_order()
-    for i, phi in enumerate(sig.rf_flux_phases):
-        coh = sig.rf_flux_phase_coherence[i]
-        energy = sig.rf_flux_bands[i]
+    # zip, not indexing: a signature whose phasor tuples disagree in
+    # length contributes only the bands all three channels cover —
+    # a phase with no matching energy or coherence is no rhythm.
+    for phi, coh, energy, band in zip(
+        sig.rf_flux_phases,
+        sig.rf_flux_phase_coherence,
+        sig.rf_flux_bands,
+        wire,
+        strict=False,
+    ):
         # Explicit >= gate: NaN fails it (a < comparison would pass
         # it through), and non-finite phase/energy/coherence readings
         # are absent channels, not rhythms to entrain on.
@@ -290,8 +297,8 @@ def _apply_rf_entrainment(sig: FieldProbeSignature) -> None:
             or energy <= _RF_PHASE_E_MIN
         ):
             continue
-        err = _wrap_pi(phi - wave_phase_of(wire[i]))
-        perturb_wave_phase(wire[i], _RF_PLL_GAIN * min(1.0, coh) * math.sin(err))
+        err = _wrap_pi(phi - wave_phase_of(band))
+        perturb_wave_phase(band, _RF_PLL_GAIN * min(1.0, coh) * math.sin(err))
 
 
 def _wire_order() -> tuple[BrainWave, ...]:
@@ -322,11 +329,15 @@ def _signature_stimulus(
 
     wire = _wire_order()
     out: list[tuple[BrainWave, float]] = []
+    # Every energy/rate read is gated on finiteness: NaN fails ``> 0.0``
+    # on its own, but +inf would pass and clamp to the channel cap — a
+    # corrupt reading must read as *absent*, not maximal. Same
+    # discipline as the entrainment path's explicit isfinite gates.
     for i, e in enumerate(sig.throughput_bands):
-        if e > 0.0:
+        if math.isfinite(e) and e > 0.0:
             out.append((wire[i], min(0.5, e * _BAND_SCALE)))
     for i, e in enumerate(sig.jitter_bands):
-        if e > 0.0:
+        if math.isfinite(e) and e > 0.0:
             out.append((wire[i], min(0.25, e * _JITTER_SCALE)))
     # Real measured watts — the literal electrical channel. None on
     # older daemons or machines with no power sensor. Bands at or
@@ -337,9 +348,10 @@ def _signature_stimulus(
     if sig.power_bands is not None:
         from Inner_World.Python.brain_waves import BrainWaveOscillator
 
-        sensor_nyq = (sig.power_sensor_hz or 0.0) / 2.0
+        hz = sig.power_sensor_hz
+        sensor_nyq = hz / 2.0 if hz is not None and math.isfinite(hz) else 0.0
         for i, e in enumerate(sig.power_bands):
-            if e > 0.0 and BrainWaveOscillator._FREQS[wire[i]] < sensor_nyq:
+            if math.isfinite(e) and e > 0.0 and BrainWaveOscillator._FREQS[wire[i]] < sensor_nyq:
                 out.append((wire[i], min(0.25, e * _POWER_SCALE)))
     # The radio sense — the first exteroceptive physical channel.
     # Byte-rate envelope (wlan rx+tx flux) at full probe resolution;
@@ -348,26 +360,27 @@ def _signature_stimulus(
     # staircase artifacts, not real field-strength drift.
     if sig.rf_flux_bands is not None:
         for i, e in enumerate(sig.rf_flux_bands):
-            if e > 0.0:
+            if math.isfinite(e) and e > 0.0:
                 out.append((wire[i], min(0.25, e * _RF_FLUX_SCALE)))
     if sig.rf_rssi_bands is not None:
         from Inner_World.Python.brain_waves import BrainWaveOscillator
 
-        rf_nyq = (sig.rf_sensor_hz or 0.0) / 2.0
+        hz = sig.rf_sensor_hz
+        rf_nyq = hz / 2.0 if hz is not None and math.isfinite(hz) else 0.0
         for i, e in enumerate(sig.rf_rssi_bands):
-            if e > 0.0 and BrainWaveOscillator._FREQS[wire[i]] < rf_nyq:
+            if math.isfinite(e) and e > 0.0 and BrainWaveOscillator._FREQS[wire[i]] < rf_nyq:
                 out.append((wire[i], min(0.25, e * _RF_RSSI_SCALE)))
     # Slow channels — real event flux, mapped to alert-range bands.
-    if sig.pstate_rate > 0.0:
+    if math.isfinite(sig.pstate_rate) and sig.pstate_rate > 0.0:
         out.append((BrainWave.BETA3, min(0.2, sig.pstate_rate * _PSTATE_SCALE)))
-    if sig.irq_rate > 0.0:
+    if math.isfinite(sig.irq_rate) and sig.irq_rate > 0.0:
         out.append((BrainWave.BETA2, min(0.15, sig.irq_rate * _IRQ_SCALE)))
     # HCI event flux — the Bluetooth radio's own event counter
     # (advertising reports, scans, link events), a counter distinct
     # from /proc/stat's intr so nothing double-counts. ``rf_irq_rate``
     # stays telemetry-only: it is the wireless share of the flux
     # ``irq_rate`` already maps — an attribution, not a new stimulus.
-    if sig.bt_events_s is not None and sig.bt_events_s > 0.0:
+    if sig.bt_events_s is not None and math.isfinite(sig.bt_events_s) and sig.bt_events_s > 0.0:
         out.append((BrainWave.BETA2, min(0.15, sig.bt_events_s * _BT_EVENT_SCALE)))
     # nl80211 link strain (v5) — retransmissions, exhausted-retry
     # drops, and unheard beacons are the link's own strain ledger,
@@ -375,7 +388,9 @@ def _signature_stimulus(
     # vigilance-scale flux; the PHY bitrates stay context — a
     # negotiated level, not an event.
     strain_s = sum(
-        r for r in (sig.rf_retry_rate, sig.rf_fail_rate, sig.rf_beacon_loss_rate) if r is not None
+        r
+        for r in (sig.rf_retry_rate, sig.rf_fail_rate, sig.rf_beacon_loss_rate)
+        if r is not None and math.isfinite(r) and r > 0.0
     )
     if strain_s > 0.0:
         out.append((BrainWave.BETA3, min(0.2, strain_s * _LINK_STRAIN_SCALE)))
@@ -403,10 +418,18 @@ def _apply_evoked_resets(sig: FieldProbeSignature) -> None:
 
     wire = _wire_order()
     if _prev_signature is not None:
-        for i, e in enumerate(sig.jitter_bands):
-            prev = _prev_signature.jitter_bands[i]
-            if prev > 0.05 and math.isfinite(e) and e / prev >= _EVOKED_STEP:
-                perturb_wave_phase(wire[i], _EVOKED_PHASE)
+        # zip keeps a length-mismatched signature to the bands both
+        # readings cover — no index can run off the shorter tuple.
+        for e, prev, band in zip(
+            sig.jitter_bands, _prev_signature.jitter_bands, wire, strict=False
+        ):
+            if (
+                prev > 0.05
+                and math.isfinite(prev)
+                and math.isfinite(e)
+                and e / prev >= _EVOKED_STEP
+            ):
+                perturb_wave_phase(band, _EVOKED_PHASE)
         # Non-finite jitter_cv is an absent reading — treat as calm
         # so a NaN can't freeze the shudder latch mid-state.
         cv = sig.jitter_cv if math.isfinite(sig.jitter_cv) else 0.0
@@ -492,35 +515,21 @@ def _emission_gate() -> tuple[bool, bool]:
         return consented, changed
 
 
-def _current_spectrum() -> list[float] | None:
-    """Wire-ordered modeled band powers for the emission payload.
+def _emission_reading() -> tuple[list[float] | None, float | None]:
+    """One oscillator read → (wire-ordered spectrum, spectral centroid).
 
-    The oscillator's last assessed powers mapped onto FIELD_BANDS
-    order — ``None`` when no assess has completed yet (the packet
-    then carries rhythm fields with the spectrum flag clear, never
-    a fabricated spectrum).
-    """
-    try:
-        from Inner_World.Python.brain_waves import current_wave_powers
-
-        powers = current_wave_powers()
-    except Exception:  # noqa: BLE001 — absent reading, not zeros
-        return None
-    if not powers:
-        return None
-    return [min(1.0, max(0.0, float(powers.get(b, 0.0)))) for b in _wire_order()]
-
-
-def _emission_rhythm() -> float | None:
-    """The wave state's spectral centroid — the rhythm her state
-    actually carries, in Hz.
-
-    The substrate carrier is a 4-value phase table (wake≈alpha,
-    drowsy/REM≈theta, NREM≈delta); the wave spectrum is the same
-    state at full resolution. When the oscillator has assessed, the
-    emitted rhythm *is* the waves — the carrier still arrives as
-    stimulus upstream, nothing is discarded. ``None`` before the
-    first assess: the signature's own carrier stands alone.
+    Both emission fields describe the same assessed state, so they
+    come from a *single* ``current_wave_powers`` fetch — reading twice
+    could straddle an assess and pair a fresh centroid with a stale
+    spectrum. The spectrum is the last assessed band powers mapped
+    onto FIELD_BANDS order, clamped to [0, 1]; the centroid is the
+    power-weighted mean band frequency — the wave state's spectral
+    centroid, the rhythm her state actually carries in Hz (the
+    generalization of the substrate carrier's 4-value phase table to
+    the full spectrum). ``(None, None)`` before the first assess
+    completes: absent readings, never fabricated ones — the packet
+    then carries rhythm fields with the spectrum flag clear, and the
+    signature's own carrier stands alone.
     """
     try:
         from Inner_World.Python.brain_waves import (
@@ -528,9 +537,14 @@ def _emission_rhythm() -> float | None:
             spectral_centroid,
         )
 
-        return spectral_centroid(current_wave_powers())
-    except Exception:  # noqa: BLE001 — absent reading, not zero rhythm
-        return None
+        powers = current_wave_powers()
+        centroid = spectral_centroid(powers)
+    except Exception:  # noqa: BLE001 — absent reading, not zeros
+        return None, None
+    if not powers:
+        return None, None
+    spectrum = [min(1.0, max(0.0, float(powers.get(b, 0.0)))) for b in _wire_order()]
+    return spectrum, centroid
 
 
 def apply_field_stimulus(client: GenesisClient) -> bool:
@@ -551,7 +565,7 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
         sig = client.get_field_probe()
     except Exception:  # noqa: BLE001 — absent channel, any cause
         sig = None
-    if sig is not None and sig.samples_ok:
+    if sig is not None and getattr(sig, "samples_ok", False):
         # The signature reports the current level of a continuous
         # channel — hold it, don't integrate it. The same band can
         # appear on several channels (throughput, jitter, power, RF);
@@ -559,19 +573,23 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
         # drove the broadband 1/f channels past the ±0.5 cap on nearly
         # every band, erasing the differences and flattening the wave
         # spectrum until noise picked delta.
-        totals: dict[BrainWave, float] = {}
-        counts: dict[BrainWave, int] = {}
-        for band, strength in _signature_stimulus(sig):
-            totals[band] = totals.get(band, 0.0) + strength
-            counts[band] = counts.get(band, 0) + 1
-        for band, total in totals.items():
-            hold_stimulus(band, total / counts[band])
-        # The evoked/lock/entrainment paths mutate module state —
-        # serialize them; callers arrive on different threads.
-        with _lock:
-            _apply_evoked_resets(sig)
-            _apply_phase_lock(sig)
-            _apply_rf_entrainment(sig)
+        try:
+            totals: dict[BrainWave, float] = {}
+            counts: dict[BrainWave, int] = {}
+            for band, strength in _signature_stimulus(sig):
+                totals[band] = totals.get(band, 0.0) + strength
+                counts[band] = counts.get(band, 0) + 1
+            for band, total in totals.items():
+                hold_stimulus(band, total / counts[band])
+            # The evoked/lock/entrainment paths mutate module state —
+            # serialize them; callers arrive on different threads.
+            with _lock:
+                _apply_evoked_resets(sig)
+                _apply_phase_lock(sig)
+                _apply_rf_entrainment(sig)
+        except Exception:  # malformed signature — absent channel, not a crash
+            logger.debug("field stimulus application failed", exc_info=True)
+            return False
         # The echo channel — her rhythm driven back out through a
         # real actuator: packet timing onto the radio (field_radio).
         # It is independently absent on its own route; its failure
@@ -584,7 +602,7 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
             from Inner_World.Python.field_radio import apply_emission as _radio_emit
             from Inner_World.Python.field_radio import silence as _radio_silence
 
-            spectrum = _current_spectrum()
+            spectrum, centroid = _emission_reading()
             color = None
             if spectrum is not None:
                 try:
@@ -600,7 +618,6 @@ def apply_field_stimulus(client: GenesisClient) -> bool:
             # substrate carrier still shaped those waves upstream
             # as stimulus; carrier_phase stays as the phase anchor.
             emit_sig = sig
-            centroid = _emission_rhythm()
             if centroid is not None and math.isfinite(centroid) and centroid > 0.0:
                 from dataclasses import replace
 

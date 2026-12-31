@@ -273,6 +273,12 @@ class GenesisClient:
         self._sock: socket.socket | None = None
         self._read_sock: socket.socket | None = None
         self._ever_connected = False
+        # Set by begin_close() when the owning mind starts teardown:
+        # from here a lost connection is expected — the daemon is
+        # following — so requests fail quietly instead of logging a
+        # reconnect that can only die against a closing daemon, and
+        # no new channels are opened.
+        self._closing = False
         self.request_timeout = request_timeout
         # Short-TTL cache for frequently-called read-only commands.
         # Background threads (inner_life, learner, regulator) call
@@ -333,6 +339,9 @@ class GenesisClient:
             GenesisConnectionError: If the connection fails.
             ProtocolError: If the daemon's protocol version doesn't match.
         """
+        # An explicit connect is a statement of intent to keep using
+        # the client — it clears the teardown flag begin_close() set.
+        self._closing = False
         self.disconnect()
         self._connect()
 
@@ -490,6 +499,18 @@ class GenesisClient:
                 probe.close()
         return self.socket_path is not None and os.path.exists(self.socket_path)
 
+    def begin_close(self) -> None:
+        """Mark the client as closing ahead of teardown.
+
+        Live channels keep working — status writes during shutdown
+        still land — but a lost connection is no longer worth a
+        reconnect attempt or a warning: the daemon is on its way
+        out, and threads still draining must fail quietly rather
+        than log a crash on the way out. ``connect()`` clears the
+        flag for a client that comes back.
+        """
+        self._closing = True
+
     def disconnect(self) -> None:
         """Close every channel across all threads."""
         self._cache.clear()
@@ -532,6 +553,8 @@ class GenesisClient:
         "not connected".
         """
         if self._sock is None:
+            if self._closing:
+                raise GenesisConnectionError("client is closing")
             if not self._ever_connected:
                 raise GenesisConnectionError("not connected — call connect() first")
             self._connect()
@@ -552,6 +575,8 @@ class GenesisClient:
         control channel: only a previously-connected client reopens.
         """
         if self._read_sock is None:
+            if self._closing:
+                raise GenesisConnectionError("client is closing")
             if not self._ever_connected:
                 raise GenesisConnectionError("not connected — call connect() first")
             self._connect_read()
@@ -830,9 +855,16 @@ class GenesisClient:
                 # for good leaves nothing to reconnect to. Fail
                 # quietly instead of logging a warning that can only
                 # end in failure — mirrored to her feed, it reads as
-                # a crash on her way out. TCP clients have no socket
-                # file to check — the connect itself is the probe.
-                if self.socket_path is not None and not os.path.exists(self.socket_path):
+                # a crash on her way out. A closing client takes the
+                # same quiet path even while the socket file still
+                # exists: disconnect() races in-flight commands on
+                # every draining thread, and each must not report a
+                # reconnect the teardown already made futile. TCP
+                # clients have no socket file to check — the connect
+                # itself is the probe.
+                if self._closing or (
+                    self.socket_path is not None and not os.path.exists(self.socket_path)
+                ):
                     raise GenesisConnectionError(f"connection lost: {e}") from e
                 # Name the command — a bare "timed out" hides
                 # which request was stalled on the daemon.

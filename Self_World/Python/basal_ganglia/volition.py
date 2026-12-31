@@ -560,46 +560,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
 
         return ready
 
-    def _emit_volition_thought(
-        self,
-        concept_seeds: tuple[str, ...],
-        thought_type: str,
-    ) -> None:
-        """Emit a volition thought composed from its own understanding.
-
-        Tries to compose a thought about the activity from its concept
-        network knowledge using the ThoughtComposer. If it doesn't
-        understand the concept well enough to articulate it, it stays
-        silent — the urge still drives the action, it just doesn't
-        verbalize it.
-
-        Includes a dedup check: if it's said something similar about
-        the same concept recently, it stays silent rather than
-        repeating itself. This prevents the "noise relates to brain"
-        loop where the same concept's edges are recited every few
-        seconds with slightly different verb synonyms.
-        """
-        try:
-            emotion = self.feel()
-            for seed in concept_seeds:
-                concept = self.brain.frontal.network.get_concept(seed)
-                if concept is None or concept.confidence < 0.3:
-                    continue
-                thought = self.brain.frontal.composer.compose_about(seed, emotion, focused=True)
-                if thought and thought.content and thought.confidence > 0.3:
-                    # Dedup check — don't repeat what it just said about
-                    # this concept. The composer's has_said_similar is only
-                    # called for non-focused thoughts, but volition thoughts
-                    # use focused=True (to skip reasoning tangents). We check
-                    # here instead to prevent the same concept's edges being
-                    # recited every few seconds.
-                    if self.brain.frontal.composer.has_said_similar(seed, thought.content):
-                        continue
-                    self._emit_live_thought(thought_type, thought.content)
-                    return
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._emit_volition_thought: {e!r}")
-
     def _perform_learn(self) -> None:
         """Run one bounded learner step for the selected learn urge.
 
@@ -623,10 +583,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 return  # ion strain — protective rest, encoding waits
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_learn: {e!r}")
-        self._emit_volition_thought(
-            ("learning", "curiosity", "understanding"),
-            "thinking",
-        )
         self.learner.volition_grant()
 
     def _perform_learn_code(self) -> None:
@@ -653,17 +609,19 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 return  # ion strain — protective rest, encoding waits
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_learn_code: {e!r}")
-        self._emit_volition_thought(
-            ("code", "self", "learning", "introspection"),
-            "thinking",
-        )
         try:
             # investigate=True — the bout picks files by expected
             # information value (uncertainty, dependency impact,
             # retention loss) rather than walk order: she studies
             # what she understands least, which is what the urge
-            # is actually for.
-            self.learn_code(max_files=_LEARN_CODE_BOUT, investigate=True)
+            # is actually for. should_stop lets a shutdown abandon
+            # the bout at a file boundary instead of holding the
+            # metronome join open through the whole study session.
+            self.learn_code(
+                max_files=_LEARN_CODE_BOUT,
+                investigate=True,
+                should_stop=lambda: not getattr(self, "_running", True),
+            )
             self.world.it_acted("studied its own source")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_learn_code: {e!r}")
@@ -722,10 +680,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_act: {e!r}")
 
-        self._emit_volition_thought(
-            ("action", "tools", "doing", "agency"),
-            "thinking",
-        )
         agency = getattr(self, "agency", None)
         if agency is None:
             return
@@ -764,10 +718,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_research: {e!r}")
 
-        self._emit_volition_thought(
-            ("mathematics", "problem", "proof", "identity"),
-            "thinking",
-        )
         try:
             report = self._research_workbench().work()
         except Exception as e:  # noqa: BLE001
@@ -832,7 +782,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_improve: {e!r}")
 
-        self._emit_volition_thought(("improvement", "progress", "better"), "thinking")
         try:
             # 1. Generate proposals — each one is a potential
             #    experiment. These include its own ideas and refactors.
@@ -924,10 +873,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             except (OSError, ConnectionError, RuntimeError) as e:
                 logger.debug(f"mind.volition._perform_safeguard: {e!r}")
 
-        self._emit_volition_thought(
-            ("self", "protection", "memory", "body"),
-            "thinking",
-        )
         try:
             if self._save_state():
                 self._autosave_failures = 0  # noqa: V101 — read by brainstem/lifecycle.py + metronome.py
@@ -1001,10 +946,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         from Inner_World.Python.field_probe import grant_emission
 
         grant_emission(_RESONATE_WINDOW_S)
-        self._emit_volition_thought(
-            ("field", "body", "voice", "world"),
-            "resonating",
-        )
 
     def _public_share(self, text: str) -> None:
         """Post an utterance to her public channel — one outbound act.
@@ -1208,9 +1149,8 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             # The percept gets a voice when it holds something — a
             # scene with faces, objects, or motion, or a look that
             # failed outright. A mundane unchanged glance stays
-            # silent; the generic "looking" thought covers the act.
-            if not self._report_look(scene, nerve):
-                self._emit_volition_thought(("vision", "seeing", "looking"), "looking")
+            # silent.
+            self._report_look(scene, nerve)
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_look: {e!r}")
 
@@ -1285,7 +1225,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 return
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_play: {e!r}")
-        self._emit_volition_thought(("game", "play", "fun"), "playing")
         self._emit_live_thought("play", arcade.play())
 
     def _perform_meditate(self) -> None:
@@ -1304,7 +1243,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         """
         if self.is_resting or self._is_teaching:
             return
-        self._emit_volition_thought(("meditation", "rest", "calm"), "thought")
         self._self_meditate()
 
     def draw(self) -> str | None:
@@ -1416,12 +1354,10 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     def _perform_draw(self) -> None:
         """Draw because the creative urge crossed its threshold.
 
-        Volition wrapper around :meth:`draw` — emits a volition
-        thought, then paints a full sitting. Nothing prescribes the
-        subject, the colors, the tools, or the marks; the finished
-        piece lands in :meth:`_on_drawing_finished`.
+        Volition wrapper around :meth:`draw` — paints a full sitting.
+        Nothing prescribes the subject, the colors, the tools, or the
+        marks; the finished piece lands in :meth:`_on_drawing_finished`.
         """
-        self._emit_volition_thought(("drawing", "art", "expression", "creativity"), "creating")
         if self.draw() is not None:
             try:
                 self.world.it_acted("sat down to draw", detail="painted a sitting")
@@ -1513,11 +1449,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 return
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_create: {e!r}")
-
-        self._emit_volition_thought(
-            ("creation", "project", "code", "building"),
-            "creating",
-        )
 
         # Pick a topic from its concept network — something it's
         # curious about. Use the curiosity engine's queue if it has
@@ -1730,10 +1661,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_introspect: {e!r}")
 
-        self._emit_volition_thought(
-            ("introspection", "self", "understanding", "reflection"),
-            "thinking",
-        )
         self.self_invoke("/introspect")
 
     def _perform_self_sleep(self) -> None:
@@ -1767,10 +1694,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 mel < WAKE_RESCUE_MELATONIN or getattr(self, "_last_wake_user_initiated", False)
             ):
                 return
-        self._emit_volition_thought(
-            ("sleep", "rest", "tiredness", "dreaming"),
-            "thought",
-        )
         self.self_invoke("/sleep")
 
     def _perform_self_mission(self) -> None:
@@ -1793,10 +1716,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         if topic is None:
             return
 
-        self._emit_volition_thought(
-            ("mission", "direction", "purpose", "intention"),
-            "thought",
-        )
         self.self_invoke("/mission", args=topic)
 
     def _self_meditate(self) -> None:
@@ -1833,8 +1752,4 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             return
         if not self.close_eyes():
             return
-        self._emit_volition_thought(
-            ("eyes", "vision", "rest", "darkness"),
-            "thought",
-        )
         self._eyes_rest_until = time.monotonic() + _REST_EYES_HOLD_S
