@@ -2460,7 +2460,7 @@ class FieldState:
 
     ``consensus`` is that barycenter — the "where the organism sits"
     coordinate. ``disagreement`` is the Fréchet variance about it —
-    measured incoherence in latent² units (≈0.1 halves the body's
+    measured incoherence in latent² units (≈0.3 halves the body's
     published precision). ``temperature`` is the field's thermal
     state — disagreement plus the physical bath (the silicon's own
     measured timing fluctuation), cooling at its own rate.

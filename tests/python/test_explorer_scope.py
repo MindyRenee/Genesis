@@ -380,7 +380,9 @@ def test_private_key_block_learned(tmp_path) -> None:
     )
     ex = _explorer(tmp_path / "proj", roots=["/"])
 
-    assert ex.explore_file(str(f)).file_type != "sealed"
+    result = ex.explore_file(str(f))
+    assert result is not None
+    assert result.file_type != "sealed"
 
 
 # ── encodings ────────────────────────────────────────────────────────
@@ -460,7 +462,9 @@ def test_quoted_secret_with_space_learned(tmp_path) -> None:
     )
     ex = _explorer(tmp_path / "proj", roots=["/"])
 
-    assert ex.explore_file(str(f)).file_type != "sealed"
+    result = ex.explore_file(str(f))
+    assert result is not None
+    assert result.file_type != "sealed"
 
 
 def test_bare_token_key_learned(tmp_path) -> None:
@@ -471,4 +475,6 @@ def test_bare_token_key_learned(tmp_path) -> None:
     )
     ex = _explorer(tmp_path / "proj", roots=["/"])
 
-    assert ex.explore_file(str(f)).file_type != "sealed"
+    result = ex.explore_file(str(f))
+    assert result is not None
+    assert result.file_type != "sealed"

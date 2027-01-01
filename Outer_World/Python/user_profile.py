@@ -83,7 +83,7 @@ class UserProfile:
     )
 
     @staticmethod
-    def _norm_handle(handle: str) -> str:
+    def _norm_handle(handle: object) -> str:
         """Canonical form of a channel handle for identity matching.
 
         Handles arrive decorated — ``@name``, ``Name#1234``, mixed
@@ -144,7 +144,7 @@ class UserProfile:
                 self.aliases.append(stripped)
                 self.save()
 
-    def is_user(self, handle: str) -> bool:
+    def is_user(self, handle: object) -> bool:
         """Whether *handle* names her person — name or any alias.
 
         The identity question every channel asks: "is this her?" A

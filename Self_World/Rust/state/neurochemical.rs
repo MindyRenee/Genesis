@@ -2254,7 +2254,7 @@ impl NeurochemicalVector {
     ///
     /// Adenosine is Process S: its level is the organism's memory of
     /// time spent awake, and only the dedicated mechanism may reduce
-    /// it (glymphatic clearance during sleep, offline rest). External
+    /// it (glymphatic clearance during sleep). External
     /// impulses may *add* pressure — the mind's heartbeat reports
     /// metabolic work that way — but no impulse may subtract it. A
     /// periodic "stay alert" or post-wake "purge" impulse cannot tell
@@ -2880,92 +2880,6 @@ impl NeurochemicalVector {
         self.emergent_phase = self.compute_phase() as u8;
     }
 
-    /// One-time wake recovery boost for daemon restart.
-    ///
-    /// When the daemon restarts with a persisted state from a previous
-    /// session, neurochemicals may be depleted (BDNF, dopamine, serotonin)
-    /// from prior stress or activity. The homeostatic recovery is slow
-    /// (second-order dynamics), so the system can stay in a "guarded"
-    /// emotional state for minutes after restart even though there is
-    /// no ongoing stress.
-    ///
-    /// This method gives depleted neurotransmitters (not stress hormones)
-    /// a one-time boost toward baseline when cortisol is low (no ongoing
-    /// stress). It is biologically grounded: after sleep, the brain
-    /// rapidly restores depleted neurochemicals. A daemon restart is
-    /// analogous to waking up.
-    ///
-    /// Stress hormones (cortisol, CRH) are NOT boosted — they have no
-    /// homeostatic set-point and should stay at zero when there is no
-    /// stressor.
-    ///
-    /// `network` is the sleep-wake populations' current levels — the
-    /// recompute after the boost must read arousal off the body's own
-    /// switch, not the chemistry-only fallback.
-    pub fn wake_recovery(&mut self, network: NetworkLevels) {
-        let cort = self.chemicals[crate::neurochemical::cortisol::INDEX].level;
-        // Only recover if there is no ongoing stress. The gate is the
-        // stress-phase boundary — cortisol's reachable envelope tops
-        // out around ~0.08, so the previous 0.3 could never block.
-        if cort > STRESS_CORTISOL_GATE {
-            return;
-        }
-        // Boost depleted neurotransmitters toward baseline and
-        // resensitize downregulated receptors. A daemon restart is
-        // analogous to waking up — after sleep, the brain rapidly
-        // restores depleted neurochemicals and resensitizes receptors
-        // that were downregulated by sustained high levels in the
-        // previous session.
-        for (i, chem) in self.chemicals.iter_mut().enumerate() {
-            // Skip stress hormones — they have no baseline and should
-            // stay at zero when there is no stressor.
-            if matches!(
-                i,
-                crate::neurochemical::cortisol::INDEX | crate::neurochemical::crh::INDEX
-            ) {
-                continue;
-            }
-            let baseline = chem.baseline;
-            let level = chem.level;
-            let genetic = crate::neurochemical::spec::spec(i).baseline;
-            // Boost depleted levels toward baseline.
-            if level < baseline {
-                let gap = baseline - level;
-                chem.level = level + gap * 0.5;
-                chem.velocity = 0.0;
-            } else if level < genetic * 0.9 {
-                // Baseline has drifted down with the level. Boost
-                // toward the genetic baseline instead.
-                let gap = genetic - level;
-                chem.level = level + gap * 0.5;
-                chem.baseline = genetic;
-                chem.velocity = 0.0;
-            }
-            // Resensitize receptors toward their default state. A
-            // daemon restart is analogous to waking up — after sleep,
-            // the brain rapidly restores receptor sensitivity and
-            // reverses desensitization/internalization that built up
-            // from sustained high levels in the previous session.
-            // Move each adaptation factor 50% of the way back to 1.0.
-            let sensitivity = chem.receptor_sensitivity;
-            if sensitivity < 0.9 {
-                chem.receptor_sensitivity = sensitivity + (1.0 - sensitivity) * 0.5;
-            }
-            let desens = chem.desensitization_factor;
-            if desens < 0.9 {
-                chem.desensitization_factor = desens + (1.0 - desens) * 0.5;
-            }
-            let intern = chem.internalization_factor;
-            if intern < 0.9 {
-                chem.internalization_factor = intern + (1.0 - intern) * 0.5;
-            }
-        }
-        // Recompute derived fields (effective levels, arousal, valence,
-        // plasticity_gate, phase) from the boosted levels and
-        // resensitized receptors, on the body's own arousal readout.
-        self.recompute_derived_with_network(network);
-    }
-
     /// Recompute all derived fields using the default tick time scale.
     pub fn recompute_derived(&mut self) {
         self.recompute_derived_with_dt(1.0, None);
@@ -3000,7 +2914,7 @@ impl NeurochemicalVector {
         // derived state used to overwrite a network-stamped NREM/REM
         // with a waking phase on every recompute_derived call (the
         // inference-feedback pass in advance_neuro, the impulse and
-        // baseline IPC handlers, wake_recovery), so the wire never
+        // baseline IPC handlers), so the wire never
         // showed the body as asleep — the mind ran conversation while
         // the network sat in NREM and adenosine stayed pinned at its
         // clearance floor. Only apply_network_phase may enter or exit

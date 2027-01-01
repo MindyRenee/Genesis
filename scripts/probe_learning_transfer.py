@@ -60,7 +60,7 @@ def make_engine(data_dir: str | None = None) -> tuple[CognitionEngine, ConceptNe
     client.connect()
     self_model = SelfModel()
     network = ConceptNetwork()
-    memory = MemorySystem(client, network=network, get_emotion=lambda: None)
+    memory = MemorySystem(client, network=network)
     language = GenerativeLanguage(self_model, seed=1, network=network)
     engine = CognitionEngine(
         client=client,

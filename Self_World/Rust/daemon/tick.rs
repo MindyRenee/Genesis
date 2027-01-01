@@ -153,15 +153,15 @@ pub const SLEEP_RECEPTOR_RESENSITIZATION_RATE: f32 = 0.001;
 ///
 /// Calibrated to the field's measured operating envelope on the
 /// stereographic sphere (examples/field_remeasure.rs): bounded
-/// distances keep the fibers closer — standing disagreement on a
-/// quiet host measures ~0.07–0.08 where the unbounded ball let it
-/// sit ~0.2–0.3, and a sustained incoherence excursion peaks
-/// ~0.15, so the old d≳0.5 excursion band is geometrically
-/// unreachable. At 0.15 the standing band attenuates ~33% —
-/// matching the original intent — while a genuine excursion
-/// (d≳0.15) reaches the 0.5 floor: the field reports its noise
+/// distances keep the fibers closer than the unbounded ball did
+/// (~0.2–0.3), but the standing band has drifted up since the
+/// sphere landed — a quiet host now measures mean ~0.17, p50
+/// ~0.15, p95 ~0.37, max ~0.53 over one model hour. At 0.30 the
+/// standing median attenuates ~33% — matching the original intent
+/// — while a genuine excursion (d≳0.30, well above the typical
+/// band) reaches the 0.5 floor: the field reports its noise
 /// without halving confidence as a baseline.
-const DISAGREEMENT_PRECISION_SCALE: f64 = 0.15;
+const DISAGREEMENT_PRECISION_SCALE: f64 = 0.30;
 
 /// The field reports; it does not rule. Disagreement may halve the
 /// confidence the body publishes about itself — never silence it.

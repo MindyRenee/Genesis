@@ -545,7 +545,7 @@ def test_executive_studio_intention_runs_her_chosen_call(tmp_path) -> None:
     canvas = Canvas(data_dir=tmp_path / "drawings")
     register_studio_tools(loop.tools, canvas)
 
-    calls = [
+    calls: list[tuple[str, dict[str, Any]]] = [
         ("studio_sheet", {"width": 64, "height": 48}),
         ("studio_color", {"r": 20, "g": 80, "b": 160}),
         ("studio_stroke", {"points": "4,4; 40,30"}),
@@ -668,7 +668,7 @@ def test_live_tool_command_routes_through_self_invoke() -> None:
             self.calls.append((command, args))
             return "host: Genesis" if args else None
 
-    mind = _Stub()
+    mind: Any = _Stub()
     assert genesis_cli._COMMAND_HANDLERS["/tool"] is genesis_cli._cmd_tool
     assert "host: Genesis" in genesis_cli._cmd_tool(mind, "system_status")
     assert mind.calls == [("/tool", "system_status")]
@@ -712,7 +712,7 @@ def test_live_studio_command_routes_through_self_invoke() -> None:
             self.calls.append((command, args))
             return "new sheet 64x48" if args else None
 
-    mind = _Stub()
+    mind: Any = _Stub()
     assert genesis_cli._COMMAND_HANDLERS["/studio"] is genesis_cli._cmd_studio
     assert "new sheet 64x48" in genesis_cli._cmd_studio(mind, "studio_sheet width=64 height=48")
     assert mind.calls == [("/studio", "studio_sheet width=64 height=48")]
@@ -748,10 +748,12 @@ def test_act_once_does_not_paint_when_studio_is_open(tmp_path) -> None:
     loop.draw_once()
     assert loop.studio_command("studio_sheet width=64 height=48")
     assert loop.studio_command('studio_stroke points="5,5; 20,20"')
+    assert canvas.sheet is not None
     before = bytes(canvas.sheet._paint.get_data())
 
     result = loop.act_once()
     if result is not None:
         assert result.intention.kind not in {"studio", "draw"}
         assert not any(step.tool.startswith("studio_") for step in result.steps)
+    assert canvas.sheet is not None
     assert bytes(canvas.sheet._paint.get_data()) == before

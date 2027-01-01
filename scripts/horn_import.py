@@ -38,6 +38,7 @@ import struct
 import sys
 import zlib
 from pathlib import Path
+from typing import Any
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path[:0] = [str(REPO)]
@@ -246,7 +247,13 @@ def main() -> None:
     seen_long_text: set[bytes] = set()
     alloc = ALLOC_BASE
     manifest_path = DATA_DIR / "horn_import_manifest.jsonl"
-    stats = {"kept_id": 0, "remapped": 0, "dupes": 0, "imported": 0, "sources": {}}
+    stats: dict[str, Any] = {
+        "kept_id": 0,
+        "remapped": 0,
+        "dupes": 0,
+        "imported": 0,
+        "sources": {},
+    }
     manifest = manifest_path.open("a")
 
     sources = discover_sources()

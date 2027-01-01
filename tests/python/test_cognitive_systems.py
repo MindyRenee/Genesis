@@ -6,6 +6,7 @@ working memory, columnar math.
 
 import logging
 import time
+from typing import Any
 
 import pytest
 
@@ -3025,7 +3026,7 @@ def test_volition_selects_one_act_synchronously() -> None:
 
     improve = Mock()
     speech = Mock()
-    holder = VolitionMixin()
+    holder: Any = VolitionMixin()
     holder._suppress_volition = False
     holder._running = True
     holder._filter_ready_urges = lambda ready: ready
@@ -3061,7 +3062,7 @@ def test_seeded_channel_knowledge() -> None:
     from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, RelationType
 
     net = ConceptNetwork()
-    standin = SimpleNamespace(network=net)
+    standin: Any = SimpleNamespace(network=net)
     FrontalLobe._seed_self_concepts(standin)
     FrontalLobe._seed_self_edges(standin)
 
@@ -3081,8 +3082,10 @@ def test_seeded_channel_knowledge() -> None:
         e.target == channel.id and e.relation == RelationType.AGENT_PATIENT
         for e in net.get_edges("public")
     )
+    social_media = net.get_concept("social media")
+    assert social_media is not None
     assert any(
-        e.target == net.get_concept("social media").id and e.relation == RelationType.IS_A
+        e.target == social_media.id and e.relation == RelationType.IS_A
         for e in net.get_edges("channel")
     )
     # The seed models the webhook-only floor — she speaks, they

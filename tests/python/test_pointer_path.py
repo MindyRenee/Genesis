@@ -10,6 +10,7 @@ travelling the body's path.
 from __future__ import annotations
 
 import struct
+from typing import Any
 
 from Self_World.Python.genesis_client.protocol import (
     GET_POINTER_PATH,
@@ -59,7 +60,7 @@ def test_client_pointer_path_asks_the_body() -> None:
         return data
 
     client = object.__new__(GenesisClient)
-    client._request = fake_request  # type: ignore[attr-defined]
+    client._request = fake_request  # type: ignore[method-assign, assignment]
     got = client.pointer_path(0, 0, 400, 300)  # type: ignore[attr-defined]
     assert got == points
     assert calls == [(68, struct.pack("<iiii", 0, 0, 400, 300))]
@@ -74,15 +75,15 @@ def test_client_pointer_path_none_when_body_silent() -> None:
         raise ConnectionError("no body")
 
     client = object.__new__(GenesisClient)
-    client._request = raise_request  # type: ignore[attr-defined]
+    client._request = raise_request  # type: ignore[method-assign, assignment]
     assert client.pointer_path(0, 0, 1, 1) is None  # type: ignore[attr-defined]
 
 
 class _FakeRegistry:
     def __init__(self) -> None:
-        self.tools: dict[str, object] = {}
+        self.tools: dict[str, Any] = {}
 
-    def register(self, tool: object) -> None:
+    def register(self, tool: Any) -> None:
         self.tools[tool.name] = tool.run  # type: ignore[attr-defined]
 
 
@@ -113,17 +114,17 @@ def _travel_cases(path_client: _FakePathClient) -> list[tuple[int, int]]:
     if "Xlib" not in sys.modules:
         fake_xlib = types.ModuleType("Xlib")
         fake_x = types.ModuleType("Xlib.X")
-        fake_x.MotionNotify = 5
-        fake_x.ButtonPress = 4
-        fake_x.ButtonRelease = 6
-        fake_xlib.X = fake_x
+        fake_x.MotionNotify = 5  # type: ignore[attr-defined]
+        fake_x.ButtonPress = 4  # type: ignore[attr-defined]
+        fake_x.ButtonRelease = 6  # type: ignore[attr-defined]
+        fake_xlib.X = fake_x  # type: ignore[attr-defined]
         sys.modules["Xlib"] = fake_xlib
         sys.modules["Xlib.X"] = fake_x
 
     fed: list[tuple[int, int]] = []
 
     class FakeXTest:
-        def fake_input(self, _d: object, _kind: int, **kw: object) -> None:
+        def fake_input(self, _d: object, _kind: int, **kw: Any) -> None:
             fed.append((int(kw["x"]), int(kw["y"])))
 
     desktop._xtest = lambda: FakeXTest()  # type: ignore[attr-defined]

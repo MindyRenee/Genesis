@@ -509,10 +509,11 @@ def test_field_coherence_is_measured_evidence():
     guarded monotonically — mood-as-precision (Clark & Friston 2018):
     internal incoherence is a felt signal, not telemetry.
 
-    The fibers' standing disagreement on a quiet host is ~0.2–0.3 by
-    construction — three different signal families projected onto
-    shared latent axes, so the sweep runs from that measured floor up
-    through a genuine incoherence excursion."""
+    The fibers' standing disagreement on a quiet host measures
+    mean ~0.17, p50 ~0.15, max ~0.53 (examples/field_remeasure.rs)
+    — three different signal families projected onto shared latent
+    axes — so the sweep runs from that measured floor up through a
+    genuine incoherence excursion."""
     from itertools import pairwise
 
     from Self_World.Python.limbic_system.emotion import membership_field
@@ -525,8 +526,8 @@ def test_field_coherence_is_measured_evidence():
     summary = _summary(0.5, 0.4)
     unsettled, guarded = [], []
     for k in range(6):
-        d = 0.2 + k * 0.12  # sweeps the standing floor → a real excursion
-        norm = 0.3 + k * 0.08
+        d = 0.15 + k * 0.15  # sweeps the standing floor → a real excursion
+        norm = 0.30 + k * 0.12
         m = membership_field(summary, field_state=_Field(d, norm))
         unsettled.append(m[EmotionCategory.UNSETTLED])
         guarded.append(m[EmotionCategory.GUARDED])
@@ -551,7 +552,7 @@ def test_field_state_absent_drops_coherence_terms():
     absent = membership_field(summary)
     coherent = membership_field(summary, field_state=_Field())
     incoherent = membership_field(
-        summary, field_state=type("F", (), {"disagreement": 0.7, "consensus_norm": 0.7})()
+        summary, field_state=type("F", (), {"disagreement": 0.9, "consensus_norm": 0.9})()
     )
     # An absent channel is not a zero channel.
     assert absent != coherent
@@ -563,9 +564,9 @@ def test_precedence_residual_floor_does_not_claim_generic():
     """Sigmoid evidence never reads zero — a deep region carries a
     residual tail even on a clean substrate. That tail must not claim
     precedence: at the field's measured operating floor (standing
-    disagreement ~0.26, normal plasticity, resting cortisol, positive
-    valence) no guarded evidence is established, so the generic
-    positive default keeps the label."""
+    disagreement ~0.15–0.5, normal plasticity, resting cortisol,
+    positive valence) no guarded evidence is established, so the
+    generic positive default keeps the label."""
     from Self_World.Python.limbic_system.emotion import membership_field
 
     class _Field:
@@ -600,8 +601,8 @@ def test_precedence_established_excursions_still_mask():
     assert emo.intensity > 0.7
 
     class _HotField:
-        disagreement = 0.75
-        consensus_norm = 0.7
+        disagreement = 0.9
+        consensus_norm = 0.9
 
     emo2 = assess_emotion(summary, {"cortisol": 0.015}, field_state=_HotField())
     assert emo2.category in (EmotionCategory.GUARDED, EmotionCategory.UNSETTLED)

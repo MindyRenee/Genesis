@@ -383,29 +383,6 @@ fn main() {
         genesis::outer_world::field::provenance_fingerprint()
     );
 
-    // ── Wake recovery ──
-    // If the daemon opened an existing state file (restart, not first
-    // run), depleted neurochemicals from the previous session persist
-    // and the slow homeostatic recovery keeps it "guarded" for
-    // minutes. Give depleted neurotransmitters a one-time boost toward
-    // baseline when cortisol is low (no ongoing stress). This is
-    // biologically grounded: after sleep, the brain rapidly restores
-    // depleted neurochemicals. A daemon restart is analogous to
-    // waking up.
-    if !mmap.was_created() {
-        let now_ms = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_millis() as u64)
-            .unwrap_or(0);
-        if let Err(e) = mmap.modify(now_ms, |state| {
-            state
-                .neurochemicals
-                .wake_recovery(genesis::state::sleep_network::levels(&state.sleep_network));
-        }) {
-            eprintln!("[genesis] WARNING: wake recovery failed: {e}");
-        }
-    }
-
     // Wrap the LTM in a mutex for shared access between IPC handlers.
     let ltm = Arc::new(Shared::new(ltm));
     let stm = Arc::new(stm);

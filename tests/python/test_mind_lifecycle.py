@@ -1089,14 +1089,15 @@ def test_daemon_restart_during_sleep_re_drives_body() -> None:
         mind = _make_mind_meditation(data_dir)
         sock = os.path.join(data_dir, "daemon.sock")
         Path(sock).touch()
-        mind.client = _RestartClient(sock)  # type: ignore[assignment]
+        client = _RestartClient(sock)
+        mind.client = client  # type: ignore[assignment]
         mind._is_sleeping = True
         mind._body_sleep_confirmed = True
         mind._daemon_socket_inode = 1  # the previous daemon's inode
 
         mind._check_sleep_sync()
 
-        assert mind.client.impulses, "daemon restart under sleep must re-send onset chemistry"
+        assert client.impulses, "daemon restart under sleep must re-send onset chemistry"
         assert mind._last_sleep_attempt > 0
         assert not mind._body_sleep_confirmed, (
             "desync trackers reset — the uncrossed phase is an onset, not a wake"

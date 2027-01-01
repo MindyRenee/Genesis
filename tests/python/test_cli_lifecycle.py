@@ -5,6 +5,7 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from typing import Any
 from unittest.mock import Mock, patch
 
 import pytest
@@ -378,7 +379,7 @@ def test_status_after_startup_reads_firing_from_interoception() -> None:
         def brain_waves(self):
             return None
 
-    mind = _StartedMind()
+    mind: Any = _StartedMind()
     out = genesis_cli._cmd_status(mind, "")
     assert "Genesis Status" in out
     assert mind._firing_status() == {"subsystems": [], "modules": []}
@@ -446,7 +447,7 @@ def test_status_after_startup_reads_attention_from_frontal() -> None:
         def brain_waves(self):
             return None
 
-    mind = _StartedMind()
+    mind: Any = _StartedMind()
     out = genesis_cli._cmd_status(mind, "")
     assert "Genesis Status" in out
     status = mind.status()

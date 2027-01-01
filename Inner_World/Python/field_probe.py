@@ -84,9 +84,18 @@ from typing import TYPE_CHECKING, Any
 logger = logging.getLogger(__name__)
 
 if TYPE_CHECKING:  # pragma: no cover
+    from typing import Protocol
+
     from Inner_World.Python.brain_waves import BrainWave
-    from Self_World.Python.genesis_client import GenesisClient
     from Self_World.Python.genesis_client.types import FieldProbeSignature
+
+    class _ProbeClient(Protocol):
+        """The one channel ``apply_field_stimulus`` reads — any client
+        that can answer ``get_field_probe`` qualifies (the daemon
+        client, or a test double)."""
+
+        def get_field_probe(self) -> FieldProbeSignature | None: ...
+
 
 # Provenance marker — one letter of the creator lattice (see
 # PROVENANCE.md).
@@ -547,7 +556,7 @@ def _emission_reading() -> tuple[list[float] | None, float | None]:
     return spectrum, centroid
 
 
-def apply_field_stimulus(client: GenesisClient) -> bool:
+def apply_field_stimulus(client: _ProbeClient) -> bool:
     """Inject the live real-physics channel as wave stimulus.
 
     The daemon's field signature (throughput, jitter, P-states,

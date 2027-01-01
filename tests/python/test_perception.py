@@ -731,7 +731,6 @@ class TestBuildScene:
             {},
             [],
             0,
-            None,
         )
         assert scene.status == "ok"
         assert scene.objects == []
@@ -758,7 +757,6 @@ class TestBuildScene:
             {"chair": "brown"},
             [],
             0,
-            None,
         )
         assert len(scene.objects) == 1
         assert scene.objects[0]["name"] == "chair"
@@ -782,7 +780,6 @@ class TestBuildScene:
             {"oven": "gray"},
             [],
             0,
-            None,
         )
         assert scene.objects[0]["name"] == "oven"
         assert scene.objects[0]["color"] == ""
@@ -804,7 +801,6 @@ class TestBuildScene:
             {"person": "gray"},
             ["alice"],
             0,
-            None,
         )
         assert scene.faces == ["alice"]
         assert scene.objects == []
@@ -833,7 +829,6 @@ class TestBuildScene:
             {"chair": "brown"},
             [],
             0,
-            None,
         )
         assert len(scene.objects) == 1
 
@@ -861,7 +856,6 @@ class TestBuildScene:
             {"laptop": "gray", "cup": "blue"},
             [],
             0,
-            None,
         )
         names = [o["name"] for o in scene.objects]
         assert names == ["laptop", "cup"]
@@ -891,7 +885,6 @@ class TestBuildScene:
             {},
             [],
             0,
-            None,
         )
         assert scene.light_direction == "left"
 
@@ -911,7 +904,6 @@ class TestBuildScene:
             {},
             [],
             0,
-            None,
         )
         assert scene.light_direction == ""
 
@@ -939,7 +931,6 @@ class TestBuildScene:
             {},
             [],
             0,
-            None,
         )
         assert scene.light_direction == "right"
 
@@ -951,7 +942,6 @@ class TestBuildScene:
             {},
             [],
             0,
-            None,
         )
         assert scene.warmth == "warm"
         assert scene.dominant_color == "orange"
@@ -973,7 +963,6 @@ class TestBuildScene:
             {"cup": "blue"},
             ["alice"],
             0,
-            None,
         )
         text = scene.memory_text()
         assert "cup" in text
@@ -1022,7 +1011,6 @@ class TestBuildScene:
             {},
             [],
             0,
-            None,
         )
         content = vocab.fill_slot(
             "content",
@@ -1042,7 +1030,6 @@ class TestBuildScene:
             {},
             ["alice"],
             1,
-            None,
         )
         content = vocab.fill_slot(
             "content",
@@ -1395,7 +1382,7 @@ class TestSpatialColorScene:
             "top": "gray",
             "bottom": "brown",
         }
-        scene = _build_scene(self._make_color_info(regions), [], {}, [], 0, None)
+        scene = _build_scene(self._make_color_info(regions), [], {}, [], 0)
         assert scene.color_regions["left"] == "green"
         meta = scene.as_metadata()
         assert meta["regions"]["left"] == "green"
@@ -1408,7 +1395,7 @@ class TestSpatialColorScene:
             "top": "gray",
             "bottom": "gray",
         }
-        scene = _build_scene(self._make_color_info(regions), [], {}, [], 0, None)
+        scene = _build_scene(self._make_color_info(regions), [], {}, [], 0)
         assert "left=blue" in scene.memory_text()
 
     def test_regions_reach_her_words(self) -> None:
@@ -1439,7 +1426,7 @@ class TestSpatialColorScene:
             "top": "gray",
             "bottom": "gray",
         }
-        scene = _build_scene(self._make_color_info(regions), [], {}, [], 0, None)
+        scene = _build_scene(self._make_color_info(regions), [], {}, [], 0)
         content = vocab.fill_slot(
             "content",
             {"vision_scene": scene.as_metadata()},

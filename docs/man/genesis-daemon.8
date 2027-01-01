@@ -417,7 +417,10 @@ first.
 .I $DATA_DIR/core_state.bin
 Memory-mapped
 .B CoreState
-(schema v5, file 4096 bytes), shared across processes.
+(schema v6, file 4096 bytes), shared across processes. Open
+publishes the persisted state untouched: restart neither restores
+nor decays neurochemistry — the circadian phase re-anchors to the
+wall clock and derived caches recompute, nothing else.
 .TP
 .I $DATA_DIR/stm_ring.bin
 Short-term memory ring buffer.

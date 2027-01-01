@@ -22,6 +22,7 @@ from __future__ import annotations
 import re
 from functools import lru_cache
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -49,7 +50,7 @@ def _rust_files_by_chemical() -> dict[str, Path]:
     return out
 
 
-def _rust_file(spec: object) -> Path:
+def _rust_file(spec: Any) -> Path:
     files = _rust_files_by_chemical()
     path = files.get(spec.name)
     assert path is not None, f"no Rust spec module declares NAME = {spec.name!r}"
@@ -70,7 +71,7 @@ def _rust_pair(path: Path, name: str) -> tuple[float, float] | None:
     return (float(match.group(1)), float(match.group(2))) if match else None
 
 
-def _specs_by_class() -> dict[str, object]:
+def _specs_by_class() -> dict[str, Any]:
     """Spec instances keyed by class name, via the atlas sources."""
     import importlib
 

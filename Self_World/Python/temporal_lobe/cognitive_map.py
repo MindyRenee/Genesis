@@ -92,7 +92,7 @@ _SR_GAMMA = 0.9
 _CONTEXT_MATCH = 0.6
 
 
-def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+def _snapshot[T](source: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8) -> list[T]:
     """Materialize a collection that other threads may be mutating.
 
     ``save_state`` runs on the autosave/shutdown thread while the
@@ -102,6 +102,7 @@ def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
     point-in-time copy. Mirrors the helper in
     ``infrastructure/persistence.py``.
     """
+    fn = source if callable(source) else lambda: source
     for _ in range(attempts - 1):
         try:
             return list(fn())
@@ -648,19 +649,19 @@ class CognitiveMap:
                 {
                     "from": src,
                     "action": act,
-                    "to": {str(k): v for k, v in _snapshot(lambda dst=dst: dst.items())},
+                    "to": {str(k): v for k, v in _snapshot(dst.items)},
                 }
                 for (src, act), dst in _snapshot(lambda: ctx.transitions.items())
             ],
             "contents": {
-                str(pid): {str(k): v for k, v in _snapshot(lambda cnt=cnt: cnt.items())}
+                str(pid): {str(k): v for k, v in _snapshot(cnt.items)}
                 for pid, cnt in _snapshot(lambda: ctx.contents.items())
             },
             "anchors": [
                 {
                     "color": a.color,
                     "cell": list(a.cell),
-                    "episodes": sorted(_snapshot(lambda a=a: a.episodes)),
+                    "episodes": sorted(_snapshot(a.episodes)),
                 }
                 for a in _snapshot(lambda: ctx.anchors.values())
             ],

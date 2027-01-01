@@ -482,21 +482,23 @@ BORED_NE = 0.27
 # supports calm.
 #
 #   FIELD_INCOHERENT: disagreement above this means the major
-#     systems are telling different stories. Recalibrated to the
-#     field's measured operating envelope — the body/prediction/
-#     agency fibers carry structurally different projections and
-#     stand ~0.18–0.30 apart even when healthy, so the old 0.05
-#     boundary read the ordinary operating point as chronic
-#     incoherence. 0.45 sits well above that floor: the field reads
-#     incoherence on real excursions, not its baseline tension.
+#     systems are telling different stories. Calibrated to the
+#     field's measured envelope (examples/field_remeasure.rs —
+#     quiet host, one model hour): standing disagreement runs
+#     mean ~0.17, p50 ~0.15, p95 ~0.37, max ~0.53. 0.60 sits just
+#     above that envelope — the field reads incoherence on real
+#     excursions, not its baseline tension.
+#   FIELD_INCOHERENT_SURGE: disagreement beyond this is a strong
+#     incoherence surge — the hidden-stress substrate for guarded
+#     and anxious. ~0.8 is well clear of the standing max (~0.53).
 #   FIELD_CENTER_DISPLACED: consensus_norm above this means the
 #     organism's center of mass has moved well off nominal. The
-#     fibers' consensus ordinarily rides ~0.36–0.40 out of a ±0.61
-#     corner box, so the old 0.18 boundary fired at baseline. 0.55
-#     is most of the way to the corner — a real displacement, not
-#     the standing offset.
-FIELD_INCOHERENT = 0.45
-FIELD_CENTER_DISPLACED = 0.55
+#     consensus ordinarily rides ~0.33 (p50) out of a ±0.61 corner
+#     box, tailing to ~0.73 at the hour's max; 0.85 is a real
+#     displacement, not the standing offset.
+FIELD_INCOHERENT = 0.60
+FIELD_INCOHERENT_SURGE = 0.80
+FIELD_CENTER_DISPLACED = 0.85
 
 
 @dataclass(slots=True)
@@ -881,10 +883,9 @@ _FIELD_REGIONS: dict[EmotionCategory, _Region] = {
                     ("hi", "cortisol", GUARDED_CORTISOL, 0.008),
                     ("lo", "plasticity", PLASTICITY_LOW, 0.06),
                 ),
-                # The fibers stand ~0.2–0.3 apart at the honest
-                # operating point — a real incoherence excursion is
-                # disagreement well above that floor.
-                ("hi", "disagreement", 0.5, 0.10),
+                # Standing disagreement tops out ~0.53 on a quiet
+                # host — a real incoherence surge is well above that.
+                ("hi", "disagreement", FIELD_INCOHERENT_SURGE, 0.10),
             ),
             ("hi", "w_beta3", 0.15, 0.06),
         ),
@@ -930,7 +931,7 @@ _FIELD_REGIONS: dict[EmotionCategory, _Region] = {
                     ("hi", "cortisol", 0.04, 0.02),
                     ("hi", "w_beta3", 0.18, 0.06),
                 ),
-                ("hi", "disagreement", 0.5, 0.10),
+                ("hi", "disagreement", FIELD_INCOHERENT_SURGE, 0.10),
             ),
         ),
         weights=(1.5, 1.5, 0.4),

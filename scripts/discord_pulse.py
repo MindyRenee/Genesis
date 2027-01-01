@@ -34,7 +34,9 @@ import os
 import sys
 import time
 from collections import Counter
+from collections.abc import Iterable
 from pathlib import Path
+from typing import Any
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -155,7 +157,7 @@ def _edge_log_delta(data_dir: Path, state: dict) -> dict[str, int]:
 def _journal_delta(data_dir: Path, state: dict) -> dict[str, object]:
     """New journal lines since last post: last dream utterance + insight events."""
     path = data_dir / "cognitive_journal.jsonl"
-    out: dict[str, object] = {"dreams": 0, "insights": [], "last_dream": None}
+    out: dict[str, Any] = {"dreams": 0, "insights": [], "last_dream": None}
     if not path.exists():
         return out
     try:
@@ -184,7 +186,7 @@ def _journal_delta(data_dir: Path, state: dict) -> dict[str, object]:
                 if text:
                     last_dream = f'{kind}: "{text}"'
             elif text.startswith("insight"):
-                out["insights"].append(text)  # type: ignore[attr-defined]
+                out["insights"].append(text)
         out["last_dream"] = last_dream
     except OSError:
         logger.debug("journal delta read failed", exc_info=True)
@@ -210,6 +212,7 @@ def _concept_stats(data_dir: Path, state: dict) -> dict[str, int]:
             return {}
     net = doc.get("concept_network") or {}
     concepts = net.get("concepts") or doc.get("concepts") or {}
+    items: Iterable[Any]
     if isinstance(concepts, dict):
         items = concepts.values()
     elif isinstance(concepts, list):

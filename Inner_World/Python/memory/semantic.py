@@ -67,7 +67,7 @@ logger = logging.getLogger(__name__)
 __all__ = ["Fact", "Schema", "SemanticMemory"]
 
 
-def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+def _snapshot[T](source: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8) -> list[T]:
     """Materialize a collection that other threads may be mutating.
 
     ``to_dict`` can run on the autosave/shutdown thread while fact
@@ -77,6 +77,7 @@ def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
     ``memory.py``/``persistence.py`` (kept local to avoid a circular
     import).
     """
+    fn = source if callable(source) else lambda: source
     for _ in range(attempts - 1):
         try:
             return list(fn())
@@ -410,7 +411,7 @@ class Schema:
         if functions:
             lines.append(f"  functions: {', '.join(sorted(functions))}")
         if relations:
-            rel_str = ", ".join(f"{k} {sorted(_snapshot(lambda v=v: v))}" for k, v in relations)
+            rel_str = ", ".join(f"{k} {sorted(_snapshot(v))}" for k, v in relations)
             lines.append(f"  relations: {rel_str}")
         lines.append(f"  instances: {self.instances}, abstraction: {self.abstraction_level:.2f}")
         return "\n".join(lines)
@@ -1309,12 +1310,11 @@ class SemanticMemory:
                     # Schema sets keep growing while fact extraction runs
                     # on other threads — sorted() over a live set raises
                     # "Set changed size during iteration". Snapshot first.
-                    "parts": sorted(_snapshot(lambda s=s: s.parts)),
-                    "properties": sorted(_snapshot(lambda s=s: s.properties)),
-                    "functions": sorted(_snapshot(lambda s=s: s.functions)),
+                    "parts": sorted(_snapshot(s.parts)),
+                    "properties": sorted(_snapshot(s.properties)),
+                    "functions": sorted(_snapshot(s.functions)),
                     "relations": {
-                        k: sorted(_snapshot(lambda v=v: v))
-                        for k, v in _snapshot(lambda s=s: list((s.relations or {}).items()))
+                        k: sorted(_snapshot(v)) for k, v in _snapshot((s.relations or {}).items())
                     },
                     "instances": s.instances,
                     "abstraction_level": s.abstraction_level,

@@ -444,10 +444,10 @@ def test_speech_bound_intents_are_addressed() -> None:
         t = _thought("spontaneous")
         t.intent = intent
         assert t.is_addressed() is True, intent
-    for intent in (None, "reflect"):
+    for mute_intent in (None, "reflect"):
         t = _thought("spontaneous")
-        t.intent = intent
-        assert t.is_addressed() is False, intent
+        t.intent = mute_intent
+        assert t.is_addressed() is False, mute_intent
 
 
 def test_note_thought_accepts_explicit_vigilance() -> None:
@@ -496,7 +496,7 @@ def test_dream_chain_walks_past_its_anchor(monkeypatch) -> None:
     for step in range(4):
         il._advance_dream_chain(now + step)
 
-    topics = [t.metadata.get("topic") for t in il._thoughts]
+    topics = [t.metadata.get("topic") if t.metadata is not None else None for t in il._thoughts]
 
     assert len(topics) >= 2, f"chain too short to observe a walk: {topics}"
     assert not all(t == "alpha" for t in topics), (

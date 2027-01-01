@@ -1,6 +1,8 @@
 # Genesis — Python runtime dependencies
-# Versions float — bare names only. No pins, no bounds, no
-# lockfiles, no Dependabot — see CONTRIBUTING.md.
+# Versions float — bare names only. No pins, no bounds in this
+# file. The uv path keeps its committed resolution in uv.lock
+# (see pyproject.toml); this manifest is the pip-compatible
+# equivalent for non-uv installs — keep the two in sync.
 
 # Core
 numpy
@@ -71,3 +73,16 @@ arc-agi
 # `sys.executable -m pytest` (project creation, proposal
 # verification, self-checks), not just the dev suite.
 pytest
+
+# Rust/C toolchain — the venv's cargo/rustc shims come from the
+# rustup wheel; clippy is the lint gate (scripts/pre-commit.sh)
+# and clang provides the C toolchain + libclang bindgen needs
+# (scripts/cargo-env.sh). Inside the venv these shadow the user's
+# own toolchain on PATH.
+rustup
+clippy
+clang
+
+# Astronomy — declared in pyproject.toml for the uv path; listed
+# here so pip installs get the same environment.
+astropy

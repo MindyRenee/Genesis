@@ -47,6 +47,7 @@ import sqlite3
 import sys
 import time
 from pathlib import Path
+from typing import Any
 
 sys.path[:0] = [str(Path(__file__).resolve().parents[1])]
 
@@ -193,7 +194,7 @@ def score_batch(
     sim_r: list[list[int]],
     queries: list[str],
     top_k: int,
-) -> dict[str, float]:
+) -> dict[str, Any]:
     top1 = sum(1 for h, s in zip(horn_r, sim_r, strict=True) if h and s and h[0] == s[0])
     inc_recall = sum(1 for h, s in zip(horn_r, sim_r, strict=True) if s and s[0] in h)
     overlap = sum(len(set(h) & set(s)) for h, s in zip(horn_r, sim_r, strict=True)) / (

@@ -75,13 +75,17 @@ fn main() {
 
     // Standing disagreement — one model hour of quiet host.
     let mut standing = Vec::with_capacity(3600);
+    let mut norms = Vec::with_capacity(3600);
     for _ in 0..3600 {
         state = quiet_state(&mut rng);
         let r = runtime.observe(&state, dt, 0.0).unwrap();
         standing.push(r.disagreement);
+        norms.push(r.consensus.iter().map(|v| v * v).sum::<f64>().sqrt());
     }
     standing.sort_by(|a, b| a.partial_cmp(b).unwrap());
+    norms.sort_by(|a, b| a.partial_cmp(b).unwrap());
     let mean = standing.iter().sum::<f64>() / standing.len() as f64;
+    let norm_mean = norms.iter().sum::<f64>() / norms.len() as f64;
 
     // Excursion: sustained incoherence — surprise pinned high for
     // 30 s while everything else stays quiet.
@@ -93,7 +97,7 @@ fn main() {
         excursion.push(r.disagreement);
     }
 
-    const SCALE: f64 = 0.15; // DISAGREEMENT_PRECISION_SCALE
+    const SCALE: f64 = 0.30; // DISAGREEMENT_PRECISION_SCALE
     let atten = |d: f64| 1.0 / (1.0 + d / SCALE);
     println!("standing disagreement (3600 s, quiet host):");
     println!("  mean  {:.4}   attenuates to {:.2}", mean, atten(mean));
@@ -109,6 +113,15 @@ fn main() {
     );
     println!("  p99   {:.4}", percentile(&standing, 0.99));
     println!("  max   {:.4}", standing.last().unwrap());
+    println!("consensus_norm (‖consensus‖, same window):");
+    println!(
+        "  mean  {:.4}   p50 {:.4}   p95 {:.4}   p99 {:.4}   max {:.4}",
+        norm_mean,
+        percentile(&norms, 0.50),
+        percentile(&norms, 0.95),
+        percentile(&norms, 0.99),
+        norms.last().unwrap()
+    );
     println!("excursion (surprise_ema=0.9, 30 s):");
     println!(
         "  disagreement {:.4} -> {:.4}",
@@ -120,8 +133,8 @@ fn main() {
         excursion.iter().cloned().fold(0.0, f64::max)
     );
     println!();
-    println!("reference: SCALE=0.15, floor 0.5 — standing ~0.07–0.08 should");
-    println!("attenuate ~33%, excursion d>=0.15 should reach the floor.");
+    println!("reference: SCALE=0.30, floor 0.5 — standing p50 ~0.15 should");
+    println!("attenuate ~33%, excursions d>=0.30 reach the floor.");
     for d in [0.2, 0.3, 0.4, 0.5, 0.8, 1.0] {
         println!("  d={d:.1} -> precision factor {:.2}", atten(d));
     }

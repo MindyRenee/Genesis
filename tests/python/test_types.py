@@ -1372,6 +1372,7 @@ def test_field_state_holographic_keys() -> None:
     state = FieldState.from_internals(internals)
     assert state is not None
     assert state.boundary is not None and len(state.boundary) == 6
+    assert state.superposition is not None and state.coupling is not None
     assert approx_equal(state.boundary[3], -0.3, 1e-6)
     assert approx_equal(state.superposition, 0.14, 1e-6)
     assert approx_equal(state.coupling, 0.007, 1e-6)

@@ -12,10 +12,12 @@ the infant's pupil dilation).
 from __future__ import annotations
 
 import math
+from typing import Any, cast
 
 import pytest
 
 from Self_World.Python.frontal_lobe.exclusion import OptionSpace
+from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
 
 # ── The infant task ───────────────────────────────────────────
 
@@ -142,13 +144,11 @@ class _WM:
         self.central_executive = _Exec()
 
 
-def _lobe() -> object:
+def _lobe() -> FrontalLobe:
     """A FrontalLobe carrying only the organs the resolver needs."""
-    from Self_World.Python.frontal_lobe.prefrontal import FrontalLobe
-
     lobe = FrontalLobe.__new__(FrontalLobe)
     lobe.exclusion = OptionSpace()
-    lobe.working_memory = _WM()
+    lobe.working_memory = cast(Any, _WM())
     return lobe
 
 
@@ -159,7 +159,7 @@ def test_clarification_observes_and_binds() -> None:
         lobe.exclusion.entertain(e, 0.5**rank)
     lobe._resolve_referent_space("I meant Bob")
     assert lobe.exclusion.resolved == "Bob"
-    assert lobe.working_memory.central_executive.focus == "Bob"
+    assert cast(Any, lobe.working_memory).central_executive.focus == "Bob"
 
 
 def test_unrelated_turn_abandons_the_space() -> None:

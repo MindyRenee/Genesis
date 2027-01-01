@@ -429,31 +429,33 @@ def test_learner_learns_short_wordnet_definition() -> None:
     assert "metre" in result.concepts_learned
 
 
-def test_learn_once_runs_one_bounded_cycle_without_worker() -> None:
+def test_learn_once_runs_one_bounded_cycle_without_worker(monkeypatch) -> None:
     """Self-directed mode can learn synchronously without a live thread."""
     learner = _make_learner(get_emotion=lambda: _make_emotion("curious", valence=0.3))
-    learner._update_posture = Mock()
-    learner._theta_dominant = Mock(return_value=False)
+    monkeypatch.setattr(learner, "_update_posture", Mock())
+    monkeypatch.setattr(learner, "_theta_dominant", Mock(return_value=False))
     learner._sources = Mock(is_offline=False)
-    learner._learn_about = Mock()
-    learner._next_topic = Mock(return_value="rust")
+    learn_about = Mock()
+    monkeypatch.setattr(learner, "_learn_about", learn_about)
+    monkeypatch.setattr(learner, "_next_topic", Mock(return_value="rust"))
 
     assert learner.learn_once()
 
-    learner._learn_about.assert_called_once_with("rust")
+    learn_about.assert_called_once_with("rust")
     assert not hasattr(learner, "_thread")
     assert not learner._running
     assert not learner._volition_granted
 
 
-def test_learn_once_respects_pause() -> None:
+def test_learn_once_respects_pause(monkeypatch) -> None:
     """A synchronous cycle still honors the same pause gate."""
     learner = _make_learner()
     learner.pause()
-    learner._learn_about = Mock()
+    learn_about = Mock()
+    monkeypatch.setattr(learner, "_learn_about", learn_about)
 
     assert not learner.learn_once()
-    learner._learn_about.assert_not_called()
+    learn_about.assert_not_called()
 
 
 # ─── Lifecycle tests (start/stop/restart) ──────────────────────

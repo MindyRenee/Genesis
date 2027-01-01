@@ -8,9 +8,11 @@ request shape.
 
 from __future__ import annotations
 
+import email.message
 import json
 import urllib.error
 import urllib.request
+from typing import Any, cast
 
 import pytest
 
@@ -89,12 +91,12 @@ def test_open_scorecard_carries_key_and_identity(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("ARC_API_KEY", "arc-key-123")
-    seen: dict[str, object] = {}
+    seen: dict[str, Any] = {}
 
     def fake_urlopen(req: urllib.request.Request, timeout: float) -> _FakeResponse:
         seen["url"] = req.full_url
         seen["headers"] = dict(req.headers)
-        seen["body"] = json.loads(req.data.decode("utf-8"))
+        seen["body"] = json.loads(cast(bytes, req.data).decode("utf-8"))
         return _FakeResponse({"card_id": "8bb3b1b8-4b46-4a29-a13b-ad7850a0f916"})
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
@@ -116,10 +118,10 @@ def test_open_scorecard_carries_key_and_identity(
 
 def test_close_scorecard_sends_card_id(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ARC_API_KEY", "arc-key-123")
-    seen: dict[str, object] = {}
+    seen: dict[str, Any] = {}
 
     def fake_urlopen(req: urllib.request.Request, timeout: float) -> _FakeResponse:
-        seen["body"] = json.loads(req.data.decode("utf-8"))
+        seen["body"] = json.loads(cast(bytes, req.data).decode("utf-8"))
         return _FakeResponse({"card_id": "card-9", "score": 100, "user_name": "genesis"})
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
@@ -134,7 +136,9 @@ def test_401_is_an_honest_auth_error(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("ARC_API_KEY", "bad-key")
 
     def fake_urlopen(req: urllib.request.Request, timeout: float) -> _FakeResponse:
-        raise urllib.error.HTTPError(req.full_url, 401, "Unauthorized", {}, None)
+        raise urllib.error.HTTPError(
+            req.full_url, 401, "Unauthorized", email.message.Message(), None
+        )
 
     monkeypatch.setattr(urllib.request, "urlopen", fake_urlopen)
     from Outer_World.Python.tools.arc_agi import ArcError, open_scorecard

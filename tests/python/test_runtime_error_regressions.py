@@ -320,6 +320,9 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
 
     import numpy as np
 
+    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
+    from Self_World.Python.temporal_lobe.dual import DualSystemLearner
+
     errors: list[BaseException] = []
 
     def churn(fn, stop: threading.Event, tag: str) -> None:
@@ -367,11 +370,11 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
     learner._surprise_baseline = 0.0
     learner._predicted_reward = 0.0
 
-    class _Dual:
+    class _Dual(DualSystemLearner):
         def serialize_state(self) -> dict:
             return {}
 
-    learner.dual_system = _Dual()
+    learner.dual_system = _Dual(ConceptNetwork())
 
     # ── CognitiveMap.save_state: anchors' episode sets, boundary set,
     #    and the places/transitions/contents/anchors dicts ──
@@ -415,61 +418,49 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
     horn._junction.update({i: np.zeros(64) for i in range(5000)})
     horn._junction_counts.update(dict.fromkeys(range(5000), 1))
 
+    def churn_schema(i: int) -> None:
+        schema.parts.add(f"newpart_{i}")
+        schema.properties.add(f"newprop_{i}")
+        schema.functions.add(f"newfunc_{i}")
+        schema.relations[f"newrel_{i}"] = {"cell"}
+
+    def churn_learn(i: int) -> None:
+        learner._topics_searched.add(f"newtopic_{i}")
+        learner._topic_queue.append(f"newq_{i}")
+        learner._curiosity_queue.append(f"newc_{i}")
+
+    def churn_map(i: int) -> None:
+        anchor.episodes.add(100_000 + i)
+        ctx.boundary.add((i % 256, 200 + i % 56))
+        ctx.places[100_000 + i] = Place(id=100_000 + i, pos=(0.0, 0.0))
+        ctx.transitions[(100_000 + i, "a")] = Counter({1: 1})
+        ctx.contents[100_000 + i] = Counter({1: 1})
+
+    def churn_horn(i: int) -> None:
+        horn._dirty_records.add(200_000 + i)
+        horn._dirty_coords.add(200_000 + i)
+        horn._optics_dirty = True
+
     stop = threading.Event()
     threads = [
         threading.Thread(
             target=churn,
-            args=(
-                lambda i: (
-                    schema.parts.add(f"newpart_{i}"),
-                    schema.properties.add(f"newprop_{i}"),
-                    schema.functions.add(f"newfunc_{i}"),
-                    schema.relations.__setitem__(f"newrel_{i}", {"cell"}),
-                ),
-                stop,
-                "semantic",
-            ),
+            args=(churn_schema, stop, "semantic"),
             daemon=True,
         ),
         threading.Thread(
             target=churn,
-            args=(
-                lambda i: (
-                    learner._topics_searched.add(f"newtopic_{i}"),
-                    learner._topic_queue.append(f"newq_{i}"),
-                    learner._curiosity_queue.append(f"newc_{i}"),
-                ),
-                stop,
-                "autonomous",
-            ),
+            args=(churn_learn, stop, "autonomous"),
             daemon=True,
         ),
         threading.Thread(
             target=churn,
-            args=(
-                lambda i: (
-                    anchor.episodes.add(100_000 + i),
-                    ctx.boundary.add((i % 256, 200 + i % 56)),
-                    ctx.places.__setitem__(100_000 + i, Place(id=100_000 + i, pos=(0.0, 0.0))),
-                    ctx.transitions.__setitem__((100_000 + i, "a"), Counter({1: 1})),
-                    ctx.contents.__setitem__(100_000 + i, Counter({1: 1})),
-                ),
-                stop,
-                "cognitive_map",
-            ),
+            args=(churn_map, stop, "cognitive_map"),
             daemon=True,
         ),
         threading.Thread(
             target=churn,
-            args=(
-                lambda i: (
-                    horn._dirty_records.add(200_000 + i),
-                    horn._dirty_coords.add(200_000 + i),
-                    setattr(horn, "_optics_dirty", True),
-                ),
-                stop,
-                "horn",
-            ),
+            args=(churn_horn, stop, "horn"),
             daemon=True,
         ),
     ]

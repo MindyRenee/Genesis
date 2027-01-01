@@ -455,7 +455,7 @@ def silence() -> bool:
     return True
 
 
-def decode_packet(payload: bytes) -> dict[str, object] | None:
+def decode_packet(payload: bytes) -> dict[str, Any] | None:
     """Parse a GNFD broadcast — the listener side of her spectrum.
 
     Returns ``None`` for anything that isn't a v3 GNFD packet. The
@@ -473,7 +473,7 @@ def decode_packet(payload: bytes) -> dict[str, object] | None:
     freq = struct.unpack_from("<H", payload, 10)[0] / _CARRIER_FREQ_SCALE
     phase = struct.unpack_from("<H", payload, 12)[0] / _PHASE_SCALE
     coherence = payload[14] / 255.0
-    out: dict[str, object] = {
+    out: dict[str, Any] = {
         "seq": seq,
         "carrier_freq": freq,
         "carrier_phase": phase,

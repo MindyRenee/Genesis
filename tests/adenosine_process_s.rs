@@ -9,8 +9,8 @@
 //! 1. A waking day actually builds the pressure — the dedicated
 //!    accumulation mechanism is not starved.
 //! 2. External impulses can add load but can never subtract it —
-//!    Process S is one-way; only glymphatic clearance (sleep) and
-//!    offline rest may drain it. Periodic "alertness" impulses from
+//!    Process S is one-way; only glymphatic clearance (sleep) may
+//!    drain it. Periodic "alertness" impulses from
 //!    the mind once erased the level far faster than the ~0.055/h
 //!    mechanism could rebuild it, pinning the level at its floor and
 //!    leaving every NREM episode staged N1.
@@ -71,7 +71,7 @@ fn nrem_clears_pressure_toward_floor() {
 fn adenosine_impulses_are_one_way() {
     // External impulses may add metabolic load (the mind's heartbeat
     // reports its compute work this way) but must never drain the
-    // homeostat — clearance is owned by sleep and offline rest.
+    // homeostat — clearance is owned by sleep.
     let mut v = NeurochemicalVector::new(1);
     let adn = genesis::neurochemical::adenosine::INDEX;
 

@@ -7,14 +7,19 @@ the closed-loop ``Eye``. It reaches Python only when the
 every test here skips cleanly when it is not.
 """
 
+from typing import Any
+
 import pytest
 
+genesis_body: Any = None
 try:
-    import genesis_body
-except ImportError:  # pragma: no cover - extension not built
-    genesis_body = None
+    import genesis_body as _genesis_body_ext
 
-Eye = getattr(genesis_body, "Eye", None) if genesis_body is not None else None
+    genesis_body = _genesis_body_ext
+except ImportError:  # pragma: no cover - extension not built
+    pass
+
+Eye: Any = getattr(genesis_body, "Eye", None) if genesis_body is not None else None
 
 pytestmark = [  # noqa: V107 — pytest reads pytestmark by name
     pytest.mark.slow,

@@ -1218,7 +1218,7 @@ def test_store_memory_preserves_out_of_range_salience() -> None:
     rec = engine.get_memory_record(1)
     assert rec is not None
     assert rec.salience == 2.0
-    assert engine.client.store_episode.call_args.kwargs["salience"] == 2.0
+    assert cast(MagicMock, engine.client).store_episode.call_args.kwargs["salience"] == 2.0
 
 
 def test_store_memory_preserves_negative_salience() -> None:

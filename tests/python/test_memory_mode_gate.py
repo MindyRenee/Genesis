@@ -12,6 +12,7 @@ ConceptNetwork.set_memory_mode maps them to multiplicative gains
 import pytest
 
 from Self_World.Python.temporal_lobe.concepts.network import ConceptNetwork
+from Self_World.Python.temporal_lobe.concepts.types import RelationType
 
 
 @pytest.fixture
@@ -20,8 +21,8 @@ def chain() -> ConceptNetwork:
     n = ConceptNetwork()
     for c in ("cat", "dog", "bone"):
         n.add_concept(c)
-    n.add_edge("cat", "dog", "similar_to", weight=1.0)
-    n.add_edge("dog", "bone", "eats", weight=1.0)
+    n.add_edge("cat", "dog", RelationType.SIMILAR_TO, weight=1.0)
+    n.add_edge("dog", "bone", RelationType.AGENT_PATIENT, weight=1.0)
     return n
 
 
@@ -50,8 +51,8 @@ def test_retrieve_mode_amplifies_spread(chain: ConceptNetwork) -> None:
     base = ConceptNetwork()
     for c in ("cat", "dog", "bone"):
         base.add_concept(c)
-    base.add_edge("cat", "dog", "similar_to", weight=1.0)
-    base.add_edge("dog", "bone", "eats", weight=1.0)
+    base.add_edge("cat", "dog", RelationType.SIMILAR_TO, weight=1.0)
+    base.add_edge("dog", "bone", RelationType.AGENT_PATIENT, weight=1.0)
     ref = base.spread_activation(["cat"], amount=1.0, depth=2)
     assert out["dog"] > ref["dog"]
     assert out["bone"] > ref["bone"]
@@ -60,7 +61,7 @@ def test_retrieve_mode_amplifies_spread(chain: ConceptNetwork) -> None:
 def test_suppressed_encoding_blocks_edge_writes(chain: ConceptNetwork) -> None:
     """No ACh drive → the synaptic increment itself is gated to zero."""
     chain.set_memory_mode(encoding=0.0, retrieval=0.5)
-    edge = chain.add_edge("cat", "bone", "similar_to", weight=0.8)
+    edge = chain.add_edge("cat", "bone", RelationType.SIMILAR_TO, weight=0.8)
     assert edge is not None
     assert edge.weight == pytest.approx(0.0)
 
@@ -68,7 +69,7 @@ def test_suppressed_encoding_blocks_edge_writes(chain: ConceptNetwork) -> None:
 def test_amplified_encoding_scales_writes(chain: ConceptNetwork) -> None:
     """Full encoding drive doubles the plasticity increment."""
     chain.set_memory_mode(encoding=1.0, retrieval=0.5)
-    edge = chain.add_edge("cat", "bone", "similar_to", weight=0.6)
+    edge = chain.add_edge("cat", "bone", RelationType.SIMILAR_TO, weight=0.6)
     assert edge is not None
     assert edge.weight == pytest.approx(1.0)
 
@@ -79,10 +80,10 @@ def test_repeated_add_under_suppression_does_not_strengthen(
     """Re-exposure during encode-suppressed mode cannot strengthen an
     existing edge — interference cannot masquerade as learning."""
     chain.set_memory_mode(encoding=0.0, retrieval=0.5)
-    e1 = chain.add_edge("cat", "dog", "similar_to", weight=0.4)
+    e1 = chain.add_edge("cat", "dog", RelationType.SIMILAR_TO, weight=0.4)
     assert e1 is not None
     w1 = e1.weight
-    e2 = chain.add_edge("cat", "dog", "similar_to", weight=0.4)
+    e2 = chain.add_edge("cat", "dog", RelationType.SIMILAR_TO, weight=0.4)
     assert e2 is not None
     assert e2.weight == pytest.approx(w1)
 

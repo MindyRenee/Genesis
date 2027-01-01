@@ -8,6 +8,7 @@ chain type; dream-derived waking reflections are not learning targets.
 from __future__ import annotations
 
 from types import SimpleNamespace
+from typing import Any
 
 import pytest
 
@@ -23,10 +24,10 @@ class _CaptureLanguage:
     """Records the Thought passed to render()."""
 
     def __init__(self) -> None:
-        self.thought = None
-        self.emotion = None
+        self.thought: Any = None
+        self.emotion: Any = None
 
-    def render(self, thought, emotion):
+    def render(self, thought: Any, emotion: Any):
         self.thought = thought
         self.emotion = emotion
         return "rendered"

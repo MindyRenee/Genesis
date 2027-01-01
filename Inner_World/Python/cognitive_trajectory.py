@@ -161,7 +161,7 @@ from typing import Any
 __all__ = ["CognitiveTrajectoryModel", "CognitiveTrajectoryReading"]
 
 
-def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+def _snapshot[T](source: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8) -> list[T]:
     """Materialize a collection that other threads may be mutating.
 
     ``to_dict`` runs on the autosave/shutdown thread while prediction
@@ -170,6 +170,7 @@ def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
     point-in-time copy. Mirrors the helper in
     ``Self_World/Python/infrastructure/persistence.py``.
     """
+    fn = source if callable(source) else lambda: source
     for _ in range(attempts - 1):
         try:
             return list(fn())
@@ -682,7 +683,7 @@ class CognitiveTrajectoryModel:
             "surprise_var_ema": self._surprise_var_ema,
             "precision": self._precision,
             "transition_weights": {
-                src: dict(_snapshot(lambda targets=targets: targets.items()))
+                src: dict(_snapshot(targets.items))
                 for src, targets in _snapshot(lambda: self._transition_weights.items())
             },
             "topic_bias": dict(_snapshot(lambda: self._topic_bias.items())),

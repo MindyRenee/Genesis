@@ -5,6 +5,7 @@ import os
 import tempfile
 from collections import deque
 from dataclasses import dataclass
+from typing import Any
 
 import pytest
 
@@ -2120,7 +2121,7 @@ def _gate_mind(headless: bool, sleeping: bool, hypnagogic: object, stage=None):
 
     from Self_World.Python.sleep.wake_cycle import SleepMixin
 
-    mind = SleepMixin.__new__(SleepMixin)
+    mind: Any = SleepMixin.__new__(SleepMixin)
     mind._headless = headless
     mind._is_sleeping = sleeping
     mind._is_meditating = False
@@ -2205,7 +2206,7 @@ def _thought_gen_life(*, phase_name: str, fold=None, fold_channel: bool = True):
     from Self_World.Python.sleep.inner_life import InnerLife
     from Self_World.Python.thalamus.events import SleepInertia
 
-    il = InnerLife.__new__(InnerLife)
+    il: Any = InnerLife.__new__(InnerLife)
     il._get_emotion = lambda: SimpleNamespace()
     il._get_neuro_summary = lambda: SimpleNamespace(phase_name=phase_name)
     il._is_mind_sleeping = lambda: False

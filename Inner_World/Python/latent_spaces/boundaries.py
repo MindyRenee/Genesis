@@ -31,6 +31,7 @@ import math
 from collections import deque
 from collections.abc import Iterable
 from dataclasses import dataclass
+from typing import Any
 
 from Inner_World.Python.latent_spaces.personal_latent_spacetime import LatentDomain
 
@@ -296,7 +297,7 @@ class LatentSpaceGraph:
             if not self.reachable(boundary.target, boundary.source)
         )
 
-    def topology(self) -> dict[str, object]:
+    def topology(self) -> dict[str, Any]:
         """Return domain/edge diagnostics without exposing latent values."""
         return {
             "domains": tuple(domain.value for domain in LatentDomain),

@@ -44,7 +44,7 @@ State = Mapping[str, Any]
 logger = logging.getLogger(__name__)
 
 
-def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+def _snapshot[T](source: Callable[[], Iterable[T]] | Iterable[T], attempts: int = 8) -> list[T]:
     """Materialize a collection that other threads may be mutating.
 
     ``to_dict`` runs on the autosave/shutdown thread while competence
@@ -53,6 +53,7 @@ def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
     point-in-time copy. Mirrors the helper in
     ``infrastructure/persistence.py``.
     """
+    fn = source if callable(source) else lambda: source
     for _ in range(attempts - 1):
         try:
             return list(fn())
@@ -558,7 +559,7 @@ class OperatorModel:
             "failures": self.failures,
             "effects": [e.to_dict() for e in _snapshot(lambda: self.effects.values())],
             "conditional": {
-                shape: [e.to_dict() for e in _snapshot(lambda effects=effects: effects.values())]
+                shape: [e.to_dict() for e in _snapshot(effects.values)]
                 for shape, effects in _snapshot(lambda: self.conditional.items())
             },
         }

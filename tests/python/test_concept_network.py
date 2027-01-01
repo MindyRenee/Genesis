@@ -1861,7 +1861,9 @@ def test_merge_concepts_consolidates_twin() -> None:
         assert net._resolve("rust lang") == "rust language"
 
         # Confidence preserves the stronger signal.
-        assert net.get_concept("rust language").confidence == 0.8
+        rust = net.get_concept("rust language")
+        assert rust is not None
+        assert rust.confidence == 0.8
 
         net._archive.close()
 
