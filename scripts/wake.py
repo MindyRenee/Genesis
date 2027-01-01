@@ -3,18 +3,13 @@ import time
 from pathlib import Path
 
 _REPO = Path(__file__).resolve().parents[1]
-for _p in (
-    _REPO / "Self_World" / "Python",
-    _REPO / "Inner_World" / "Python",
-    _REPO / "Outer_World" / "Python",
-):
-    if str(_p) not in sys.path:
-        sys.path.insert(0, str(_p))
+if str(_REPO) not in sys.path:
+    sys.path.insert(0, str(_REPO))
 
 
 def main() -> None:
-    from genesis_client.client import GenesisClient
-    from infrastructure.config import default_data_dir
+    from Self_World.Python.genesis_client import GenesisClient
+    from Self_World.Python.infrastructure.config import default_data_dir
 
     c = GenesisClient(str(default_data_dir() / "genesis.sock"))
     c.connect()

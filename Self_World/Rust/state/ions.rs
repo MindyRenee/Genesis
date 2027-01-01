@@ -287,7 +287,6 @@ pub struct IonChemicalDrive {
 /// - `ionic_current`: Nernst–Planck ionic chord current sum with `V_m + ΔV_EM`.
 /// - `displacement_current_a_m2`: Maxwell–Ampère displacement current
 ///   `J_d = C_m · dV_m/dt = (ε₀εᵣ / d_m) · dV_m/dt` (A/m²).
-/// - `total_current`: conserved sum `J_ionic + J_d` (normalized ionic + SI `J_d` scale noted).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct EmIonCoupling {
     /// Faraday-induced transmembrane potential shift `ΔV_EM = E · d_m` (mV).
@@ -408,8 +407,22 @@ impl IonState {
     /// When `e_field_v_per_m == 0.0` and `d_vm_dt_v_per_s == 0.0`, this
     /// recovers the exact classical chord-conductance ionic current.
     pub fn couple_em_field(&self, e_field_v_per_m: f64, d_vm_dt_v_per_s: f64) -> EmIonCoupling {
-        let delta_vm_mv = e_field_v_per_m * MEMBRANE_THICKNESS_M * 1.0e3;
-        let v_eff = self.membrane_potential_mv as f64 + delta_vm_mv;
+        let e_field = if e_field_v_per_m.is_finite() {
+            e_field_v_per_m
+        } else {
+            0.0
+        };
+        let d_vm_dt = if d_vm_dt_v_per_s.is_finite() {
+            d_vm_dt_v_per_s
+        } else {
+            0.0
+        };
+        let mut state = *self;
+        state.sanitize();
+        state.recompute_derived();
+
+        let delta_vm_mv = e_field * MEMBRANE_THICKNESS_M * 1.0e3;
+        let v_eff = state.membrane_potential_mv as f64 + delta_vm_mv;
         let mut ionic_current = 0.0;
         let mut net_charge_in_meq_l = 0.0;
         let mut net_charge_out_meq_l = 0.0;
@@ -417,9 +430,9 @@ impl IonState {
         let mut fixed_anion_out_meq_l = 0.0;
         for i in 0..ION_COUNT {
             ionic_current +=
-                self.conductance[i] as f64 * (v_eff - self.reversal_potential_mv[i] as f64);
-            net_charge_in_meq_l += ION_VALENCE[i] * self.intracellular_mm[i] as f64;
-            net_charge_out_meq_l += ION_VALENCE[i] * self.extracellular_mm[i] as f64;
+                state.conductance[i] as f64 * (v_eff - state.reversal_potential_mv[i] as f64);
+            net_charge_in_meq_l += ION_VALENCE[i] * state.intracellular_mm[i] as f64;
+            net_charge_out_meq_l += ION_VALENCE[i] * state.extracellular_mm[i] as f64;
             fixed_anion_in_meq_l += ION_VALENCE[i] * REST_INTRACELLULAR_MM[i] as f64;
             fixed_anion_out_meq_l += ION_VALENCE[i] * REST_EXTRACELLULAR_MM[i] as f64;
         }
@@ -428,9 +441,11 @@ impl IonState {
         // bulk electroneutrality is exact (0.0 mEq/L) at physiological rest.
         net_charge_in_meq_l -= fixed_anion_in_meq_l;
         net_charge_out_meq_l -= fixed_anion_out_meq_l;
-        let cl_in = self.intracellular_mm[IonId::Chloride.index()].max(1.0e-6) as f64;
-        let donnan_ratio_cl = self.extracellular_mm[IonId::Chloride.index()] as f64 / cl_in;
-        let displacement_current_a_m2 = MEMBRANE_CAPACITANCE_F_PER_M2 * d_vm_dt_v_per_s;
+        let cl_i = IonId::Chloride.index();
+        let cl_in = (state.intracellular_mm[cl_i] as f64).max(1.0e-6);
+        let cl_out = (state.extracellular_mm[cl_i] as f64).max(1.0e-6);
+        let donnan_ratio_cl = cl_out / cl_in;
+        let displacement_current_a_m2 = MEMBRANE_CAPACITANCE_F_PER_M2 * d_vm_dt;
         EmIonCoupling {
             delta_vm_mv,
             ionic_current,
@@ -655,9 +670,14 @@ impl IonState {
             let inside_delta = if ion == IonId::Sodium || ion == IonId::Potassium {
                 // Restoration is scaled by ATP: when ATP is low, only the
                 // explicit pump/transporter fluxes drive concentration change.
-                let restoration = (f64::from(REST_INTRACELLULAR_MM[i]) - inside
-                    + flux * f64::from(INTRACELLULAR_TAU_S))
-                    * intracellular_alpha;
+                // The restoration term is (REST - inside) alone — the
+                // explicit `flux * dt` above already carries the flux, and
+                // folding `flux * TAU` into the bracket as well applied
+                // every channel/transporter flux twice whenever ATP was
+                // available, shifting the defended steady state by
+                // ~flux·TAU.
+                let restoration =
+                    (f64::from(REST_INTRACELLULAR_MM[i]) - inside) * intracellular_alpha;
                 flux * dt64 + restoration * atp_factor
             } else {
                 flux * dt64
@@ -976,6 +996,45 @@ mod tests {
             driven.em_exertion(),
             rest_exertion
         );
+    }
+
+    /// The EM readout is a pure evaluation: invalid field inputs fail
+    /// safe to zero rather than propagating NaN, and a corrupted state
+    /// snapshot is sanitized before the Nernst/chord sum is taken.
+    #[test]
+    fn em_coupling_fails_safe_on_nonfinite_inputs() {
+        let state = IonState::new();
+        let zero_field = state.couple_em_field(0.0, 0.0);
+        let expected_ionic: f64 = state.current_density.iter().map(|&i| i as f64).sum();
+        assert!(
+            (zero_field.ionic_current - expected_ionic).abs() < 1.0e-5,
+            "zero-field coupling should recover the chord current: {} vs {expected_ionic}",
+            zero_field.ionic_current
+        );
+        assert_eq!(zero_field.net_charge_in_meq_l, 0.0);
+        assert_eq!(zero_field.net_charge_out_meq_l, 0.0);
+        assert!(zero_field.donnan_ratio_cl.is_finite() && zero_field.donnan_ratio_cl > 0.0);
+
+        let bad_inputs = state.couple_em_field(f64::NAN, f64::INFINITY);
+        assert_eq!(bad_inputs.delta_vm_mv, 0.0);
+        assert_eq!(bad_inputs.displacement_current_a_m2, 0.0);
+        assert!(bad_inputs.ionic_current.is_finite());
+        assert!(bad_inputs.net_charge_in_meq_l.is_finite());
+        assert!(bad_inputs.net_charge_out_meq_l.is_finite());
+        assert!(bad_inputs.donnan_ratio_cl.is_finite());
+
+        let mut corrupted = IonState::new();
+        corrupted.membrane_potential_mv = f32::NAN;
+        corrupted.conductance[IonId::Sodium as usize] = f32::NAN;
+        corrupted.intracellular_mm[IonId::Sodium as usize] = f32::NAN;
+        corrupted.extracellular_mm[IonId::Chloride as usize] = f32::NEG_INFINITY;
+        let coupled = corrupted.couple_em_field(1.0e5, 1.0e3);
+        assert!(coupled.delta_vm_mv.is_finite());
+        assert!(coupled.ionic_current.is_finite());
+        assert!(coupled.displacement_current_a_m2.is_finite());
+        assert!(coupled.net_charge_in_meq_l.is_finite());
+        assert!(coupled.net_charge_out_meq_l.is_finite());
+        assert!(coupled.donnan_ratio_cl.is_finite() && coupled.donnan_ratio_cl > 0.0);
     }
 
     /// ATP gates the pump hyperbolically: severe depletion slows but

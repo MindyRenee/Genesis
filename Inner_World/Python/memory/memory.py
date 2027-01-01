@@ -128,6 +128,12 @@ class MemoryContext:
     # Memories retrieved from LTM that are relevant to current topic
     retrieved: list[SimilarEpisode] = field(default_factory=list)
 
+    # Hits from the cold archive tier (archives/ snapshots — the
+    # pre-merge language space, mind snapshots, edge logs). These are
+    # not episodes: each hit names an archived key/source, not an
+    # episode_id, so they ride beside ``retrieved`` rather than inside it.
+    archive_hits: list[dict[str, Any]] = field(default_factory=list)
+
     # Facts Genesis has learned about the user
     user_facts: dict[str, str] = field(default_factory=dict)
 
@@ -144,6 +150,8 @@ class MemoryContext:
             parts.append(f"{self.total_memories} long-term memories")
         if self.retrieved:
             parts.append(f"{len(self.retrieved)} relevant memories recalled")
+        if self.archive_hits:
+            parts.append(f"{len(self.archive_hits)} archive hits")
         if self.recent_turns:
             parts.append(f"{len(self.recent_turns)} turns in this conversation")
         if self.user_facts:
@@ -461,6 +469,7 @@ class MemorySystem:
         *,
         config: MemoryConfig | None = None,
         horn: Any | None = None,
+        archive_data_dir: str | None = None,
     ) -> None:
         """Initialize the memory engine with client, network, and emotion callback."""
         self.client = client
@@ -526,6 +535,17 @@ class MemorySystem:
         # episode is also superposed into the horn's mouthpieces —
         # the horn is the episodic store, not an index over one.
         self.horn = horn
+        # The cold archive tier (data_dir/archives/) — pre-merge
+        # snapshots with no live-store schema. Lazy: nothing loads
+        # until the first archive query.
+        self.archive: Any | None = None
+        if archive_data_dir:
+            try:
+                from Inner_World.Python.memory.archive_memory import ArchiveMemory
+
+                self.archive = ArchiveMemory(archive_data_dir)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"memory.archive init: {e!r}")
 
         # Emotional memory (amygdala-dependent): tags memories with
         # emotional context and prioritises emotionally congruent
@@ -961,6 +981,23 @@ class MemorySystem:
             logger.debug(f"horn.search: {e!r}")
             return []
 
+    def archive_search(self, query: str, *, limit: int = 5) -> list[dict[str, Any]]:
+        """Cold-archive recall — the snapshots tier beside the horn.
+
+        The archives hold what fusion cannot import: the pre-merge
+        language space, mind snapshots, edge logs, decoded body-states.
+        Hits name archived keys, not episode ids — they surface through
+        ``MemoryContext.archive_hits``, never through ``retrieved``.
+        Empty when no archive tier is wired or the query finds nothing.
+        """
+        if self.archive is None:
+            return []
+        try:
+            return self.archive.search(query, limit=limit)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"memory.archive_search: {e!r}")
+            return []
+
     @staticmethod
     def _horn_distance(similarity: float) -> int:
         """Map horn fidelity |<q|v>|² onto the 64-bit SimHash distance
@@ -1381,12 +1418,17 @@ class MemorySystem:
         # recent turns' topics are the retrieval cue, so recall does
         # not go dark on topic-less utterances.
         retrieved: list[SimilarEpisode] = []
+        archive_hits: list[dict[str, Any]] = []
         topics = list(current_topics) or self.get_recent_topics(n=3)
         if topics:
             query = self._enrich_query(" ".join(topics))
             retrieved = self.retrieve_relevant(
                 query, limit=retrieval_limit, prediction_error=prediction_error
             )
+            # The archive tier answers in parallel — different
+            # evidence class (semantic snapshots, not episodes), so it
+            # rides beside retrieved rather than competing with it.
+            archive_hits = self.archive_search(query, limit=3)
 
         # Get total memory count
         try:
@@ -1399,6 +1441,7 @@ class MemorySystem:
         return MemoryContext(
             recent_turns=list(self.conversation[-10:]),
             retrieved=retrieved,
+            archive_hits=archive_hits,
             user_facts=dict(self._user_facts),
             total_memories=total,
             is_first_interaction=self._is_first,

@@ -1576,7 +1576,8 @@ impl Electrical {
                     }
                 }
                 if any && let Some(dt) = dt {
-                    self.watts = (delta as f64 * 1.0e-6 / dt) as f32;
+                    let watts = (delta as f64 * 1.0e-6 / dt) as f32;
+                    self.watts = if watts.is_finite() { watts } else { 0.0 };
                     let rate = 1.0 / dt as f32;
                     if init {
                         self.watts_mean = self.watts;
@@ -1590,7 +1591,8 @@ impl Electrical {
             }
             Some(PowerSource::Direct { .. }) => {
                 if let Some(raw) = r.direct {
-                    self.watts = (raw * 1.0e-6) as f32;
+                    let watts = (raw * 1.0e-6) as f32;
+                    self.watts = if watts.is_finite() { watts } else { 0.0 };
                     let rate = dt.map(|d| 1.0 / d as f32);
                     if init {
                         self.watts_mean = self.watts;
@@ -1611,12 +1613,14 @@ impl Electrical {
         if let Some((_, scale)) = &self.volts
             && let Some(raw) = r.volts
         {
-            self.volts_v = (raw * scale) as f32;
+            let volts = (raw * scale) as f32;
+            self.volts_v = if volts.is_finite() { volts } else { 0.0 };
         }
         if let Some((_, scale)) = &self.amps
             && let Some(raw) = r.amps
         {
-            self.amps_a = (raw * scale) as f32;
+            let amps = (raw * scale) as f32;
+            self.amps_a = if amps.is_finite() { amps } else { 0.0 };
         }
         self.last_read = Some(now);
     }
@@ -2394,8 +2398,8 @@ impl FieldProbe {
         // demodulated at the carrier frequency, which is the swing
         // the work slice actually makes. The package's mean draw
         // would pretend the whole die swings at carrier depth.
-        let i_amp = if has_power {
-            power_amp_w as f64 / v_ref
+        let i_amp = if has_power && power_amp_w.is_finite() {
+            (power_amp_w as f64 / v_ref).max(0.0)
         } else {
             0.0
         };

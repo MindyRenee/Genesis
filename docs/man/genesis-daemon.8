@@ -255,6 +255,48 @@ I/O, cache-miss, and branch-miss rates on the same [0, 1]
 scales, so a subsystem's contribution to the aggregate signals
 is directly comparable.
 
+.SS Ion layer
+Alongside the neurochemical modulators the body keeps a second,
+physical chemistry: four ions \(em Ca²⁺, Cl⁻, K⁺, Na⁺ \(em with
+real concentrations (mM), Nernst reversal potentials,
+chord\-conductance membrane voltage, and transporter fluxes
+(\fBstate/ions.rs\fR). The two layers are deliberately separate:
+neurochemicals are normalized control variables; ions are charge
+carriers. Activity couples in through the modulators \(em
+glutamate opens Na⁺ and voltage\-gated Ca²⁺ conductance, GABA
+opens Cl⁻, adenosine suppresses Ca²⁺/Na⁺ drive \(em while the
+ions answer back: ATP deficit and pump workload feed adenosine
+(Process S sleep pressure), Ca²⁺ load feeds plasticity, and the
+Cl⁻ gradient sets how much inhibition actually lands.
+.PP
+Homeostasis is explicit. The Na⁺/K⁺\-ATPase runs the
+Luo\-Rudy forward rate \(em 3 Na⁺ out, 2 K⁺ in per cycle,
+activated cooperatively by intracellular Na⁺ and gated by
+extracellular K⁺, membrane voltage, and ATP through a saturating
+Michaelis term. A signed K⁺/Cl⁻ cotransport term models net KCC2
+extrusion and its reversal; PMCA/NCX clears Ca²⁺ and weakens or
+reverses under Na⁺ load. A slow (τ ≈ 600 s) ATP\-gated
+restoration pulls Na⁺ and K⁺ toward their resting set\-points for
+the load the pump does not cover: under tonic baseline drive the
+defended resting point sits near Na⁺i ≈ 23 mM and K⁺i ≈ 125 mM
+\(em inside the physiological envelope; α3\-isoform neurons rest
+at 18\(en27 mM Na⁺i \(em with the pump carrying roughly
+two\-thirds of the Na⁺ load and the restoration term the rest.
+.PP
+Derived reads: \fBcalcium_signal\fR, \fBchloride_efficacy\fR,
+\fBexcitability\fR, \fBgradient_integrity\fR (mean preservation of
+the four resting gradients), \fBenergy_load\fR, and
+\fBnet_membrane_current\fR. The mind reads the 108\-byte
+\fBIonSummary\fR \(em concentrations, reversal potentials,
+conductances, membrane potential, pump and transporter rates,
+ATP availability \(em through
+.B GET_ION_SUMMARY
+(40). The same state feeds the field probe: \fBem_exertion\fR
+\(em normalized ionic workload above seeded rest \(em modulates
+the carrier's real\-work depth, and the EM coupling evaluation
+(ionic current, displacement current, Gibbs\-Donnan Cl⁻ ratio,
+net charge) is a pure read on the same concentrations.
+
 .SS Field probe
 A dedicated thread measures real substrate dynamics (instruction
 throughput, scheduler jitter, P-state transitions, interrupt flux,
@@ -267,6 +309,24 @@ real current carries a component at the organism's beat. The
 rhythm is never settable: SET_FIELD_CARRIER writes modulation
 depth only, and the carrier frequency always derives from the
 body's phase.
+.PP
+The signature's electrical tail carries the machine's literal
+power channels: real measured watts (RAPL energy counters, hwmon
+power inputs, or battery discharge \(em sampled on a dedicated
+thread so a blocking sensor read never contaminates the jitter
+channel), the lowest discovered rail voltage, and supply current
+where a sensor reports it. From the measured carrier current
+swing (ΔP/V) \fBdaemon/maxwell.rs\fR evaluates Maxwell's
+equations: the quasi\-static magnetic field, the Faraday
+induction field, and the ω⁴\-suppressed dipole radiation, all
+referred to 0.3 m. These tail fields are model estimates \(em
+the current is measured, the loop geometry is an assumption.
+.PP
+A second modeled layer rides the same carrier: each tick pushes
+the ion layer's \fBem_exertion\fR into the modulation depth, so
+a cell working harder literally swings more real current, and
+\fBSET_FIELD_PULSE\fR (63) can arm a slow autonomic wave \(em
+the RSA analog \(em on the same depth.
 .PP
 The radio channels use modern kernel interfaces, not the deprecated
 wireless-extensions proc file. Wi-Fi link signal and the survey
@@ -541,16 +601,19 @@ GET_SUBSYSTEM_TELEMETRY, SET_WAKE_ALARM, SET_POLICY_AUTHORITY,
 GET_SENSOR_PRESENCE, GET_ZONE_TRANSITIONS, GET_PROCESS_HEALTH.
 .TP
 .B 39\(en40
-ADVANCE_PHYSICS, GET_ION_SUMMARY (the ion-layer summary: membrane
-potential, gradients).
+ADVANCE_PHYSICS, GET_ION_SUMMARY (the ion-layer summary:
+concentrations, reversal potentials, conductances, membrane
+potential, pump and transporter rates, ATP availability).
 .TP
 .B 41\(en45
 PUT_TENSOR, GET_TENSOR, LIST_TENSORS, DROP_TENSOR, GET_MOTOR_TARGET.
 .TP
 .B 46\(en49
 46 is RETIRED (SET_VOLITION \(em never reuse; sleep/wake volition is
-neurochemical, via NEURO_IMPULSE), GET_FIELD_PROBE,
-SET_FIELD_PHASE, SET_FIELD_CARRIER.
+neurochemical, via NEURO_IMPULSE), 47 GET_FIELD_PROBE (the 408\-byte
+v6 signature), 48 is RETIRED (SET_FIELD_PHASE \(em modeled phase no
+longer asserts onto the generator; the lock runs physics \(-> model
+only), 49 SET_FIELD_CARRIER (modulation depth and frequency only).
 .TP
 .B 50
 RETIRED \(em GET_DYADIC_STATE; never reuse the wire number.

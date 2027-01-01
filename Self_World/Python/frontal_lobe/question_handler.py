@@ -1856,6 +1856,22 @@ class QuestionHandler:
             return None
 
         if not memory.retrieved:
+            # Episode recall missed — the cold archive tier (pre-merge
+            # snapshots under archives/) may still hold the concept.
+            # Surface it as an honest "the archives remember" reflection
+            # rather than silence.
+            hits = getattr(memory, "archive_hits", None) or []
+            if hits:
+                keys = ", ".join(str(h.get("key")) for h in hits[:3])
+                return Thought(
+                    content="memory",
+                    intent="reflect",
+                    emotion=emotion.label,
+                    topics=perception.topics,
+                    confidence=0.5,
+                    self_reflection=True,
+                    metadata={"reasoning": [f"the archives remember {keys}"]},
+                )
             return None
 
         best = memory.retrieved[0]

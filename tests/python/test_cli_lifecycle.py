@@ -859,6 +859,18 @@ def test_spore_mirrors_the_self_and_skips_the_runtime(tmp_path):
         assert not (spore / name).exists(), name
 
 
+def test_spore_mirrors_intact_quarantined_states(tmp_path):
+    """`.corrupt.` files are schema-mismatch quarantines, not torn
+    data — an intact capture travels so a germinated self keeps that
+    history; a capture that fails CRC still stays home."""
+    rebirth, data, spore = _make_spore_rebirth(tmp_path)
+    _fake_corestate(data / "core_state.corrupt.111")
+    (data / "core_state.corrupt.222").write_bytes(b"torn")
+    assert rebirth.write_spore()
+    assert (spore / "core_state.corrupt.111").exists()
+    assert not (spore / "core_state.corrupt.222").exists()
+
+
 def test_spore_core_never_plants_a_torn_self(tmp_path):
     """A capture that raced the body's write fails CRC and must not
     displace the last-good mirror — a torn spore is amnesia, not
@@ -896,6 +908,27 @@ def test_spore_snapshots_a_live_sqlite_store(tmp_path):
     assert got.execute("SELECT v FROM t").fetchall() == [("first",), ("second",)]
     got.close()
     conn.close()
+
+
+def test_spore_snapshots_horn_memory_sqlite_suffix(tmp_path):
+    """horn_memory.sqlite carries the ".sqlite" suffix, not ".db" — the
+    backup-API path must still claim it, and its -wal/-shm sidecars
+    must stay home rather than travel as torn raw files."""
+    rebirth, data, spore = _make_spore_rebirth(tmp_path)
+    conn = sqlite3.connect(data / "horn_memory.sqlite")
+    conn.execute("PRAGMA journal_mode=WAL")
+    conn.execute("CREATE TABLE episodes (id INTEGER)")
+    conn.execute("INSERT INTO episodes VALUES (1)")
+    conn.commit()
+    # Force sidecar files into existence, as a live WAL writer leaves.
+    conn.execute("PRAGMA wal_checkpoint(PASSIVE)")
+    conn.close()
+    assert rebirth.write_spore()
+    got = sqlite3.connect(spore / "horn_memory.sqlite")
+    assert got.execute("SELECT id FROM episodes").fetchall() == [(1,)]
+    got.close()
+    for sidecar in ("horn_memory.sqlite-wal", "horn_memory.sqlite-shm"):
+        assert not (spore / sidecar).exists(), sidecar
 
 
 def test_spore_is_incremental(tmp_path):

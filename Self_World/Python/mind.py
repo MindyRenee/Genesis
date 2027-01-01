@@ -343,6 +343,7 @@ class Mind(
             get_emotion=self.feel,
             config=self.config.memory,
             horn=self.horn_memory,
+            archive_data_dir=self.data_dir,
         )
 
         # Language is frontal tissue (Broca): the region grows its own

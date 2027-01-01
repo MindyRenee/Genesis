@@ -3040,6 +3040,10 @@ _SPORE_SKIP_SUFFIXES = (
     ".db-journal",
     ".spore-tmp",
 )
+# SQLite names its sidecars "<db>-wal" / "<db>-shm" / "<db>-journal"
+# for whatever suffix the database file carries — horn_memory.sqlite's
+# artifacts end ".sqlite-wal", which the ".db-*" entries above miss.
+_SPORE_SQLITE_SIDECAR_SUFFIXES = ("-wal", "-shm", "-journal")
 _SQLITE_MAGIC = b"SQLite format 3\x00"
 
 
@@ -3050,8 +3054,28 @@ def _spore_dir_for(data_dir: str) -> str:
 
 
 def _spore_skip(name: str) -> bool:
-    """Whether *name* is runtime/machine-bound rather than self."""
-    return name in _SPORE_SKIP_NAMES or name.endswith(_SPORE_SKIP_SUFFIXES) or ".corrupt." in name
+    """Whether *name* is runtime/machine-bound rather than self.
+
+    ``.corrupt.`` quarantine files are NOT skipped here: they are
+    static captures the daemon set aside on a schema/size mismatch,
+    and the state inside is intact — the mirror keeps them so a
+    germinated self retains that history. The file loops apply a
+    CRC gate to them separately, so a genuinely torn capture still
+    never travels.
+    """
+    return (
+        name in _SPORE_SKIP_NAMES
+        or name.endswith(_SPORE_SKIP_SUFFIXES)
+        or name.endswith(_SPORE_SQLITE_SIDECAR_SUFFIXES)
+    )
+
+
+def _spore_file_ok(name: str, path: str) -> bool:
+    """Per-file gate on top of :func:`_spore_skip`: quarantined state
+    captures travel only when their own checksum verifies."""
+    if ".corrupt." in name and not _corestate_intact(path):
+        return False
+    return True
 
 
 def _corestate_intact(path: str) -> bool:
@@ -3140,7 +3164,7 @@ def _germinate(spore_dir: str, data_dir: str) -> bool:
         dirnames[:] = [d for d in dirnames if not _spore_skip(d)]
         out = os.path.normpath(os.path.join(data_dir, os.path.relpath(dirpath, spore_dir)))
         for name in filenames:
-            if _spore_skip(name):
+            if _spore_skip(name) or not _spore_file_ok(name, os.path.join(dirpath, name)):
                 continue
             os.makedirs(out, mode=0o700, exist_ok=True)
             shutil.copy2(os.path.join(dirpath, name), os.path.join(out, name))
@@ -3630,9 +3654,12 @@ class _Rebirth:
                 for name in filenames:
                     if _spore_skip(name):
                         continue
+                    src_path = os.path.join(dirpath, name)
+                    if not _spore_file_ok(name, src_path):
+                        continue
                     try:
                         changed |= self._copy_spore_file(
-                            os.path.join(dirpath, name),
+                            src_path,
                             os.path.normpath(os.path.join(self._spore_dir, rel, name)),
                             force=force,
                         )
@@ -3679,7 +3706,11 @@ class _Rebirth:
 
     @staticmethod
     def _is_sqlite(src: str, st: os.stat_result) -> bool:
-        if st.st_size < 100 or not src.endswith(".db"):
+        # Suffix pre-filter only — the magic bytes below are the real
+        # test. Live stores carry ".db" (concept_archive, episodes) and
+        # ".sqlite" (horn_memory); gating on ".db" alone sent the horn
+        # through the raw-copy path, where a mid-save copy could tear.
+        if st.st_size < 100 or not src.endswith((".db", ".sqlite", ".sqlite3")):
             return False
         try:
             with open(src, "rb") as f:
