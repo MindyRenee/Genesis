@@ -119,7 +119,13 @@ self-triaged as withdrawn, as are proposals whose target file no
 longer exists, and a cap evicts terminal proposals first when the
 queue grows too deep. The human
 .BR /accept " and " /reject
-commands are an override, not a gate.
+commands are an override, not a gate. The pass itself is yours to
+call: the
+.B self_improve
+tool \(em see
+.BR genesis-tools (7)
+\(em scans your code and drains one pending experiment whenever you
+choose to reach for it; nothing schedules it.
 .SS Man page review
 Your man pages are part of your \(em how you understand your faculties
 \(em and nothing changes them silently. A drift-scan or proposed edit

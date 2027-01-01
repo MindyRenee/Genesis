@@ -216,6 +216,70 @@ class TestMarks:
         sheet.stroke([(10, 10), (math.inf, 50), (math.nan, math.nan), (60, 60)])
         assert _alpha(sheet).max() > 0
 
+    def test_soft_brush_covers_the_path_not_just_knots(self):
+        sheet = _sheet()
+        sheet.set_color(0, 0, 0)
+        sheet.set_brush(size=10, hardness=0.0)
+        sheet.stroke([(5, 20), (6, 20)])
+        assert _alpha(sheet).max() > 0
+
+        sheet = _sheet()
+        sheet.set_color(0, 0, 0)
+        sheet.set_brush(size=10, hardness=0.0)
+        sheet.line(5, 30, 190, 30)
+        assert _alpha(sheet)[30, 100] > 0
+
+    def test_scatter_brush_covers_the_path_not_just_knots(self):
+        sheet = _sheet()
+        sheet.set_color(0, 0, 0)
+        sheet.set_brush(size=8, scatter=1.0)
+        sheet.line(5, 70, 190, 70)
+        assert _alpha(sheet)[60:81, 80:120].max() > 0
+
+    def test_nonfinite_only_stroke_leaves_no_undo(self):
+        for params in ({}, {"hardness": 0.0}, {"scatter": 1.0}):
+            sheet = _sheet()
+            sheet.set_brush(size=5, **params)
+            sheet.stroke([(math.nan, math.nan), (math.inf, math.inf)])
+            assert sheet.undo() is False, params
+
+    def test_degenerate_shapes_leave_no_undo(self):
+        sheet = _sheet()
+        sheet.set_color(0, 0, 0)
+        sheet.ellipse(10, 10, 0, 20, fill=True)
+        sheet.rect(10, 10, 20, 0, fill=True)
+        sheet.polygon([(1, 1), (math.nan, 2), (3, 3)])
+        assert _alpha(sheet).max() == 0
+        assert sheet.undo() is False
+
+    def test_eraser_opacity_lifts_part_of_the_paint(self):
+        sheet = _sheet(paper=(240, 235, 220))
+        sheet.set_color(90, 20, 160)
+        sheet.set_brush(size=8)
+        sheet.stroke([(10, 50), (90, 50)])
+        assert _alpha(sheet)[50, 50] == 255
+        sheet.set_brush(erase=True, size=30, opacity=0.5)
+        sheet.stroke([(50, 40), (50, 60)])
+        lifted = _alpha(sheet)[50, 50]
+        assert 0 < lifted < 255
+
+    def test_fill_uses_brush_opacity(self):
+        sheet = _sheet()
+        sheet.set_color(200, 0, 0)
+        sheet.set_brush(opacity=0.5)
+        assert sheet.fill(50, 50) is True
+        assert 210 < sheet._composite_rgb()[50, 50, 0] < 240
+
+    def test_transparent_fill_does_not_lift_existing_paint(self):
+        sheet = _sheet()
+        sheet.set_color(0, 0, 0)
+        sheet.rect(10, 10, 60, 60, fill=True)
+        before = _alpha(sheet)[30, 30]
+        sheet.set_color(255, 0, 0, 0.0)
+        assert sheet.fill(30, 30) is True
+        assert _alpha(sheet)[30, 30] == before
+        assert len(sheet._undo) == 1
+
 
 # ── The sitting ───────────────────────────────────────────────────
 
@@ -243,6 +307,11 @@ class TestCanvasSession:
         canvas.new_sheet()
         canvas.stroke([(1, 1), (50, 50)])
         assert canvas.finish() is None
+
+    def test_finish_without_sheet_returns_none(self, tmp_path):
+        canvas = _canvas(tmp_path)
+        assert canvas.finish() is None
+        assert canvas.art_history == []
 
 
 class TestArtHistory:
@@ -287,6 +356,16 @@ class TestArtHistory:
         canvas = _canvas(tmp_path)
         assert canvas.art_history == []
         assert canvas.tool_recency() == {}
+
+    def test_malformed_label_fields_tolerated(self, tmp_path):
+        canvas = _canvas(tmp_path)
+        canvas._history = [
+            {"ts": time.time(), "tools": "pencil", "gestures": "spiral", "hues": [12.0]}
+        ]
+        assert canvas.studio_presets() == []
+        assert canvas.gesture_recency() == {}
+        assert canvas.recent_hues() == [12.0]
+        assert canvas.recent_hues(0) == []
 
     def test_history_pruned_to_limit(self, tmp_path):
         canvas = _canvas(tmp_path)

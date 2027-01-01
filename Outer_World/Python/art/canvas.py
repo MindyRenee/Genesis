@@ -80,6 +80,8 @@ _SHEET_HEIGHT = 480
 
 # Retention bound on saved drawings.
 _MAX_SAVED_DRAWINGS = 200
+_MAX_STAMP_SAMPLES = 5000
+_MAX_HISTORY_BYTES = 256 * 1024 * 1024
 
 
 # A brush is a point in parameter space, not an entry in a list.
@@ -139,6 +141,83 @@ class DrawingResult:
     strokes: int = 0
 
 
+def _finite_or(value: Any, default: float) -> float:
+    try:
+        result = float(value)
+    except (TypeError, ValueError):
+        return default
+    return result if math.isfinite(result) else default
+
+
+def _unit_interval(value: Any) -> float:
+    return min(1.0, max(0.0, _finite_or(value, 0.0)))
+
+
+def _finite_points(points: list[tuple[float, float]]) -> list[tuple[float, float]]:
+    pts: list[tuple[float, float]] = []
+    for item in points:
+        try:
+            x, y = item
+            fx, fy = float(x), float(y)
+        except (TypeError, ValueError):
+            continue
+        if math.isfinite(fx) and math.isfinite(fy):
+            pts.append((fx, fy))
+    return pts
+
+
+def _render_rgba(color: tuple[float, float, float, float]) -> tuple[float, float, float, float]:
+    r, g, b, a = color
+    return (
+        _finite_or(r, 0.0),
+        _finite_or(g, 0.0),
+        _finite_or(b, 0.0),
+        _finite_or(a, 0.0),
+    )
+
+
+def _resample_path(
+    points: list[tuple[float, float]],
+    spacing: float,
+    max_samples: int = _MAX_STAMP_SAMPLES,
+) -> list[tuple[float, float]]:
+    pts = _finite_points(points)
+    if len(pts) < 2 or not math.isfinite(spacing) or spacing <= 0:
+        return pts
+    length = 0.0
+    prev = pts[0]
+    for pt in pts[1:]:
+        length += math.hypot(pt[0] - prev[0], pt[1] - prev[1])
+        prev = pt
+    if not math.isfinite(length) or length <= 0:
+        return pts
+    if length > spacing * max_samples:
+        spacing = length / max_samples
+    samples = [pts[0]]
+    carry = 0.0
+    prev = pts[0]
+    for pt in pts[1:]:
+        seg = math.hypot(pt[0] - prev[0], pt[1] - prev[1])
+        if seg > 0:
+            d = spacing - carry
+            while d <= seg:
+                t = d / seg
+                samples.append((prev[0] + (pt[0] - prev[0]) * t, prev[1] + (pt[1] - prev[1]) * t))
+                d += spacing
+            carry = (carry + seg) % spacing
+        prev = pt
+    if math.hypot(pts[-1][0] - samples[-1][0], pts[-1][1] - samples[-1][1]) > 1e-9:
+        samples.append(pts[-1])
+    return samples
+
+
+def _hue_degrees(r: float, g: float, b: float) -> float:
+    rr = min(1.0, max(0.0, _finite_or(r, 0.0)))
+    gg = min(1.0, max(0.0, _finite_or(g, 0.0)))
+    bb = min(1.0, max(0.0, _finite_or(b, 0.0)))
+    return round(colorsys.rgb_to_hsv(rr, gg, bb)[0] * 360.0, 1) % 360.0
+
+
 class PaintSheet:
     """One sheet of paper — the rasterizing backend.
 
@@ -154,6 +233,10 @@ class PaintSheet:
         paper: tuple[int, int, int] = (250, 250, 248),
         rng: np.random.Generator | None = None,
     ) -> None:
+        if cairo is None:
+            raise RuntimeError("Cairo is required to create a PaintSheet")
+        if width <= 0 or height <= 0:
+            raise ValueError("sheet dimensions must be positive")
         self.width = width
         self.height = height
         self.paper = paper
@@ -233,11 +316,16 @@ class PaintSheet:
         """Copy the current paint layer so an op can be taken back."""
         return bytes(self._paint.get_data())
 
+    def _trim_history(self, stack: list[bytes]) -> None:
+        if len(stack) > self._history_limit:
+            del stack[: len(stack) - self._history_limit]
+        while len(stack) > 1 and sum(len(s) for s in stack) > _MAX_HISTORY_BYTES:
+            del stack[0]
+
     def _push_undo(self) -> None:
         """Save the state before a mutating op."""
         self._undo.append(self._snapshot())
-        if len(self._undo) > self._history_limit:
-            del self._undo[: len(self._undo) - self._history_limit]
+        self._trim_history(self._undo)
         self._redo.clear()
 
     def _restore(self, snapshot: bytes) -> None:
@@ -252,6 +340,7 @@ class PaintSheet:
         if not self._undo:
             return False
         self._redo.append(self._snapshot())
+        self._trim_history(self._redo)
         self._restore(self._undo.pop())
         return True
 
@@ -260,6 +349,7 @@ class PaintSheet:
         if not self._redo:
             return False
         self._undo.append(self._snapshot())
+        self._trim_history(self._undo)
         self._restore(self._redo.pop())
         return True
 
@@ -267,7 +357,7 @@ class PaintSheet:
 
     def _smooth_path(self, ctx, points: list[tuple[float, float]]) -> None:
         """Trace a path through points, smoothed like a moving hand."""
-        pts = [(float(x), float(y)) for x, y in points if math.isfinite(x) and math.isfinite(y)]
+        pts = _finite_points(points)
         if not pts:
             return
         ctx.move_to(*pts[0])
@@ -282,41 +372,57 @@ class PaintSheet:
 
     def _stamp_soft(self, points: list[tuple[float, float]]) -> None:
         """A soft brush lays down dabs with a feathered edge."""
-        r, g, b, a = self._color
-        radius = abs(self._brush.size)
+        r, g, b, _a = _render_rgba(self._color)
+        radius = max(0.25, abs(_finite_or(self._brush.size, 0.0)))
         spacing = max(1.5, radius * 0.35)
-        traveled = 0.0
-        prev = points[0]
-        for pt in points:
-            dist = math.hypot(pt[0] - prev[0], pt[1] - prev[1])
-            traveled += dist
-            if traveled < spacing:
-                prev = pt
-                continue
-            traveled = 0.0
-            prev = pt
-            inner = max(0.05, self._brush.hardness)
-            pat = cairo.RadialGradient(pt[0], pt[1], 0, pt[0], pt[1], radius)
-            pat.add_color_stop_rgba(0, r, g, b, a * self._brush.opacity)
-            pat.add_color_stop_rgba(inner, r, g, b, a * self._brush.opacity * 0.85)
-            pat.add_color_stop_rgba(1, r, g, b, 0)
-            self._ctx.set_source(pat)
-            self._ctx.arc(pt[0], pt[1], radius, 0, math.pi * 2)
-            self._ctx.fill()
+        pts = _resample_path(points, spacing)
+        if not pts:
+            return
+        inner = min(1.0, max(0.05, _finite_or(self._brush.hardness, 1.0)))
+        alpha = self._effective_alpha()
+        op = cairo.OPERATOR_MULTIPLY if self._brush.blend == "multiply" else None
+        self._ctx.save()
+        try:
+            if op is not None:
+                self._ctx.set_operator(op)
+            for pt in pts:
+                pat = cairo.RadialGradient(pt[0], pt[1], 0, pt[0], pt[1], radius)
+                pat.add_color_stop_rgba(0, r, g, b, alpha)
+                pat.add_color_stop_rgba(inner, r, g, b, alpha * 0.85)
+                pat.add_color_stop_rgba(1, r, g, b, 0)
+                self._ctx.set_source(pat)
+                self._ctx.arc(pt[0], pt[1], radius, 0, math.pi * 2)
+                self._ctx.fill()
+        finally:
+            self._ctx.restore()
 
     def _stamp_scatter(self, points: list[tuple[float, float]]) -> None:
         """A scattered stroke mists dabs around the path."""
-        r, g, b, a = self._color
-        spread = max(3.0, abs(self._brush.size) * (0.5 + abs(self._brush.scatter)))
-        for pt in points:
-            n_dots = int(self._rng.integers(6, 16))
-            xs = self._rng.normal(pt[0], spread, n_dots)
-            ys = self._rng.normal(pt[1], spread, n_dots)
-            ws = self._rng.uniform(0.5, 1.8, n_dots)
-            for x, y, w in zip(xs, ys, ws, strict=True):
-                self._ctx.set_source_rgba(r, g, b, a * self._brush.opacity)
-                self._ctx.arc(x, y, w, 0, math.pi * 2)
-                self._ctx.fill()
+        r, g, b, _a = _render_rgba(self._color)
+        size = _finite_or(self._brush.size, 0.0)
+        scatter = _finite_or(self._brush.scatter, 0.0)
+        spread = max(3.0, abs(size) * (0.5 + abs(scatter)))
+        spread = min(spread, math.hypot(self.width, self.height) * 2.0)
+        pts = _resample_path(points, max(2.0, spread))
+        if not pts:
+            return
+        alpha = self._effective_alpha()
+        op = cairo.OPERATOR_MULTIPLY if self._brush.blend == "multiply" else None
+        self._ctx.save()
+        try:
+            if op is not None:
+                self._ctx.set_operator(op)
+            self._ctx.set_source_rgba(r, g, b, alpha)
+            for pt in pts:
+                n_dots = int(self._rng.integers(6, 16))
+                xs = self._rng.normal(pt[0], spread, n_dots)
+                ys = self._rng.normal(pt[1], spread, n_dots)
+                ws = self._rng.uniform(0.5, 1.8, n_dots)
+                for x, y, w in zip(xs, ys, ws, strict=True):
+                    self._ctx.arc(x, y, w, 0, math.pi * 2)
+                    self._ctx.fill()
+        finally:
+            self._ctx.restore()
 
     def _stroke_line(
         self,
@@ -325,60 +431,73 @@ class PaintSheet:
         alpha: float,
         jitter: float = 0.0,
         operator=None,
+        absolute_alpha: bool = False,
     ) -> None:
         """Lay the smoothed path down with a line style."""
         ctx = self._ctx
-        r, g, b, a = self._color
+        r, g, b, a = _render_rgba(self._color)
         ctx.save()
-        if operator is not None:
-            ctx.set_operator(operator)
-        ctx.set_source_rgba(r, g, b, a * alpha)
-        # A brush is any point in parameter space — including negative
-        # sizes and zero. The mark width is the magnitude, floored at a
-        # hairline: Cairo's set_line_width silently renders nothing for
-        # a non-positive width, so a dialed "0" or "-5" would otherwise
-        # vanish without a mark and without an error.
-        ctx.set_line_width(max(0.25, abs(width)))
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.set_line_join(cairo.LINE_JOIN_ROUND)
-        if jitter > 0:
-            pts = [
-                (x + float(self._rng.normal(0, jitter)), y + float(self._rng.normal(0, jitter)))
-                for x, y in points
-            ]
-        else:
-            pts = points
-        self._smooth_path(ctx, pts)
-        ctx.stroke()
-        ctx.restore()
+        try:
+            if operator is not None:
+                ctx.set_operator(operator)
+            source_alpha = _unit_interval(alpha if absolute_alpha else a * alpha)
+            ctx.set_source_rgba(r, g, b, source_alpha)
+            # A brush is any point in parameter space — including negative
+            # sizes and zero. The mark width is the magnitude, floored at a
+            # hairline: Cairo's set_line_width silently renders nothing for
+            # a non-positive width, so a dialed "0" or "-5" would otherwise
+            # vanish without a mark and without an error.
+            ctx.set_line_width(max(0.25, abs(width)))
+            ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+            ctx.set_line_join(cairo.LINE_JOIN_ROUND)
+            if jitter > 0:
+                pts = [
+                    (x + float(self._rng.normal(0, jitter)), y + float(self._rng.normal(0, jitter)))
+                    for x, y in points
+                ]
+            else:
+                pts = points
+            self._smooth_path(ctx, pts)
+            ctx.stroke()
+        finally:
+            ctx.restore()
 
     def stroke(self, points: list[tuple[float, float]]) -> None:
         """Draw one stroke through ``points`` with the current brush."""
-        if not points:
+        pts = _finite_points(points)
+        if not pts:
+            return
+        b = self._brush
+        size = _finite_or(b.size, 0.0)
+        opacity = _finite_or(b.opacity, 1.0)
+        if self._effective_alpha() == 0.0:
             return
         self._push_undo()
-        b = self._brush
+        hardness = _finite_or(b.hardness, 1.0)
+        scatter = _finite_or(b.scatter, 0.0)
+        texture = _finite_or(b.texture, 0.0)
         if b.erase:
             self._stroke_line(
-                points,
-                abs(b.size) * 2.0,
-                1.0,
+                pts,
+                abs(size) * 2.0,
+                opacity,
                 operator=cairo.OPERATOR_DEST_OUT,
+                absolute_alpha=True,
             )
-        elif b.scatter > 0.25:
-            self._stamp_scatter(points)
-        elif b.hardness < 0.5:
-            self._stamp_soft(points)
+        elif scatter > 0.25:
+            self._stamp_scatter(pts)
+        elif hardness < 0.5:
+            self._stamp_soft(pts)
         else:
             op = cairo.OPERATOR_MULTIPLY if b.blend == "multiply" else None
-            jitter = abs(b.texture * b.size * 0.3)
-            self._stroke_line(points, b.size, b.opacity, jitter, op)
+            jitter = _finite_or(abs(texture * size * 0.3), 0.0)
+            self._stroke_line(pts, size, opacity, jitter, op)
             # A rough utensil skids — a second faint offset pass.
-            if b.texture > 0.3:
+            if texture > 0.3:
                 self._stroke_line(
-                    points,
-                    b.size * 0.6,
-                    b.opacity * 0.5,
+                    pts,
+                    size * 0.6,
+                    opacity * 0.5,
                     jitter * 1.6,
                     op,
                 )
@@ -387,65 +506,101 @@ class PaintSheet:
         """A straight stroke between two points."""
         self.stroke([(x1, y1), (x2, y2)])
 
+    def _effective_alpha(self) -> float:
+        _, _, _, a = _render_rgba(self._color)
+        opacity = _finite_or(self._brush.opacity, 1.0)
+        if self._brush.erase:
+            return _unit_interval(opacity)
+        return _unit_interval(a * opacity)
+
     def _shape_style(self, fill: bool) -> None:
         """Prime the paint context for a shape outline or fill."""
-        r, g, b, a = self._color
-        self._ctx.set_source_rgba(r, g, b, a * self._brush.opacity)
+        r, g, b, _a = _render_rgba(self._color)
+        self._ctx.set_source_rgba(r, g, b, self._effective_alpha())
+        if self._brush.erase:
+            self._ctx.set_operator(cairo.OPERATOR_DEST_OUT)
+        else:
+            self._ctx.set_operator(
+                cairo.OPERATOR_MULTIPLY if self._brush.blend == "multiply" else cairo.OPERATOR_OVER
+            )
         if not fill:
             # Same magnitude + hairline floor as the stroke path — a
             # negative or zero brush size must outline, not vanish.
-            self._ctx.set_line_width(max(0.25, abs(self._brush.size * 0.5)))
+            size = _finite_or(self._brush.size, 0.0)
+            self._ctx.set_line_width(max(0.25, abs(size * 0.5)))
 
     def ellipse(self, x: float, y: float, w: float, h: float, fill: bool = False) -> None:
         """An ellipse (or circle) inscribed in the given rect."""
-        self._push_undo()
+        if not all(math.isfinite(v) for v in (x, y, w, h)):
+            return
+        if self._effective_alpha() == 0.0:
+            return
         cx, cy = x + w / 2, y + h / 2
         rx, ry = abs(w) / 2, abs(h) / 2
-        if fill:
-            self._ctx.save()
-            self._shape_style(True)
-            self._ctx.translate(cx, cy)
-            self._ctx.scale(rx, ry)
-            self._ctx.arc(0, 0, 1, 0, math.pi * 2)
-            self._ctx.fill()
+        if fill and (rx == 0 or ry == 0):
+            return
+        self._push_undo()
+        self._ctx.save()
+        try:
+            self._shape_style(fill)
+            if fill:
+                self._ctx.translate(cx, cy)
+                self._ctx.scale(rx, ry)
+                self._ctx.arc(0, 0, 1, 0, math.pi * 2)
+                self._ctx.fill()
+            else:
+                n = 48
+                pts = [
+                    (cx + rx * math.cos(t), cy + ry * math.sin(t))
+                    for t in (i * 2 * math.pi / n for i in range(n + 1))
+                ]
+                self._smooth_path(self._ctx, pts)
+                self._ctx.stroke()
+        finally:
             self._ctx.restore()
-        else:
-            self._shape_style(False)
-            n = 48
-            pts = [
-                (cx + rx * math.cos(t), cy + ry * math.sin(t))
-                for t in (i * 2 * math.pi / n for i in range(n + 1))
-            ]
-            self._smooth_path(self._ctx, pts)
-            self._ctx.stroke()
 
     def rect(self, x: float, y: float, w: float, h: float, fill: bool = False) -> None:
         """A rectangle, outlined or filled."""
+        if not all(math.isfinite(v) for v in (x, y, w, h)):
+            return
+        if self._effective_alpha() == 0.0:
+            return
+        if fill and (w == 0 or h == 0):
+            return
         self._push_undo()
-        self._shape_style(fill)
-        if fill:
-            self._ctx.rectangle(x, y, w, h)
-            self._ctx.fill()
-        else:
-            pts = [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
-            self._smooth_path(self._ctx, pts)
-            self._ctx.stroke()
+        self._ctx.save()
+        try:
+            self._shape_style(fill)
+            if fill:
+                self._ctx.rectangle(x, y, w, h)
+                self._ctx.fill()
+            else:
+                pts = [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
+                self._smooth_path(self._ctx, pts)
+                self._ctx.stroke()
+        finally:
+            self._ctx.restore()
 
     def polygon(self, points: list[tuple[float, float]], fill: bool = False) -> None:
         """A closed polygon through ``points``, outlined or filled."""
-        if len(points) < 3:
+        pts = _finite_points(points)
+        if len(pts) < 3 or self._effective_alpha() == 0.0:
             return
         self._push_undo()
-        self._shape_style(fill)
-        self._ctx.new_path()
-        self._ctx.move_to(*points[0])
-        for pt in points[1:]:
-            self._ctx.line_to(*pt)
-        self._ctx.close_path()
-        if fill:
-            self._ctx.fill()
-        else:
-            self._ctx.stroke()
+        self._ctx.save()
+        try:
+            self._shape_style(fill)
+            self._ctx.new_path()
+            self._ctx.move_to(*pts[0])
+            for pt in pts[1:]:
+                self._ctx.line_to(*pt)
+            self._ctx.close_path()
+            if fill:
+                self._ctx.fill()
+            else:
+                self._ctx.stroke()
+        finally:
+            self._ctx.restore()
 
     def fill(self, x: float, y: float, tolerance: float = 24.0) -> bool:
         """Flood-fill the region under (x, y) with the current color.
@@ -455,8 +610,12 @@ class PaintSheet:
         the per-channel color distance she allows; any value is hers.
         """
         x, y = float(x), float(y)
+        tolerance = float(tolerance)
         if not (math.isfinite(x) and math.isfinite(y)):
             return False
+        if not math.isfinite(tolerance):
+            return False
+        tolerance = max(0.0, tolerance)
         seed = (math.floor(x), math.floor(y))
         if not (0 <= seed[0] < self.width and 0 <= seed[1] < self.height):
             return False
@@ -474,13 +633,39 @@ class PaintSheet:
             region = _flood_mask_np(comp, seed, tolerance)
         if not region.any():
             return False
+        r, g, b, _a = _render_rgba(self._color)
+        alpha = self._effective_alpha()
+        if alpha == 0.0:
+            return True
         self._push_undo()
         paint = self._paint_array()
-        r, g, b, a = self._color
-        # ARGB32 is premultiplied — encode the raw color for an 8-bit surface.
-        encoded = np.clip(np.nan_to_num(np.array([b, g, r, a]) * a * 255), 0, 255).astype(np.uint8)
-        encoded[3] = np.clip(np.nan_to_num(a * 255), 0, 255).astype(np.uint8)
-        paint[region] = encoded
+        if self._brush.erase:
+            kept = paint[region].astype(np.float32) * (1.0 - alpha)
+            paint[region] = np.clip(np.rint(kept), 0, 255).astype(np.uint8)
+        else:
+            # ARGB32 is premultiplied — encode the raw color for an 8-bit surface.
+            encoded = np.clip(
+                np.rint(np.nan_to_num(np.array([b, g, r, 1.0]) * alpha * 255)), 0, 255
+            ).astype(np.uint8)
+            encoded[3] = np.clip(np.rint(np.nan_to_num(alpha * 255)), 0, 255).astype(np.uint8)
+            if self._brush.blend == "multiply":
+                layer = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.width, self.height)
+                layer_arr = np.frombuffer(layer.get_data(), dtype=np.uint8).reshape(
+                    self.height, self.width, 4
+                )
+                layer_arr[region] = encoded
+                layer.mark_dirty()
+                layer.flush()
+                ctx = self._ctx
+                ctx.save()
+                try:
+                    ctx.set_operator(cairo.OPERATOR_MULTIPLY)
+                    ctx.set_source_surface(layer, 0, 0)
+                    ctx.paint()
+                finally:
+                    ctx.restore()
+            else:
+                paint[region] = encoded
         self._paint.mark_dirty()
         return True
 
@@ -508,7 +693,7 @@ class PaintSheet:
         return float((self._paint_alpha() > 0).mean())
 
     def _composite_rgb(self) -> np.ndarray:
-        """Paper + paint composited to a BGR uint8 array."""
+        """Paper + paint composited to an RGB uint8 array."""
         out = cairo.ImageSurface(cairo.FORMAT_ARGB32, self.width, self.height)
         ctx = cairo.Context(out)
         ctx.set_source_surface(self._paper, 0, 0)
@@ -620,8 +805,12 @@ class Canvas:
             ts = record.get("ts")
             if not isinstance(ts, (int, float)):
                 continue
-            for item in record.get(key) or ():
-                recency[item] = min(recency.get(item, math.inf), now - float(ts))
+            items = record.get(key)
+            if not isinstance(items, list):
+                continue
+            for item in items:
+                if isinstance(item, str):
+                    recency[item] = min(recency.get(item, math.inf), now - float(ts))
         return recency
 
     def tool_recency(self, now: float | None = None) -> dict[str, float]:
@@ -642,6 +831,8 @@ class Canvas:
 
     def recent_hues(self, limit: int = 12) -> list[float]:
         """Hue degrees used in her most recent drawings."""
+        if limit <= 0:
+            return []
         hues: list[float] = []
         for record in reversed(self._history[-limit:]):
             for hue in record.get("hues") or ():
@@ -801,8 +992,18 @@ class Canvas:
         Returns the DrawingResult, or None when there is nowhere to
         save or no backend produced an image.
         """
+        sheet = self._sheet
+        if sheet is None:
+            logger.warning("no sheet to finish")
+            return None
         tools = sorted({entry["tool"] for entry in self._op_log if entry["op"] == "tool"})
-        colors = sorted({entry["rgb"] for entry in self._op_log if entry["op"] == "color"})
+        colors = sorted(
+            {
+                tuple(min(255, max(0, round(_finite_or(c, 0.0)))) for c in entry["rgb"])
+                for entry in self._op_log
+                if entry["op"] == "color"
+            }
+        )
         # Gestures are what she actually did: tagged labels plus the
         # mark ops themselves — a fill or an ellipse is a gesture too.
         gestures = sorted(
@@ -816,11 +1017,7 @@ class Canvas:
         # Hues ride every color she dipped, not just tagged strokes —
         # derive them from the color ops so no mark is hueless.
         hues = sorted(
-            {
-                round(colorsys.rgb_to_hsv(*(c / 255 for c in entry["rgb"]))[0] * 360.0, 1)
-                for entry in self._op_log
-                if entry["op"] == "color"
-            }
+            {_hue_degrees(*(c / 255 for c in rgb)) for rgb in colors}
             | {entry["hue"] for entry in self._op_log if entry.get("hue") is not None}
         )
         n_strokes = sum(
@@ -831,22 +1028,19 @@ class Canvas:
 
         filepath = ""
         timestamp = time.time()
-        if self._sheet is not None:
-            if self._data_dir is None:
-                logger.warning("no data directory set — drawing not saved")
-                return None
-            self._data_dir.mkdir(parents=True, exist_ok=True)
-            path = self._data_dir / f"drawing_{int(timestamp)}.webp"
-            # Two sittings in the same second must not collide.
-            n = 0
-            while path.exists():
-                n += 1
-                path = self._data_dir / f"drawing_{int(timestamp)}_{n}.webp"
-            self._sheet.to_image().save(
-                str(path), format="WEBP", lossless=True, quality=100, method=4
-            )
-            self._prune_old_drawings()
-            filepath = str(path)
+        if self._data_dir is None:
+            logger.warning("no data directory set — drawing not saved")
+            return None
+        self._data_dir.mkdir(parents=True, exist_ok=True)
+        path = self._data_dir / f"drawing_{int(timestamp)}.webp"
+        # Two sittings in the same second must not collide.
+        n = 0
+        while path.exists():
+            n += 1
+            path = self._data_dir / f"drawing_{int(timestamp)}_{n}.webp"
+        sheet.to_image().save(str(path), format="WEBP", lossless=True, quality=100, method=4)
+        self._prune_old_drawings()
+        filepath = str(path)
 
         result = DrawingResult(
             filepath=filepath,
@@ -873,7 +1067,9 @@ class Canvas:
         # she reached for, not just how she moved.
         if hue is None and self._sheet is not None:
             r, g, b, _a = self._sheet._color
-            hue = colorsys.rgb_to_hsv(r, g, b)[0] * 360.0
+            hue = _hue_degrees(r, g, b)
+        if hue is not None:
+            hue = _finite_or(hue, 0.0) % 360.0
         self._op_log.append({"op": "tag", "gesture": gesture, "hue": hue})
 
     def _prune_old_drawings(self) -> None:

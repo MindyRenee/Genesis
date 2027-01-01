@@ -160,6 +160,7 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "analyze_python": frozenset({"host", "repo"}),
     "compile_python": frozenset({"host", "repo"}),
     "run_pytest": frozenset({"host", "repo"}),
+    "self_improve": frozenset({"repo"}),
     "web_search": frozenset({"net"}),
     "web_fetch": frozenset({"net"}),
     "web_lookup": frozenset({"net"}),

@@ -40,8 +40,6 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-# shellcheck source=scripts/python-env.sh
-. "$SCRIPT_DIR/python-env.sh"
 ROOT="${1:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 RUST_DIR="${2:-$ROOT}"
 ARM="${3:-all}"
@@ -95,7 +93,7 @@ if [ "$ARM" != "rust" ]; then
 # sys.executable), the checkout's venv, then PATH's python3 — and the
 # first candidate that can import pytest wins.
 PY=""
-for cand in "${GENESIS_PYTHON:-}" "$(genesis_venv_python "$ROOT")" python3; do
+for cand in "${GENESIS_PYTHON:-}" "$ROOT/.venv/bin/python" python3; do
     [ -n "$cand" ] || continue
     if "$cand" -c 'import pytest' 2>/dev/null; then
         PY="$cand"
@@ -103,7 +101,7 @@ for cand in "${GENESIS_PYTHON:-}" "$(genesis_venv_python "$ROOT")" python3; do
     fi
 done
 if [ -z "$PY" ]; then
-    fail "no Python with pytest found (tried GENESIS_PYTHON, $(genesis_venv_python "$ROOT"), python3)"
+    fail "no Python with pytest found (tried GENESIS_PYTHON, $ROOT/.venv/bin/python, python3)"
     exit 2
 fi
 
@@ -221,13 +219,7 @@ if [ -x "$HOME/.cargo/bin/cargo" ]; then
     CARGO="$HOME/.cargo/bin/cargo"
 fi
 
-# bindgen (v4l2-sys-mit) needs libclang — cargo-env.sh locates it via
-# llvm-config and sets CC/LIBCLANG_PATH. Not fatal if absent: the
-# cargo build either works without it or fails honestly below.
-if [ -f "$SCRIPT_DIR/cargo-env.sh" ]; then
-    # shellcheck disable=SC1091
-    . "$SCRIPT_DIR/cargo-env.sh" || log "cargo-env.sh could not be sourced — continuing"
-fi
+# bindgen (v4l2-sys-mit) finds libclang on its own — no env setup needed.
 
 # --release reuses the warm target/release artifacts and matches the
 # binaries she actually runs; a cold dev-profile build can exceed the

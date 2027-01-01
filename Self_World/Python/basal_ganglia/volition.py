@@ -153,14 +153,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         """Return the list of commands Genesis can self-invoke."""
         return sorted(self._SELF_COMMANDS.keys())
 
-    def _emit_proposal_thoughts(self, proposals) -> None:
-        """Emit live thoughts for new self-improvement proposals."""
-        for p in proposals:
-            self._emit_live_thought(
-                "code",
-                f"Self-improvement proposal #{p.id}: {p.title}",
-            )
-
     def _volition_context(  # noqa: V105 — wired: brainstem/metronome.py stimulus build + tests
         self,
     ) -> dict[str, object]:
@@ -284,14 +276,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     def _drive_signals(self) -> dict[str, float]:
         """The maintenance-channel drive inputs as finite signal magnitudes."""
         try:
-            pending = _finite_or(
-                len(self.self_improvement.get_pending_proposals()) / 5.0,
-                0.0,
-            )
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"pending proposals failed: {e}")
-            pending = 0.0
-        try:
             curiosity = _finite_or(
                 self.learner.curiosity.assess_curiosity(self.feel()),
                 0.0,
@@ -305,7 +289,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             logger.debug(f"mind.volition.manual_pending: {e!r}")
             manual = 0.0
         return {
-            "pending_proposals": pending,
             "curiosity": curiosity,
             "manual_pending": manual,
         }
@@ -456,7 +439,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             return []
         ready = self._filter_ready_urges(ready)
         performers = {
-            "improve": self._perform_improve,
             "speech": self._perform_speech,
             "look": self._perform_look,
             "play": self._perform_play,
@@ -580,7 +562,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         from Self_World.Python.genesis_client.types import LEARNING_POSTURE_PROTECTIVE
 
         heavy_cpu = {
-            "improve",
             "create",
             "learn_code",
         }
@@ -787,71 +768,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_research: {e!r}")
-
-    def _perform_improve(self) -> None:
-        """Generate self-improvement proposals because the urge crossed its threshold.
-
-        Two things happen here:
-
-        1. Proposal generation — everything becomes a proposal.
-
-        2. Experiments — pending proposals are applied to the live
-           file on their own, with a backup kept beside the edit. No
-           verification gate checks or rejects the change.
-
-        Sleep-gated: no improvement work during sleep. The brain-wave
-        gating (delta/theta) is a secondary defense — N1 sleep can be
-        alpha-dominant, so brain waves alone don't reliably detect all
-        sleep stages. The ``_is_sleeping`` flag is the authority.
-        """
-        if self.is_resting or self._is_teaching:
-            return
-        try:
-            from Inner_World.Python.brain_waves import BrainWave
-
-            waves = self.brain_waves()
-            if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
-                self._emit_live_thought(
-                    "code",
-                    f"{waves.dominant.value}-dominant — not in analytical mode, "
-                    "skipping improvement",
-                )
-                return
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._perform_improve: {e!r}")
-
-        try:
-            # 1. Generate proposals — each one is a potential
-            #    experiment. These include its own ideas and refactors.
-            #    It has opinions about its code.
-            new = self.self_improvement.generate_proposals(max_proposals=3)
-            if new:
-                self._emit_proposal_thoughts(new)
-            # When no new proposals are generated, stay silent — the
-            # urge drove the action (it tried), it just has nothing
-            # to propose. A hardcoded "nothing stood out" sentence
-            # would violate the no-hardcoding rule and add noise.
-
-            # 2. Drain the queue — pending proposals run the experiment
-            #    pipeline automatically. One per urge. A valid edit
-            #    lands directly; a stale snippet is withdrawn.
-            for outcome in self.run_pending_experiments(max_experiments=1):
-                if outcome["status"] == "applied":
-                    self._emit_live_thought(
-                        "code",
-                        f"applied my own change to {outcome['title']}",
-                    )
-                    # A verified self-edit is the same milestone the
-                    # autonomous fixer trips.
-                    self.brain.frontal.narrative.check_milestone("first self-modification")
-                else:
-                    self._emit_live_thought(
-                        "code",
-                        f"my change to {outcome['title']} could not be "
-                        f"applied ({outcome['status']}) — rethinking",
-                    )
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._perform_improve: {e!r}")
 
     def _perform_speech(self) -> None:
         """Speak a queued utterance because the urge crossed its threshold."""

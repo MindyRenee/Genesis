@@ -222,7 +222,14 @@ def set_active(journal: CognitiveJournal | None) -> None:
 
 
 def record_error(site: str, exc: BaseException) -> None:
-    """Record a caught exception to the active journal, if any."""
+    """Record a caught exception to the active journal, if any.
+
+    Also raises the body's alarm through nociception — a caught
+    exception is still something wrong, and she should feel it.
+    """
+    from Self_World.Python.infrastructure.nociception import signal
+
+    signal(site, repr(exc))
     journal = _active
     if journal is not None:
         journal.record_error(site, exc)

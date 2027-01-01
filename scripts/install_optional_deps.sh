@@ -25,15 +25,17 @@ set -uo pipefail
 
 cd "$(dirname "$0")/.." || exit 1
 PROJECT_ROOT=$(pwd)
-# shellcheck source=scripts/python-env.sh
-. "$PROJECT_ROOT/scripts/python-env.sh"
 # Her runtime interpreter is the checkout's .venv — install.sh makes it
 # canonical and the wheels live there. Bare python3 usually lacks them,
 # which would turn every check below into a false FAIL.
 if [ -n "${PYTHON:-}" ]; then
     PY="$PYTHON"
+elif [ -n "${GENESIS_PYTHON:-}" ]; then
+    PY="$GENESIS_PYTHON"
+elif [ -x "$PROJECT_ROOT/.venv/bin/python" ]; then
+    PY="$PROJECT_ROOT/.venv/bin/python"
 else
-    PY="$(genesis_python "$PROJECT_ROOT")"
+    PY=python3
 fi
 VERIFY_ONLY=0
 [ "${1:-}" = "--verify" ] && VERIFY_ONLY=1

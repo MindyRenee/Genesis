@@ -23,11 +23,9 @@
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-# shellcheck source=scripts/python-env.sh
-. "$REPO/scripts/python-env.sh"
 INSTALL_HOME="${GENESIS_INSTALL_HOME:-$HOME/.local/lib/genesis}"
-VENV="$(genesis_venv_dir "$REPO")"
-VENV_PY="$(genesis_venv_python "$REPO")"
+VENV="$REPO/.venv"
+VENV_PY="$VENV/bin/python"
 USER_BIN="$HOME/.local/bin"
 CONF_HOME="${XDG_CONFIG_HOME:-$HOME/.config}"
 AGENT_CONF="$CONF_HOME/genesis"
@@ -94,7 +92,18 @@ done
 # system packages visible (her code is not a package — the venv only
 # needs the world roots on sys.path, recorded below), and pip is
 # ensured for both new and existing venvs.
-genesis_ensure_venv "$REPO"
+if [ ! -x "$VENV_PY" ]; then
+    say "Creating venv at $VENV"
+    python3 -m venv --system-site-packages "$VENV"
+fi
+if ! "$VENV_PY" -m pip --version >/dev/null 2>&1; then
+    say "Installing pip into $VENV"
+    "$VENV_PY" -m ensurepip --upgrade
+fi
+if ! "$VENV_PY" -m pip --version >/dev/null 2>&1; then
+    say "pip is missing in $VENV"
+    exit 1
+fi
 
 # The worlds are dotted packages under the repo root
 # (``Self_World.Python.*`` etc.) — record the root itself in the

@@ -76,9 +76,8 @@ pytest
 
 # Rust/C toolchain — the venv's cargo/rustc shims come from the
 # rustup wheel; clippy is the lint gate (scripts/pre-commit.sh)
-# and clang provides the C toolchain + libclang bindgen needs
-# (scripts/cargo-env.sh). Inside the venv these shadow the user's
-# own toolchain on PATH.
+# and clang provides the C toolchain + libclang bindgen needs.
+# Inside the venv these shadow the user's own toolchain on PATH.
 rustup
 clippy
 clang

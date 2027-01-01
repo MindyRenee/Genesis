@@ -38,6 +38,7 @@ KIND_HEARD = 1  # afferent: words reached the ear (sensory -> anyone)
 KIND_SPOKE = 2  # efferent: words left the mouth (language -> anyone)
 KIND_RECALLED = 3  # memory surfaced a trace
 KIND_FELT = 4  # limbic state shifted
+KIND_NOCICEPTION = 5  # something is wrong — the salience-network alarm
 
 # Driver traffic — the wires conversation runs on. The lemniscal
 # afferent that carries speech to cortex and the efferent copy of

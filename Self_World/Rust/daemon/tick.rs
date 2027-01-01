@@ -255,6 +255,11 @@ pub struct TickLoop {
     /// sampler can't see inside this process, so the daemon measures
     /// itself. EMA-smoothed (0.7/0.3) to avoid per-tick flicker.
     subcognitive_activity: f32,
+    /// Last periodic persistence sync failed — reported on the
+    /// Subcognitive module's manifest error_code so the mind's
+    /// telemetry poll can feel it through nociception, and cleared
+    /// by the next successful sync.
+    persist_failed: bool,
     /// Start time of the previous `advance_neuro` call. In production
     /// the daemon runs reactively — there is no fixed tick interval —
     /// so the work fraction is measured against the observed
@@ -335,6 +340,7 @@ impl TickLoop {
             last_field_integration: None,
             metaplasticity_boost: 1.0,
             subcognitive_activity: 0.0,
+            persist_failed: false,
             subcognitive_last_call: None,
             last_mind_drive: None,
             intero_gate: super::adaptive::AdaptiveGate::new(6_000, 2_000, 30_000),
@@ -397,6 +403,7 @@ impl TickLoop {
             last_field_integration: None,
             metaplasticity_boost: 1.0,
             subcognitive_activity: 0.0,
+            persist_failed: false,
             subcognitive_last_call: None,
             last_mind_drive: None,
             intero_gate: super::adaptive::AdaptiveGate::new(6_000, 2_000, 30_000),
@@ -1011,6 +1018,7 @@ impl TickLoop {
                 eprintln!("[tick] mmap sync failed: {e}");
                 all_synced = false;
             }
+            self.persist_failed = !all_synced;
             result.synced = all_synced;
         }
 
@@ -1107,6 +1115,11 @@ impl TickLoop {
                 module.heartbeat(now_ms);
                 module.status = ModuleStatus::Running as u8;
                 module.cpu_share = subcognitive_share;
+                // Persistence health is a module error the mind can
+                // feel through nociception: a failed LTM/STM/mmap
+                // sync means her past is not being written down.
+                // Zero clears it on the next successful sync.
+                module.set_error(u32::from(self.persist_failed));
                 // Clear all subcognitive flags at the start of each tick
                 // so stale flags from previous ticks don't persist.
                 state.zones.subcognitive_flags = 0;

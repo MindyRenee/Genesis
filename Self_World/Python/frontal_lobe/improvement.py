@@ -419,6 +419,12 @@ class SelfImprovement:
         self.project_root = project_root
         self.client = client
 
+        # Who writes the words. Detection is mechanical; the
+        # documentation text itself is authored — mind wires her
+        # language faculty here. With no author, doc proposals are
+        # never generated: there is no template fallback.
+        self.author: Callable[[dict[str, Any]], str | None] | None = None
+
         self._proposals: list[Proposal] = []
         self._next_id = 1
         self._feedback_history: list[FeedbackRecord] = []
@@ -939,7 +945,7 @@ class SelfImprovement:
                 if source_key in existing_sources:
                     continue
 
-                if not self._has_docstring(node) and self._docstring_worth_proposing(node):
+                if not self._has_docstring(node) and not node.name.startswith("_"):
                     proposal = self._propose_docstring(
                         node, lines, rel_path, source_key, class_name
                     )
@@ -1050,13 +1056,24 @@ class SelfImprovement:
             return None
         indent = item_line[: len(item_line) - len(item_line.lstrip())]
 
-        summary = self._infer_docstring_summary(name or "item", None)
-        doc_line = f"{indent}/// {summary}"
+        qualified = unit.get("qualified") or name
+        kind = unit.get("kind", "item")
+
+        # The words are hers — same author seam as Python docstrings.
+        context = {
+            "kind": kind,
+            "name": name or qualified,
+            "qualified": qualified,
+            "signature": item_line.strip(),
+            "file": rel_path,
+        }
+        text = self._author_text(context)
+        if text is None:
+            return None
+        doc_line = f"{indent}/// {text}"
 
         original = item_line
         proposed = f"{doc_line}\n{item_line}"
-        qualified = unit.get("qualified") or name
-        kind = unit.get("kind", "item")
 
         return Proposal(
             id=0,
@@ -1064,9 +1081,8 @@ class SelfImprovement:
             category=ProposalCategory.REFACTOR,
             file_path=rel_path,
             description=f"Add a /// doc comment to {kind} {qualified}",
-            rationale=f"{qualified} is public but carries no doc comment, "
-            f"so its contract is invisible to readers and rustdoc.",
-            expected_benefit="Doc comments feed rustdoc and make the public API self-describing.",
+            rationale=f"{qualified} is public but carries no doc comment.",
+            expected_benefit="",
             original_code=original,
             proposed_code=proposed,
             confidence=0.6 * self._category_confidence(ProposalCategory.REFACTOR),
@@ -1084,31 +1100,33 @@ class SelfImprovement:
                 return True
         return False
 
-    @staticmethod
-    def _docstring_worth_proposing(
-        node: ast.FunctionDef | ast.AsyncFunctionDef,
-    ) -> bool:
-        """Filter missing-docstring candidates to worthwhile targets.
+    def _author_text(self, context: dict[str, Any]) -> str | None:
+        """Ask the wired author for documentation text.
 
-        The generator writes the summary line from the function name
-        alone, so for a non-dunder the summary can only restate the
-        name — "Emit." on ``emit()`` is noise, not documentation.
-        A proposal is only worth a review slot when the Args section
-        adds information the signature does not already state: at
-        least one parameter whose inferred description is more than
-        the parameter name echoed back ("record: The record." adds
-        nothing; "path: The path to read from or write to." does).
+        Returns a single-paragraph string safe to embed in a doc
+        comment, or None when there is no author or she declines.
+        A broken voice must not break scanning — author failures are
+        logged and treated as "no proposal."
         """
-        if node.name.startswith("_"):
-            return False
-        args = node.args
-        for a in (*args.posonlyargs, *args.args, *args.kwonlyargs):
-            if a.arg in ("self", "cls"):
-                continue
-            echo = f"The {a.arg.lstrip('_').replace('_', ' ')}."
-            if SelfImprovement._infer_arg_description(a.arg) != echo:
-                return True
-        return False
+        if self.author is None:
+            return None
+        try:
+            text = self.author(context)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"improvement._author_text: author failed: {e!r}")
+            return None
+        if not isinstance(text, str):
+            return None
+        # Her prose may arrive as several sentences or lines — a doc
+        # comment is one paragraph, so collapse it and keep it short
+        # enough to stay a comment, not an essay.
+        text = " ".join(text.split()).strip().strip("\"'").strip()
+        text = text.replace('"""', "'''")
+        if not text:
+            return None
+        if len(text) > 600:
+            text = text[:600].rsplit(" ", 1)[0]
+        return text
 
     def _propose_docstring(
         self,
@@ -1161,11 +1179,7 @@ class SelfImprovement:
         if sig_end_line < node.lineno or sig_end_line > len(lines):
             sig_end_line = node.lineno
 
-        # Build a real docstring from the function name and parameters.
         body_indent = indent + "    "
-        summary = self._infer_docstring_summary(func_name, class_name)
-        args = self._extract_docstring_args(node)
-        docstring = self._format_docstring(body_indent, summary, args)
 
         # Show the full signature in the original/proposed code. The
         # first body line rides along: that seat is where a docstring
@@ -1178,6 +1192,23 @@ class SelfImprovement:
             else []
         )
         original = "\n".join(sig_lines + seat)
+
+        # The words are hers — the author (her language faculty, wired
+        # by mind) writes the documentation from the signature and
+        # context. No author or no words → no proposal; nothing is
+        # templated in.
+        context = {
+            "kind": "function",
+            "name": func_name,
+            "qualified": qualified_name,
+            "class": class_name,
+            "signature": "\n".join(sig_lines),
+            "file": rel_path,
+        }
+        text = self._author_text(context)
+        if text is None:
+            return None
+        docstring = f'{body_indent}"""{text}"""'
         proposed = "\n".join([*sig_lines, docstring, *seat])
 
         return Proposal(
@@ -1186,149 +1217,14 @@ class SelfImprovement:
             category=ProposalCategory.REFACTOR,
             file_path=rel_path,
             description=f"Add a docstring to {qualified_name}()",
-            rationale=f"{qualified_name}() has no docstring, making it harder "
-            f"to understand its purpose and usage.",
-            expected_benefit="Docstrings improve code maintainability and "
-            "enable better IDE support and documentation generation.",
+            rationale=f"{qualified_name}() has no docstring.",
+            expected_benefit="",
             original_code=original,
             proposed_code=proposed,
             confidence=0.6 * self._category_confidence(ProposalCategory.REFACTOR),
             source=source,
             line_hint=node.lineno,
         )
-
-    @staticmethod
-    def _infer_docstring_summary(func_name: str, class_name: str | None) -> str:
-        """Infer a one-line docstring summary from the function name.
-
-        Converts snake_case to words and handles common dunder methods
-        and private-method prefixes. The result is a concise phrase
-        describing what the function likely does.
-        """
-        # Handle dunder methods
-        dunder_summaries: dict[str, str] = {
-            "__init__": "Initialize the instance.",
-            "__repr__": "Return a developer-readable representation.",
-            "__str__": "Return a human-readable string representation.",
-            "__len__": "Return the number of items.",
-            "__iter__": "Return an iterator over the items.",
-            "__next__": "Return the next item.",
-            "__enter__": "Enter the context manager.",
-            "__exit__": "Exit the context manager.",
-            "__eq__": "Check equality with another instance.",
-            "__hash__": "Return a hash value for the instance.",
-            "__bool__": "Return the truth value of the instance.",
-            "__contains__": "Check if an item is present.",
-            "__getitem__": "Get an item by key or index.",
-            "__setitem__": "Set an item by key or index.",
-            "__delitem__": "Delete an item by key or index.",
-        }
-        if func_name in dunder_summaries:
-            return dunder_summaries[func_name]
-
-        # Strip leading underscores (private convention)
-        clean = func_name.lstrip("_")
-        # Convert snake_case to words
-        words = clean.replace("_", " ").strip()
-        # Capitalize first word, keep rest as-is for readability
-        if words:
-            words = words[0].upper() + words[1:]
-        # Add a period
-        return f"{words}." if words else f"{func_name}."
-
-    @staticmethod
-    def _extract_docstring_args(
-        node: ast.FunctionDef | ast.AsyncFunctionDef,
-    ) -> list[tuple[str, str]]:
-        """Extract (name, description) pairs for docstring Args.
-
-        Skips ``self``, ``cls``, and ``*`` / ``**`` markers. The
-        description is a brief inference from the parameter name.
-        """
-        args: list[tuple[str, str]] = []
-        all_args = node.args
-
-        # Positional args
-        for arg in all_args.posonlyargs + all_args.args:
-            if arg.arg in ("self", "cls"):
-                continue
-            desc = SelfImprovement._infer_arg_description(arg.arg)
-            args.append((arg.arg, desc))
-
-        # *args
-        if all_args.vararg:
-            name = all_args.vararg.arg
-            args.append((name, "Additional positional arguments."))
-
-        # Keyword-only args
-        for arg in all_args.kwonlyargs:
-            desc = SelfImprovement._infer_arg_description(arg.arg)
-            args.append((arg.arg, desc))
-
-        # **kwargs
-        if all_args.kwarg:
-            name = all_args.kwarg.arg
-            args.append((name, "Additional keyword arguments."))
-
-        return args
-
-    @staticmethod
-    def _infer_arg_description(param_name: str) -> str:
-        """Infer a brief description for a parameter from its name."""
-        # Common parameter name patterns
-        name = param_name.lstrip("_")
-        words = name.replace("_", " ")
-
-        # Heuristic descriptions for common names
-        lower = name.lower()
-        if lower in ("data", "content", "text", "body", "payload"):
-            return f"The {words} to process."
-        if lower in ("name", "key", "identifier", "id"):
-            return f"The {words} to identify the target."
-        if lower in ("path", "filepath", "filename", "file"):
-            return f"The {words} to read from or write to."
-        if lower in ("url", "uri", "endpoint"):
-            return f"The {words} to connect to."
-        if lower in ("timeout", "delay", "interval"):
-            return f"The {words} in seconds."
-        if lower in ("max", "limit", "count", "size", "n"):
-            return f"The maximum {words}."
-        if lower in ("verbose", "debug", "force", "dry_run", "recursive"):
-            return f"Whether to {words}."
-        if lower in ("callback", "handler", "listener", "observer"):
-            return f"The {words} to invoke."
-        if lower in ("result", "output", "response", "value"):
-            return f"The {words} to use or return."
-        if lower.startswith("is_") or lower.startswith("has_") or lower.startswith("should_"):
-            return f"Whether {words}."
-        if lower.startswith("num_"):
-            return f"The number of {words[4:]}."
-        if lower.startswith("use_"):
-            return f"Whether to use {words[4:]}."
-
-        # Default: describe based on the name
-        return f"The {words}."
-
-    @staticmethod
-    def _format_docstring(
-        indent: str,
-        summary: str,
-        args: list[tuple[str, str]],
-    ) -> str:
-        """Format a Google-style docstring with summary and Args.
-
-        Args:
-            indent: The indentation string (e.g., ``"        "``).
-            summary: The one-line summary.
-            args: List of (param_name, description) pairs.
-        """
-        if not args:
-            return f'{indent}"""{summary}"""'
-        lines = [f'{indent}"""{summary}', "", f"{indent}Args:"]
-        for name, desc in args:
-            lines.append(f"{indent}    {name}: {desc}")
-        lines.append(f'{indent}"""')
-        return "\n".join(lines)
 
     def _propose_fstring(
         self,
@@ -1382,9 +1278,8 @@ class SelfImprovement:
             category=ProposalCategory.REFACTOR,
             file_path=rel_path,
             description="Replace % string formatting with f-string",
-            rationale="% formatting is older and less readable than f-strings. "
-            "f-strings are the modern Python standard (PEP 498).",
-            expected_benefit="Improved readability and maintainability.",
+            rationale="Replaces % formatting with an f-string.",
+            expected_benefit="",
             original_code=original_expr,
             proposed_code=converted,
             confidence=0.4 * self._category_confidence(ProposalCategory.REFACTOR),

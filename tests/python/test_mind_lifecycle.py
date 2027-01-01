@@ -1200,18 +1200,18 @@ def test_act_on_volition_runs_one_action_inline(tmp_path):
     mind = Mind(str(tmp_path / "genesis.sock"))
     mind._running = True
     speech = Mock()
-    improve = Mock()
+    meditate = Mock()
     mind._perform_speech = speech
-    mind._perform_improve = improve
+    mind._perform_meditate = meditate
     mind.volition.get = Mock(
-        side_effect=lambda name: SimpleNamespace(value={"speech": 0.2, "improve": 0.9}[name])
+        side_effect=lambda name: SimpleNamespace(value={"speech": 0.2, "meditate": 0.9}[name])
     )
     before = {t.name for t in threading.enumerate()}
 
-    selected = mind._act_on_volition(["speech", "improve"])
+    selected = mind._act_on_volition(["speech", "meditate"])
 
-    assert selected == ["improve"]
-    improve.assert_called_once_with()
+    assert selected == ["meditate"]
+    meditate.assert_called_once_with()
     speech.assert_not_called()
     assert {t.name for t in threading.enumerate()} == before
     assert not hasattr(mind, "_volition_sem")

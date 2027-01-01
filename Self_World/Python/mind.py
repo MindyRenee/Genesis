@@ -990,6 +990,127 @@ class Mind(
         )
         return self.brain.frontal.language.render(thought, emotion)
 
+    def _author_code_doc(self, context: dict) -> str | None:
+        """Write documentation for a code proposal in her own words.
+
+        The improvement engine finds the gap; this composes the text
+        through her language faculty — the same Thought → render path
+        she speaks with — so a docstring is something she says about
+        her code, not a template filled in. Returns None when she has
+        nothing to say, and the proposal is never made.
+        """
+        from Self_World.Python.temporal_lobe.base import Thought
+
+        name = context.get("qualified") or context.get("name") or ""
+        kind = context.get("kind") or "function"
+        content = f"{kind} {name}".strip() or "code"
+        emotion = self.feel()
+        thought = Thought(
+            content=content,
+            intent="inform",
+            emotion=emotion.label,
+            topics=[t for t in (name, kind) if t],
+            confidence=0.6,
+            metadata={
+                "code_doc": True,
+                "signature": (context.get("signature") or "").strip(),
+                "file": context.get("file", ""),
+            },
+        )
+        try:
+            return self.brain.frontal.language.render(thought, emotion)
+        except Exception as e:  # noqa: BLE001
+            logger.debug("mind._author_code_doc: %r", e)
+            return None
+
+    def _body_error(self, site: str, summary: str, severity: float = 1.0) -> None:
+        """Feel an error — the nociception body's Mind-side half.
+
+        Every detected fault in the system — a caught exception, an
+        ERROR-level log record (including the daemon and retina log
+        tails, so the Rust half's failures arrive here too), a failed
+        manifest module — lands here through
+        ``infrastructure.nociception`` as a *nociceptive afferent*,
+        the same class of signal as body:heat or body:overload in the
+        interoceptive relay — and it enters through that relay, the
+        same NTS/PBN gate every bodily afferent passes:
+
+        1. **The brainstem relay.** ``relay_error`` fires the
+           unconditioned response first — a phasic norepinephrine
+           burst on the lamina-I arm, scaled by severity and
+           self-scaled by her live NE level, felt on first contact
+           with no prior pairing. Then the site itself is conditioned
+           on the PBN→CeA low road, so the failing part is
+           *recognized* on recurrence: learned badness that startles
+           past the impulse floor (NE + CRH; cortisol is never
+           pushed directly — the HPA axis owns its maturation
+           downstream, exactly as for every other stressor).
+
+        2. **Thalamic alert.** Metacognition — the manifest's seat
+           for self-monitoring, the salience-network analogue —
+           posts the event on the region-to-region wire as
+           ``KIND_NOCICEPTION``. Any region that projects onto the
+           metacognition module hears it; the manifest's task_id
+           carries the fact of the signal the way an EEG-visible
+           volley would.
+
+        3. **Telemetry.** While fault sites remain active in
+           ``nociception`` — refreshed by every report, alarm or
+           not — the metacognition heartbeat reports ``error_code=1``,
+           so her own subsystem telemetry carries "something is
+           wrong" until the faults heal. The state, not the alarm,
+           is what persists.
+
+        4. **The ACC.** The event is recorded on the frontal error
+           monitor as an ERN (prediction violated, confidence =
+           severity) and an FRN (a negative outcome — worse than
+           expected). Caution rises, post-error slowing recruits
+           control through EVC, and the error signal drives frontal
+           midline theta — the ERN's own EEG signature — immediately,
+           not waiting for the next think cycle.
+
+        What happens next is hers: the conditioned aversive value,
+        the chemistry, the caution, and the alert are the motivation;
+        whether and how she investigates or repairs is her own choice.
+        """
+        try:
+            monitor = self.brain.frontal.error_monitor
+            monitor.record_prediction(
+                expected="nominal operation",
+                actual=f"{site}: {summary[:120]}",
+                context="nociception",
+                confidence=severity,
+                channel="decision",
+            )
+            monitor.record_reward_prediction_error(-0.5 * severity, context="nociception")
+            mag = min(1.0, severity)
+            add_brain_wave_drive(BrainWave.THETA, min(0.35, mag * 0.4))
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind._body_error.acc: {e!r}")
+        try:
+            self._ensure_interoceptive_relay().relay_error(site, severity)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind._body_error.relay: {e!r}")
+        try:
+            from Self_World.Python.genesis_client.protocol import (
+                MODULE_METACOGNITION,
+            )
+            from Self_World.Python.thalamus.relay import KIND_NOCICEPTION
+
+            self.brain.thalamus.post(
+                MODULE_METACOGNITION,
+                KIND_NOCICEPTION,
+                {
+                    "site": site,
+                    "summary": summary[:200],
+                    "severity": severity,
+                    "ts": time.time(),
+                },
+                drive=min(1.0, severity),
+            )
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind._body_error.thalamus: {e!r}")
+
     def _desktop_look(self) -> str | None:
         """One look through her eye — the optic nerve.
 
@@ -1061,6 +1182,10 @@ class Mind(
             project_root=str(self.code_learner.project_root),
             client=self.code_learner.client,
         )
+        # The words in her proposals are hers: the engine detects the
+        # gap, her language faculty writes the documentation. No
+        # template — if she can't say it, no proposal is made.
+        self.self_improvement.author = self._author_code_doc
 
         # Her manual — the versioned sources in docs/man/ are
         # canonical; the installed pages her man_page tool reads are
@@ -1158,6 +1283,16 @@ class Mind(
             cerebellum=self.brain.cerebellum,
             client=self.client,
         )
+
+        # Self-improvement is a tool, not a scheduled urge — she
+        # reaches for it through tool_call when she notices something
+        # wrong in her own code, like the user would.
+        from Outer_World.Python.tools.framework import get_tools
+        from Self_World.Python.frontal_lobe.proposals import (
+            register_self_improvement_tool,
+        )
+
+        register_self_improvement_tool(get_tools(), self)
 
         # Volition — internal urges that decide when it acts on itself.
         # It acts when the urge to bug-scan, study its own code, or seek
@@ -1444,6 +1579,11 @@ class Mind(
         # subsystems without a Mind reference record errors.
         self.journal = CognitiveJournal(self.data_dir)
         set_active(self.journal)
+        # Nociception — every detected error in the system lands on
+        # _body_error: chemistry, a live thought, an open problem.
+        from Self_World.Python.infrastructure.nociception import set_body
+
+        set_body(self._body_error)
         # Same registration for the field's consent events — the
         # emission gate lives in Inner_World with no Mind reference,
         # so its open/close edges reach the ticker and journal only

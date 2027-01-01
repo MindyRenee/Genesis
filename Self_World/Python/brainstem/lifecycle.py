@@ -930,9 +930,11 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         journal = getattr(self, "journal", None)
         if journal is not None:
             journal.close()
+        from Self_World.Python.infrastructure.nociception import set_body
         from Self_World.Python.journal import set_active
 
         set_active(None)
+        set_body(None)
 
         # Mark this mind's session sentinel — the next mind to inhabit
         # the data dir reads clean_stop and knows this one said

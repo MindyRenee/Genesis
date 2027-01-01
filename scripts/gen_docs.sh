@@ -18,8 +18,6 @@
 set -u
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-# shellcheck source=scripts/python-env.sh
-. "$SCRIPT_DIR/python-env.sh"
 cd "$REPO_ROOT"
 
 DOCS="docs"
@@ -32,7 +30,7 @@ rm -rf "$DOCS/rust"
 mkdir -p "$DOCS"
 cp -r "$RUST_OUT" "$DOCS/rust"
 
-VENV_PY="${VENV_PY:-$(genesis_venv_python "$REPO_ROOT")}"
+VENV_PY="${VENV_PY:-$REPO_ROOT/.venv/bin/python}"
 [ -x "$VENV_PY" ] || VENV_PY=python3
 VENV_PY="$(readlink -f "$VENV_PY")"
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"

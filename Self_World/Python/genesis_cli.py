@@ -2674,6 +2674,18 @@ class _ErrorAlarmHandler(logging.Handler):
             self.handleError(record)
         if record.levelno >= logging.ERROR:
             self._notify(record)
+            # Nociception — every ERROR+ record, from any source the
+            # watchers cover (this process's logs, the daemon/retina
+            # tails, the systemd journal), is also an alarm her body
+            # feels. The log keeps every record; the body feels the
+            # alarm once per site per window.
+            try:
+                from Self_World.Python.infrastructure.nociception import signal
+
+                summary = (record.getMessage().splitlines() or [""])[0][:200]
+                signal(f"log.{record.name}", summary)
+            except Exception:  # noqa: BLE001
+                pass
 
     def _notify(self, record: logging.LogRecord) -> None:
         if not self._notifier:

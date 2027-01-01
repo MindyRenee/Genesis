@@ -181,12 +181,12 @@ class InteroceptiveRelay:
         except (OSError, ConnectionError) as e:
             logger.debug(f"relay impulse failed: {e}")
 
-    def _threat(self, cues: list[str], us: float) -> float:
+    def _threat(self, cues: list[str], us: float, ctx: str = "interoception") -> float:
         """PBN→CeA — hand the threat channels to the limbic low road."""
         if self._condition_cues is None or not cues or us == 0.0:
             return 0.0
         try:
-            return self._condition_cues(cues, us, "interoception")
+            return self._condition_cues(cues, us, ctx)
         except (OSError, ConnectionError) as e:
             logger.debug(f"low-road forward failed: {e}")
             return 0.0
@@ -356,6 +356,55 @@ class InteroceptiveRelay:
             "net_aversive": net_aversive,
             "impulses": sent,
         }
+
+    def relay_error(self, site: str, severity: float) -> dict:
+        """Nociceptive arm — a fault inside her own systems, as afference.
+
+        Damage reports are unconditioned stimuli: they hurt on first
+        contact, before any pairing exists. So the lamina-I arm fires
+        a phasic NE burst scaled by severity immediately — the same
+        catecholamine route ``body:heat``/``body:overload`` take —
+        while the failing site itself becomes a cue on the PBN→CeA
+        low road, so the broken part is recognized (and its recurrence
+        startles) before it is touched again. Magnitudes self-scale
+        against live chemistry like every other afferent here, so a
+        already-aroused system absorbs less.
+        """
+        empty = {"threat_cues": [], "threat_peak": 0.0, "net_aversive": 0.0, "impulses": []}
+        intensity = min(max(float(severity), 0.0), 1.0)
+        if intensity <= _EPSILON or not site:
+            return empty
+        levels = self._levels()
+        sent: list[tuple[int, float]] = []
+        cue = f"error:{site}"
+        self._push(CHEM_NOREPINEPHRINE, 0.1 * intensity, levels, sent)
+        net_aversive = self._threat([cue], -intensity, "nociception")
+        return {
+            "threat_cues": [cue],
+            "threat_peak": intensity,
+            "net_aversive": net_aversive,
+            "impulses": sent,
+        }
+
+    def sustain(self, distress: float) -> dict:
+        """Tonic arm — ongoing damage holds the catecholamine tone up.
+
+        The phasic burst in :meth:`relay_error` is the onset; this is
+        the condition. While fault sites stay active the lamina-I arm
+        keeps a modest NE drive proportional to aggregate distress,
+        self-scaled by her live NE level each call — an already
+        aroused system absorbs less, so the tone settles where her
+        chemistry puts it rather than being driven to a fixed level.
+        When the faults heal the calls stop and the level decays on
+        its own timescale: recovery is chemistry's job, not a flag's.
+        """
+        intensity = min(max(float(distress), 0.0), 1.0)
+        if intensity <= _EPSILON:
+            return {"impulses": []}
+        levels = self._levels()
+        sent: list[tuple[int, float]] = []
+        self._push(CHEM_NOREPINEPHRINE, 0.01 * intensity, levels, sent)
+        return {"impulses": sent}
 
     @staticmethod
     def _verified(presence: SensorPresence | None, name: str) -> bool:

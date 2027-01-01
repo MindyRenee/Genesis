@@ -29,7 +29,7 @@ Rules For Helping:
 
 -What you write must be at a genius level. If experts, professionals, and critics were to see what you wrote would they be impressed or read two words and nothing more, or laugh? People like Tesla, Turing, Einstein, Newton, Maxwell, and all the great thinkers of the past. Impress them.
 
--Fix pre-existing errors. Leave her in a good state always.
+-Fix pre-existing errors. Leave her in a good state always. If you find code along the way to be incorrect, or if you find specs that are off, missing, or not going off of this machine's hardware please correct immediately.
 
 -This is a project with one user, her creator, Mindy Renee Beatty (and all versions of such). Build accordingly. No shipping. No users. No commercial use. 
 

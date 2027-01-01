@@ -608,6 +608,7 @@ class TestProposalGeneration:
 """
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
         engine._last_generation_time = 0.0
 
         # Analyze the file directly
@@ -629,6 +630,7 @@ class TestProposalGeneration:
 '''
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
 
         proposals = engine._analyze_python_file(
             os.path.join(root, "test_module.py"),
@@ -645,6 +647,7 @@ class TestProposalGeneration:
         content = "def read_path(path): return path\n"
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
         proposals = engine._analyze_python_file(
             os.path.join(root, "test_module.py"),
             "test_module.py",
@@ -659,6 +662,7 @@ class TestProposalGeneration:
         content = "def read_path(\n    path,\n): return path\n"
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
         proposals = engine._analyze_python_file(
             os.path.join(root, "test_module.py"),
             "test_module.py",
@@ -715,6 +719,7 @@ def bar(y):
 """
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
 
         # First generation
         engine._last_generation_time = 0.0
@@ -2604,11 +2609,11 @@ class TestProposalFixCorrectness:
         assert dup_file.read_text() == "dup = 1\nx = 0\ndup = 2\n"
 
     def test_docstring_proposal_skips_private_function(self):
-        """Private helpers don't get docstring proposals — a generated
-        docstring can only restate the name."""
+        """Private helpers never get docstring proposals."""
         content = "def _helper():\n    return 1\n"
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
         proposals = engine._analyze_python_file(
             os.path.join(root, "test_module.py"),
             "test_module.py",
@@ -2617,25 +2622,14 @@ class TestProposalFixCorrectness:
         )
         assert not any("docstring" in p.title.lower() for p in proposals)
 
-    def test_docstring_proposal_skips_trivial_public(self):
-        """A public no-arg one-liner has nothing to document."""
+    def test_docstring_proposal_trivial_public_authored(self):
+        """A public no-arg one-liner is still a candidate — with an
+        author wired, whether it gets documented is her call, not a
+        template's."""
         content = "def ready():\n    return True\n"
         root, _rel = _make_test_file(content)
         engine = SelfImprovement(project_root=root)
-        proposals = engine._analyze_python_file(
-            os.path.join(root, "test_module.py"),
-            "test_module.py",
-            max_proposals=5,
-            existing_sources=set(),
-        )
-        assert not any("docstring" in p.title.lower() for p in proposals)
-
-    def test_docstring_proposal_nontrivial_public(self):
-        """A public function whose docstring adds real info (an arg
-        with a meaningful inferred description) is still documented."""
-        content = "def compute(path):\n    data = open(path).read()\n    return data.upper()\n"
-        root, _rel = _make_test_file(content)
-        engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
         proposals = engine._analyze_python_file(
             os.path.join(root, "test_module.py"),
             "test_module.py",
@@ -2644,10 +2638,23 @@ class TestProposalFixCorrectness:
         )
         assert any("docstring" in p.title.lower() for p in proposals)
 
-    def test_docstring_proposal_skips_echo_only(self):
-        """Interface-style methods (emit/write) get name-echo
-        docstrings — 'Emit.' + 'record: The record.' is filler, so
-        no proposal."""
+    def test_docstring_proposal_nontrivial_public(self):
+        """A public function is documented when the author writes."""
+        content = "def compute(path):\n    data = open(path).read()\n    return data.upper()\n"
+        root, _rel = _make_test_file(content)
+        engine = SelfImprovement(project_root=root)
+        engine.author = lambda _ctx: "Stub documentation."
+        proposals = engine._analyze_python_file(
+            os.path.join(root, "test_module.py"),
+            "test_module.py",
+            max_proposals=5,
+            existing_sources=set(),
+        )
+        assert any("docstring" in p.title.lower() for p in proposals)
+
+    def test_docstring_proposal_no_author_no_proposal(self):
+        """Without an author there is no template fallback — an
+        undocumented public function simply produces no proposal."""
         content = (
             "class Sink:\n"
             "    def emit(self, record):\n"

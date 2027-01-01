@@ -98,16 +98,6 @@ class VolitionConfig:
     urges: tuple[UrgeConfig, ...] = field(
         default_factory=lambda: (
             UrgeConfig(
-                name="improve",
-                threshold=0.70,
-                growth=0.0003,
-                decay=0.0003,
-                stimuli={
-                    "pending_proposals": 0.04,
-                    "idle_seconds": 0.01,
-                },
-            ),
-            UrgeConfig(
                 name="speech",
                 threshold=0.70,
                 growth=0.0002,

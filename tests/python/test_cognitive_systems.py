@@ -3024,26 +3024,26 @@ def test_volition_selects_one_act_synchronously() -> None:
 
     from Self_World.Python.basal_ganglia.volition import VolitionMixin
 
-    improve = Mock()
+    meditate = Mock()
     speech = Mock()
     holder: Any = VolitionMixin()
     holder._suppress_volition = False
     holder._running = True
     holder._filter_ready_urges = lambda ready: ready
     holder.volition = SimpleNamespace(
-        get=lambda name: SimpleNamespace(value={"speech": 0.2, "improve": 0.9}[name])
+        get=lambda name: SimpleNamespace(value={"speech": 0.2, "meditate": 0.9}[name])
     )
-    holder._perform_improve = improve
+    holder._perform_meditate = meditate
     holder._perform_speech = speech
     before = {t.name for t in threading.enumerate()}
 
     selected = VolitionMixin._act_on_volition(
         holder,
-        ["speech", "improve"],
+        ["speech", "meditate"],
     )
 
-    assert selected == ["improve"]
-    improve.assert_called_once_with()
+    assert selected == ["meditate"]
+    meditate.assert_called_once_with()
     speech.assert_not_called()
     assert {t.name for t in threading.enumerate()} == before
 

@@ -204,6 +204,9 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
           current snapshot (restricted cores, her own footprint,
           her persistence medium) — the machine's crowding is
           environmental awareness, not body distress.
+        - system_fault: active nociception faults — errors are a
+          state she is in, not events she suffered; while any fault
+          site is unexpired this reads her aggregate distress.
 
         The snapshot is rate-limited to 60s — volition ticks every
         second but system metrics don't change meaningfully faster,
@@ -240,11 +243,16 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.metronome._read_threat_signals: {e!r}")
 
+        from Self_World.Python.infrastructure import nociception
+
+        system_fault = nociception.distress()
+
         return {
             "daemon_lost": daemon_lost,
             "save_failure": save_failure,
             "telemetry_anomaly": telemetry_anomaly,
             "body_distress": body_distress,
+            "system_fault": system_fault,
         }
 
     def _read_wave_and_adenosine(  # noqa: V105 — wired: basal_ganglia/volition.py sleep-pressure stimulus
@@ -842,6 +850,17 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         )
         known = set(self._known_modules)
         self._module_seconds.clear()
+        # Nociception distress — while fault sites are active, the
+        # metacognition module (the manifest's seat for self-
+        # monitoring, the ACC analogue) reports error_code=1 to the
+        # daemon. Her own telemetry then carries "something is wrong"
+        # to every consumer of the manifest, and it clears itself when
+        # the faults heal — the state, not the last alarm, decides.
+        # The wire tail is positional, so task_id must ride along
+        # even when the module posted no task.
+        from Self_World.Python.infrastructure import nociception
+
+        distressed = nociception.distress() > 0.0
         # The registered modules always report so their liveness is
         # maintained; the sampler's modules report their measured
         # share. A module in both sets is sent once, with the
@@ -849,15 +868,108 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         # other regions publishes it in the same cycle.
         for module_id in set(heartbeat_modules) | known:
             task_id = channel.take(module_id) if channel is not None else None
+            extra: dict = {}
+            if module_id == MODULE_METACOGNITION:
+                # The wire tail is positional — error_code requires
+                # task_id, so 0 rides along when no task was posted.
+                extra = {
+                    "task_id": task_id if task_id is not None else 0,
+                    "error_code": 1 if distressed else 0,
+                }
+            else:
+                extra = {"task_id": task_id}
             try:
                 self.client.heartbeat_module(
                     module_id,
                     shares.get(module_id, 0.0),
-                    task_id=task_id,
+                    **extra,
                 )
             except (OSError, ConnectionError) as e:
                 logger.debug(f"mind.metronome._cycle_sensors: {e!r}")
         return total_work
+
+    # The cognitive modules are the mind's own — their error_code is
+    # the distress flag _report_module_heartbeats raises, already felt
+    # through nociception. Signalling them again here would be the
+    # body alarming itself about its own alarm. Only the daemon's
+    # native parts (subcognitive, attention, emotion, dreaming,
+    # intention, guardrails) are new information when they fail.
+    _COGNITIVE_MODULE_IDS = frozenset(
+        {
+            MODULE_MEMORY,
+            MODULE_LANGUAGE,
+            MODULE_REASONING,
+            MODULE_SENSORY,
+            MODULE_MOTOR,
+            MODULE_METACOGNITION,
+        }
+    )
+    _failed_daemon_modules: set[int]
+
+    def _signal_daemon_module_errors(self, report) -> None:
+        """Nociception for daemon-side module failures.
+
+        Edge-triggered: a part signals once when it newly reports an
+        error and re-arms when the error clears, so a persistent
+        failure hurts once per bout rather than once per sensor poll.
+        """
+        try:
+            from Self_World.Python.infrastructure.nociception import signal
+
+            failed = {
+                m.module_id
+                for m in getattr(report, "modules", ())
+                if getattr(m, "is_failed", False)
+            } - self._COGNITIVE_MODULE_IDS
+            seen = getattr(self, "_failed_daemon_modules", None)
+            if seen is None:
+                seen = set()
+                self._failed_daemon_modules = seen
+            for module_id in failed - seen:
+                name = next(
+                    (
+                        m.module_name
+                        for m in getattr(report, "modules", ())
+                        if m.module_id == module_id
+                    ),
+                    str(module_id),
+                )
+                signal(
+                    f"daemon.module.{name}",
+                    f"daemon module {name} reports error",
+                    severity=0.7,
+                )
+            seen.clear()
+            seen.update(failed)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.metronome._signal_daemon_module_errors: {e!r}")
+
+    def _ensure_interoceptive_relay(self):
+        """The NTS/PBN relay, built on first afferent.
+
+        Shared by the sensor poll and by event-driven afference
+        (``Mind._body_error``) so every signal — sampled or discrete —
+        enters through the same brainstem gate.
+        """
+        relay = getattr(self, "_interoceptive_relay", None)
+        if relay is None:
+            from Self_World.Python.brainstem.interoceptive_relay import InteroceptiveRelay
+
+            def _levels() -> dict[str, float] | None:
+                try:
+                    state = self.client.get_state()
+                except (OSError, ConnectionError):
+                    return None
+                chemicals = getattr(state, "chemicals", None)
+                return chemicals if isinstance(chemicals, dict) else None
+
+            relay = InteroceptiveRelay(
+                neuro_impulse=self.client.neuro_impulse,
+                get_levels=_levels,
+                condition_cues=self.regulator.condition_cues,
+            )
+            self._interoceptive_relay = relay
+        return relay
 
     def _poll_body_sensors(self, channel) -> None:
         """One sensor sample, shared by three consumers: the
@@ -898,24 +1010,7 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             # receive their copies — one fetch, three consumers,
             # anatomically ordered.
             try:
-                relay = getattr(self, "_interoceptive_relay", None)
-                if relay is None:
-                    from Self_World.Python.brainstem.interoceptive_relay import InteroceptiveRelay
-
-                    def _levels() -> dict[str, float] | None:
-                        try:
-                            state = self.client.get_state()
-                        except (OSError, ConnectionError):
-                            return None
-                        chemicals = getattr(state, "chemicals", None)
-                        return chemicals if isinstance(chemicals, dict) else None
-
-                    relay = InteroceptiveRelay(
-                        neuro_impulse=self.client.neuro_impulse,
-                        get_levels=_levels,
-                        condition_cues=self.regulator.condition_cues,
-                    )
-                    self._interoceptive_relay = relay
+                relay = self._ensure_interoceptive_relay()
                 relay.relay(body_state, presence)
                 # The substrate field is body afference too — the
                 # die's measured dynamics take the same NTS route to
@@ -966,6 +1061,7 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 self.self_model.update_brain_activity(report)
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.metronome.sensors.brain_activity: {e!r}")
+            self._signal_daemon_module_errors(report)
             # Deliver the same report to the regions that posted
             # a message — the channel is carried on this sample.
             if channel is not None:
@@ -973,6 +1069,26 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                     channel.deliver(getattr(report, "modules", ()))
                 except Exception as e:  # noqa: BLE001
                     logger.debug(f"mind.metronome.sensors.thalamic_deliver: {e!r}")
+
+        # Nociceptive tone — the fault *state* expressed as her
+        # chemistry and waves, every cycle while faults are active.
+        # This runs outside the body-state branch: the held wave
+        # level is in-process and the NE push degrades gracefully on
+        # a dead daemon, so being injured is still felt when the body
+        # can't report. When the faults heal the calls stop — the
+        # chemical level and the held band decay on their own
+        # timescales; recovery is physiology's job, not a flag's.
+        try:
+            from Self_World.Python.infrastructure import nociception
+
+            fault_distress = nociception.distress()
+            if fault_distress > 0.0:
+                self._ensure_interoceptive_relay().sustain(fault_distress)
+                from Inner_World.Python.brain_waves import BrainWave, hold_stimulus
+
+                hold_stimulus(BrainWave.BETA3, 0.3 * fault_distress)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.metronome.sensors.nociceptive_tone: {e!r}")
 
     def _cycle_connectivity(self, now: float) -> None:
         """Sense network connectivity (cycle step 5b).

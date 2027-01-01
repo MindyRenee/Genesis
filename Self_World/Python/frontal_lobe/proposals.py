@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from typing import TYPE_CHECKING, Any
 
@@ -289,3 +290,106 @@ class ProposalsMixin:  # noqa: V102 — wired via mind.py (Mind inherits Proposa
                 f"({record.file_path}) — {record.status}: {record.reason}"
             )
         return "\n".join(lines)
+
+    def _emit_proposal_thoughts(self, proposals) -> None:
+        """Emit live thoughts for new self-improvement proposals."""
+        for p in proposals:
+            self._emit_live_thought(
+                "code",
+                f"Self-improvement proposal #{p.id}: {p.title}",
+            )
+
+    def self_improve(self) -> dict[str, Any]:
+        """Self-improvement pass she invokes through the ``self_improve`` tool.
+
+        Nothing schedules this — like a person who notices something
+        wrong and decides to fix it, she calls the tool when she
+        chooses. Two things happen:
+
+        1. Proposal generation — the scan finds gaps; the words in
+           each proposal are authored by her language faculty, not a
+           template.
+
+        2. Experiments — pending proposals are applied to the live
+           file on their own, with a backup kept beside the edit.
+
+        Rest-gated: no improvement work while she is under.
+
+        Returns:
+            A dict describing proposals generated, the experiment
+            outcome, and current stats.
+        """
+        if self.is_resting or self._is_teaching:
+            return {"skipped": "resting"}
+        try:
+            from Inner_World.Python.brain_waves import BrainWave
+
+            waves = self.brain_waves()
+            if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
+                self._emit_live_thought(
+                    "code",
+                    f"{waves.dominant.value}-dominant — not in analytical mode, "
+                    "skipping improvement",
+                )
+                return {"skipped": "wave_gated"}
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.self_improve waves: {e!r}")
+
+        try:
+            new = self.self_improvement.generate_proposals(max_proposals=3)
+            if new:
+                self._emit_proposal_thoughts(new)
+            outcomes = self.run_pending_experiments(max_experiments=1)
+            for outcome in outcomes:
+                if outcome["status"] == "applied":
+                    self._emit_live_thought(
+                        "code",
+                        f"applied my own change to {outcome['title']}",
+                    )
+                    self.brain.frontal.narrative.check_milestone("first self-modification")
+                else:
+                    self._emit_live_thought(
+                        "code",
+                        f"my change to {outcome['title']} could not be "
+                        f"applied ({outcome['status']}) — rethinking",
+                    )
+            return {
+                "proposals_generated": len(new),
+                "outcomes": outcomes,
+                "stats": self.self_improvement.get_stats(),
+            }
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.self_improve: {e!r}")
+            return {"error": str(e)}
+
+
+def register_self_improvement_tool(registry: Any, mind: Any) -> None:
+    """Register the ``self_improve`` tool — her own-code repair pass.
+
+    A real tool like ``studio_*``/``arcade_*``: documented in the man
+    pages, gated by the ``self_improve`` agency scope, invoked through
+    ``tool_call`` — her choice, not a scheduled urge.
+
+    Args:
+        registry: The tool registry to add the tool to.
+        mind: The Mind instance providing the implementation.
+    """
+    from Outer_World.Python.tools.framework import Tool, ToolResult
+
+    def _run(**_kwargs: Any) -> ToolResult:
+        try:
+            result = mind.self_improve()
+        except Exception as exc:  # noqa: BLE001 — tool boundary reports any failure
+            return ToolResult(success=False, error=str(exc))
+        return ToolResult(success=True, output=json.dumps(result, default=str))
+
+    registry.register(
+        Tool(
+            "self_improve",
+            "Scan her own code for gaps (missing docs, style), author "
+            "the fix in her own words, and run one pending experiment. "
+            "Reach for this when she notices something wrong in her "
+            "own code — nothing calls it for her.",
+            _run,
+        )
+    )
