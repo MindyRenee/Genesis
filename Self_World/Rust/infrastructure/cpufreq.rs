@@ -554,6 +554,7 @@ pub fn policy_was_applied() -> bool {
     POLICY_APPLIED.load(std::sync::atomic::Ordering::Relaxed)
 }
 
+/// Restore hardware state.
 pub fn restore_hardware_state() -> bool {
     let snap = match HARDWARE_SNAPSHOT.get() {
         Some(s) => s,

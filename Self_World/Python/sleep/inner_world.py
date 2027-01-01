@@ -180,6 +180,12 @@ class UltrametricEpisodicMemorySpace:
         return len(self._records)
 
     def nearest(self, vector: Any, limit: int = 5) -> list[dict[str, Any]]:
+        """Nearest.
+
+        Args:
+            vector: The vector.
+            limit: The maximum limit.
+        """
         query = self.encode(vector)
         ranked = []
         for record in self._records:
@@ -197,6 +203,11 @@ class UltrametricEpisodicMemorySpace:
         }
 
     def restore(self, data: dict[str, Any]) -> None:
+        """Restore.
+
+        Args:
+            data: The data to process.
+        """
         if not isinstance(data, dict) or data.get("version") != 1:
             raise ValueError("unsupported inner-memory state")
         capacity = _strict_int(data.get("capacity"), "memory capacity")
@@ -343,6 +354,11 @@ class InnerWorldExperientialLatentSpace:
         }
 
     def restore(self, data: dict[str, Any]) -> None:
+        """Restore.
+
+        Args:
+            data: The data to process.
+        """
         if not isinstance(data, dict) or data.get("version") != 1:
             raise ValueError("unsupported inner-world state")
         observations = _strict_int(data.get("observations", 0), "observation count")

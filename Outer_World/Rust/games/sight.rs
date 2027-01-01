@@ -113,6 +113,7 @@ pub fn see_change(before: Option<&Grid>, after: &Grid) -> Vec<CellChange> {
 /// computes it.)
 use std::collections::hash_map::DefaultHasher;
 
+/// Signature.
 pub fn signature(grid: &Grid) -> String {
     let mut h = DefaultHasher::new();
     for row in grid {

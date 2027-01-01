@@ -49,10 +49,12 @@ impl SpatialGrid {
         Some(Self { w, h, cells })
     }
 
+    /// At.
     pub fn at(&self, r: usize, c: usize) -> i64 {
         self.cells[r * self.w + c]
     }
 
+    /// To rows.
     pub fn to_rows(&self) -> Vec<Vec<i64>> {
         self.cells
             .chunks(self.w)

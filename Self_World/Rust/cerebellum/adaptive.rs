@@ -42,6 +42,7 @@ pub struct AdaptiveGate {
 }
 
 impl AdaptiveGate {
+    /// New.
     pub fn new(base_ms: u64, min_ms: u64, max_ms: u64) -> Self {
         debug_assert!(min_ms <= base_ms && base_ms <= max_ms);
         Self {

@@ -471,6 +471,7 @@ impl Default for NeurosyncronicityMeter {
 }
 
 impl NeurosyncronicityMeter {
+    /// New.
     pub fn new() -> Self {
         let mut channels = Vec::with_capacity(24);
         for i in 0..crate::state::NEUROCHEMICAL_COUNT {

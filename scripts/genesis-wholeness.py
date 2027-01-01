@@ -34,10 +34,20 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
 def expand(path: str) -> Path:
+    """Expand.
+
+    Args:
+        path: The path to read from or write to.
+    """
     return Path(path).expanduser()
 
 
 def find_binary(name: str) -> Path | None:
+    """Find binary.
+
+    Args:
+        name: The name to identify the target.
+    """
     for profile in ("release", "debug"):
         candidate = _REPO_ROOT / "target" / profile / name
         if candidate.exists():

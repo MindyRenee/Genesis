@@ -3090,6 +3090,7 @@ impl ActiveInferenceEngine {
         }
     }
 
+    /// Save.
     pub fn save(&self, path: &Path) -> std::io::Result<()> {
         use std::io::Write;
 
@@ -3683,6 +3684,7 @@ pub fn impulse_offset_to_rate(params: &NeuroTickParams) -> f32 {
     d * dt * params.homeostatic_rate / one_minus_d
 }
 
+/// Apply inference feedback.
 pub fn apply_inference_feedback(
     neuro: &mut NeurochemicalVector,
     result: &InferenceResult,

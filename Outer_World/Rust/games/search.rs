@@ -14,7 +14,9 @@ use std::hash::Hash;
 /// algorithm can remember where it has been.
 pub trait Space {
     type Node: Clone + Eq + Hash;
+    /// Start.
     fn start(&self) -> Self::Node;
+    /// Is goal.
     fn is_goal(&self, node: &Self::Node) -> bool;
     /// `(neighbor, step_cost)` pairs.
     fn neighbors(&self, node: &Self::Node) -> Vec<(Self::Node, f64)>;

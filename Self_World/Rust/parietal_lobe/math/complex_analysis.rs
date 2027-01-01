@@ -20,6 +20,7 @@ impl Complex {
     pub const ONE: Self = Self { re: 1.0, im: 0.0 };
     pub const I: Self = Self { re: 0.0, im: 1.0 };
 
+    /// New.
     pub fn new(re: f64, im: f64) -> Self {
         Self { re, im }
     }

@@ -227,6 +227,11 @@ def merge_journal(live_journal: Path, source_journals: list[Path], write: bool) 
     order: list[str] = []
 
     def absorb(path: Path) -> int:
+        """Absorb.
+
+        Args:
+            path: The path to read from or write to.
+        """
         added = 0
         if not path.exists():
             return 0

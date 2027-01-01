@@ -86,6 +86,12 @@ def find_daemon_binary() -> str:
 
 
 def wait_for_socket(socket_path: str, timeout: float = 10.0) -> None:
+    """Wait for socket.
+
+    Args:
+        socket_path: The socket path.
+        timeout: The timeout in seconds.
+    """
     import socket
 
     deadline = time.monotonic() + timeout
@@ -213,6 +219,13 @@ def run_condition(
     experience: list[str],
     reload_before_target: bool = False,
 ) -> dict[str, Any]:
+    """Run condition.
+
+    Args:
+        name: The name to identify the target.
+        experience: The experience.
+        reload_before_target: The reload before target.
+    """
     data_dir = tempfile.mkdtemp(prefix="genesis_probe_")
     proc = start_daemon(data_dir)
     socket_path = os.path.join(data_dir, "genesis.sock")

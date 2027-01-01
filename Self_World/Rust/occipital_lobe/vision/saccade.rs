@@ -20,6 +20,7 @@ pub fn main_sequence(amplitude_deg: f64) -> (f64, f64) {
     (duration_ms / 1000.0, peak_v)
 }
 
+/// SaccadeTrajectory.
 pub struct SaccadeTrajectory {
     pub t: Vec<f64>,
     pub azimuth: Vec<f64>,

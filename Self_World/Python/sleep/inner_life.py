@@ -5983,6 +5983,11 @@ class InnerLife:
             return 1.0
 
         def level(name: str) -> float:
+            """Level.
+
+            Args:
+                name: The name to identify the target.
+            """
             baseline = _DREAM_GAIN_BASELINES[name]
             try:
                 v = float(chemicals.get(name, baseline))

@@ -7,6 +7,7 @@ use crate::outer_world::art::color as pigment;
 
 pub const WAVELENGTHS: (f64, f64, f64) = (380.0, 781.0, 5.0); // start, stop, step
 
+/// Wavelength grid.
 pub fn wavelength_grid() -> Vec<f64> {
     let (a, b, s) = WAVELENGTHS;
     let n = ((b - a) / s).ceil() as usize;
@@ -248,6 +249,7 @@ pub fn lms_fundamentals(wl_nm: &[f64]) -> [Vec<f64>; 3] {
     [l, m, s]
 }
 
+/// Spectrum to lms.
 pub fn spectrum_to_lms(spectrum: &[f64], wl_nm: &[f64]) -> [f64; 3] {
     let f = lms_fundamentals(wl_nm);
     let dl = if wl_nm.len() > 1 {
@@ -286,6 +288,7 @@ pub struct Channels {
     pub lum: f64,
 }
 
+/// Spectrum channels.
 pub fn spectrum_channels(spectrum: &[f64], wl_nm: &[f64]) -> Channels {
     let f = lms_fundamentals(wl_nm);
     let dl = if wl_nm.len() > 1 {
@@ -345,10 +348,12 @@ fn mat_vec(m: &[[f64; 3]; 3], v: [f64; 3]) -> [f64; 3] {
     out
 }
 
+/// Srgb to xyz.
 pub fn srgb_to_xyz(rgb: [f64; 3]) -> [f64; 3] {
     mat_vec(&SRGB_TO_XYZ, rgb)
 }
 
+/// Srgb decode.
 pub fn srgb_decode(rgb: [f64; 3]) -> [f64; 3] {
     // The canonical pigment/light math — the outer world's art module
     // owns the sRGB electro-optical transfer functions; the eye's
@@ -356,10 +361,12 @@ pub fn srgb_decode(rgb: [f64; 3]) -> [f64; 3] {
     pigment::srgb_to_linear_rgb(rgb)
 }
 
+/// Xyz to lms.
 pub fn xyz_to_lms(xyz: [f64; 3]) -> [f64; 3] {
     mat_vec(&CAT02_LMS, xyz)
 }
 
+/// Rgb to lms.
 pub fn rgb_to_lms(rgb: [f64; 3]) -> [f64; 3] {
     xyz_to_lms(srgb_to_xyz(srgb_decode(rgb)))
 }
@@ -421,6 +428,7 @@ pub fn blackbody_spectrum(temp_k: f64, wl_nm: &[f64]) -> Vec<f64> {
         .collect()
 }
 
+/// Equal energy spectrum.
 pub fn equal_energy_spectrum(wl_nm: &[f64]) -> Vec<f64> {
     vec![1.0; wl_nm.len()]
 }
@@ -428,6 +436,7 @@ pub fn equal_energy_spectrum(wl_nm: &[f64]) -> Vec<f64> {
 // -------------------------------------------------------- opponent stage
 
 #[derive(Clone, Copy, Debug)]
+/// Opponent.
 pub struct Opponent {
     pub luminance: f64,
     pub red_green: f64,
@@ -436,6 +445,7 @@ pub struct Opponent {
     pub lms: [f64; 3],
 }
 
+/// Opponent channels.
 pub fn opponent_channels(lms: [f64; 3]) -> Opponent {
     let [l, m, s] = lms;
     let ach = l + m;

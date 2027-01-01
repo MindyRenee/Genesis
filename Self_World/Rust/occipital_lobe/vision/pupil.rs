@@ -43,6 +43,7 @@ impl Default for PupilLightReflex {
 }
 
 impl PupilLightReflex {
+    /// New.
     pub fn new() -> Self {
         Self::default()
     }
@@ -181,6 +182,7 @@ pub struct CognitionPupil {
 }
 
 impl CognitionPupil {
+    /// New.
     pub fn new(tau_m: f64, delay: f64) -> Self {
         Self { tau_m, delay }
     }

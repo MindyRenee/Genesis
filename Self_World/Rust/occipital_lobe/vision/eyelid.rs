@@ -4,6 +4,7 @@
 use rand::rngs::StdRng;
 use rand::{RngExt, SeedableRng};
 
+/// BlinkGenerator.
 pub struct BlinkGenerator {
     pub rate: f64,
     pub t_close: f64,
@@ -18,6 +19,7 @@ pub struct BlinkGenerator {
 }
 
 impl BlinkGenerator {
+    /// New.
     pub fn new(
         rate_hz: f64,
         blink_close_s: f64,
@@ -93,6 +95,7 @@ impl BlinkGenerator {
         self.min_ap + (1.0 - self.min_ap) * open_frac
     }
 
+    /// Blinking.
     pub fn blinking(&self) -> bool {
         self.blink_start.is_some() && self.t < self.blink_end
     }

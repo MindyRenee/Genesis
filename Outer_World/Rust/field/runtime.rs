@@ -54,6 +54,7 @@ const INNER_RELAX_TAU_S: f64 = 90.0;
 const AXIS_MUNDI_TAU_S: f64 = INNER_RELAX_TAU_S;
 
 #[derive(Clone, Debug, PartialEq)]
+/// FieldIntegration.
 pub struct FieldIntegration {
     pub consensus: Vector,
     /// The consensus's holographic image — its radial projection onto
@@ -89,6 +90,7 @@ pub struct FieldIntegration {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// FieldRuntime.
 pub struct FieldRuntime {
     field: GlobalField,
     /// The lattice inside the bulk — the 4-cube's two 16-cell
@@ -433,6 +435,7 @@ struct DecodedPose {
 pub const PLACE_POSE_TAG: u8 = 0xFF;
 
 impl FieldRuntime {
+    /// New.
     pub fn new() -> Result<Self, FieldError> {
         let manifold = StereographicSphere::new(LATENT_DIMENSION, 1.0)?;
         let mut field = GlobalField::new(manifold.clone());
@@ -555,6 +558,7 @@ impl FieldRuntime {
         })
     }
 
+    /// Field.
     pub fn field(&self) -> &GlobalField {
         &self.field
     }

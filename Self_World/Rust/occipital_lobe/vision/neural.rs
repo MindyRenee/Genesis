@@ -16,6 +16,7 @@ pub struct NeuralPopulation {
 }
 
 #[derive(Clone, Copy, PartialEq)]
+/// CorrType.
 pub enum CorrType {
     None,
     Uniform,
@@ -23,6 +24,7 @@ pub enum CorrType {
 }
 
 impl NeuralPopulation {
+    /// New.
     pub fn new(n_neurons: usize, pref_range: (f64, f64), tuning_width: f64, seed: u64) -> Self {
         let mut rng = StdRng::seed_from_u64(seed);
         let pref = (0..n_neurons)

@@ -5104,6 +5104,7 @@ pub const OX_FROM_LC: f32 = 0.3115;
 
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
+/// NeuroTickParams.
 pub struct NeuroTickParams {
     /// How fast chemicals return to their baseline (typically 0.02–0.05).
     /// This is the PRIMARY regulatory mechanism — synthesis, release,

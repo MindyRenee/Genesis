@@ -30,6 +30,7 @@ pub struct SuccessorMap {
 }
 
 impl SuccessorMap {
+    /// New.
     pub fn new() -> Self {
         Self::default()
     }
@@ -142,10 +143,12 @@ impl SuccessorMap {
         self.prev.as_deref()
     }
 
+    /// Len.
     pub fn len(&self) -> usize {
         self.counts.len()
     }
 
+    /// Is empty.
     pub fn is_empty(&self) -> bool {
         self.counts.is_empty()
     }

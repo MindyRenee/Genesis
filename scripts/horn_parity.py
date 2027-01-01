@@ -108,6 +108,12 @@ def hamming(a: int, b: int) -> int:
 
 
 def load_corpus(db_path: Path, limit: int) -> list[dict]:
+    """Load corpus.
+
+    Args:
+        db_path: The db path.
+        limit: The maximum limit.
+    """
     con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     try:
         rows = con.execute(

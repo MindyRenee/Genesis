@@ -539,6 +539,12 @@ class ChemistrySleepTracker:
             return 0.22
 
         def chem(name: str, default: float) -> float:
+            """Chem.
+
+            Args:
+                name: The name to identify the target.
+                default: The default.
+            """
             return _clamp01(_finite_or(chemicals.get(name, default), default))
 
         pressure = _clamp01(_finite_or(sleep_pressure, 0.0))

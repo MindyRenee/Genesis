@@ -28,21 +28,27 @@ pub enum Prop {
 }
 
 impl Prop {
+    /// Atom.
     pub fn atom(c: char) -> Self {
         Prop::Atom(c)
     }
+    /// Negated.
     pub fn negated(p: Prop) -> Self {
         Prop::Not(Box::new(p))
     }
+    /// And.
     pub fn and(a: Prop, b: Prop) -> Self {
         Prop::And(Box::new(a), Box::new(b))
     }
+    /// Or.
     pub fn or(a: Prop, b: Prop) -> Self {
         Prop::Or(Box::new(a), Box::new(b))
     }
+    /// Implies.
     pub fn implies(a: Prop, b: Prop) -> Self {
         Prop::Implies(Box::new(a), Box::new(b))
     }
+    /// Iff.
     pub fn iff(a: Prop, b: Prop) -> Self {
         Prop::Iff(Box::new(a), Box::new(b))
     }

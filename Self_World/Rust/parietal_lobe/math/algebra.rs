@@ -14,6 +14,7 @@ pub struct Poly {
 }
 
 impl Poly {
+    /// New.
     pub fn new(mut coeffs: Vec<f64>) -> Self {
         while coeffs.len() > 1 && coeffs.last().is_some_and(|c| c.abs() < 1e-15) {
             coeffs.pop();
@@ -24,6 +25,7 @@ impl Poly {
         Self { coeffs }
     }
 
+    /// Degree.
     pub fn degree(&self) -> usize {
         if self.coeffs.len() == 1 && self.coeffs[0].abs() < 1e-15 {
             0
@@ -37,6 +39,7 @@ impl Poly {
         self.coeffs.iter().rev().fold(0.0, |acc, &c| acc * x + c)
     }
 
+    /// Add.
     pub fn add(&self, rhs: &Poly) -> Poly {
         let n = self.coeffs.len().max(rhs.coeffs.len());
         let coeffs = (0..n)
@@ -48,6 +51,7 @@ impl Poly {
         Poly::new(coeffs)
     }
 
+    /// Mul.
     pub fn mul(&self, rhs: &Poly) -> Poly {
         let mut out = vec![0.0; self.coeffs.len() + rhs.coeffs.len() - 1];
         for (i, &a) in self.coeffs.iter().enumerate() {

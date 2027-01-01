@@ -52,6 +52,7 @@ impl Default for ToolRegistry {
 }
 
 impl ToolRegistry {
+    /// New.
     pub fn new() -> Self {
         Self {
             tools: Vec::new(),
@@ -73,14 +74,17 @@ impl ToolRegistry {
         self.rebuild_index();
     }
 
+    /// Get.
     pub fn get(&self, name: &str) -> Option<&ToolSpec> {
         self.by_name.get(name).map(|&i| &self.tools[i])
     }
 
+    /// Len.
     pub fn len(&self) -> usize {
         self.tools.len()
     }
 
+    /// Is empty.
     pub fn is_empty(&self) -> bool {
         self.tools.is_empty()
     }

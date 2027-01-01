@@ -93,6 +93,7 @@ unsafe impl<T> Sync for Shared<T> {}
 unsafe impl<T> Send for Shared<T> {}
 
 impl<T> Shared<T> {
+    /// New.
     pub const fn new(value: T) -> Self {
         Self {
             cell: UnsafeCell::new(value),
@@ -178,6 +179,7 @@ unsafe impl<T> Sync for Free<T> {}
 unsafe impl<T> Send for Free<T> {}
 
 impl<T> Free<T> {
+    /// New.
     pub const fn new() -> Self {
         Self(UnsafeCell::new(None))
     }

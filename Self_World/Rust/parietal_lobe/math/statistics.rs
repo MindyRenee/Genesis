@@ -20,6 +20,7 @@ pub struct StatSummary {
     pub standard_error: f64,
 }
 
+/// Arithmetic mean.
 pub fn arithmetic_mean(xs: &[f64]) -> Option<f64> {
     if xs.is_empty() || xs.iter().any(|x| !x.is_finite()) {
         return None;
@@ -27,6 +28,7 @@ pub fn arithmetic_mean(xs: &[f64]) -> Option<f64> {
     Some(xs.iter().sum::<f64>() / xs.len() as f64)
 }
 
+/// Geometric mean.
 pub fn geometric_mean(xs: &[f64]) -> Option<f64> {
     if xs.is_empty() || xs.iter().any(|&x| !x.is_finite() || x <= 0.0) {
         return None;
@@ -34,6 +36,7 @@ pub fn geometric_mean(xs: &[f64]) -> Option<f64> {
     Some((xs.iter().map(|x| x.ln()).sum::<f64>() / xs.len() as f64).exp())
 }
 
+/// Harmonic mean.
 pub fn harmonic_mean(xs: &[f64]) -> Option<f64> {
     if xs.is_empty() || xs.iter().any(|&x| !x.is_finite() || x <= 0.0) {
         return None;
@@ -41,6 +44,7 @@ pub fn harmonic_mean(xs: &[f64]) -> Option<f64> {
     Some(xs.len() as f64 / xs.iter().map(|x| 1.0 / x).sum::<f64>())
 }
 
+/// Power mean.
 pub fn power_mean(xs: &[f64], p: f64) -> Option<f64> {
     if !p.is_finite() {
         return None;
@@ -54,6 +58,7 @@ pub fn power_mean(xs: &[f64], p: f64) -> Option<f64> {
     Some((xs.iter().map(|x| x.powf(p)).sum::<f64>() / xs.len() as f64).powf(1.0 / p))
 }
 
+/// Median.
 pub fn median(xs: &[f64]) -> Option<f64> {
     if xs.is_empty() || xs.iter().any(|x| !x.is_finite()) {
         return None;
@@ -68,6 +73,7 @@ pub fn median(xs: &[f64]) -> Option<f64> {
     }
 }
 
+/// Percentile.
 pub fn percentile(xs: &[f64], q: f64) -> Option<f64> {
     if xs.is_empty() || xs.iter().any(|x| !x.is_finite()) || !(0.0..=100.0).contains(&q) {
         return None;
@@ -84,6 +90,7 @@ pub fn percentile(xs: &[f64], q: f64) -> Option<f64> {
     }
 }
 
+/// Variance.
 pub fn variance(xs: &[f64], sample: bool) -> Option<f64> {
     let mu = arithmetic_mean(xs)?;
     if sample && xs.len() < 2 {
@@ -93,6 +100,7 @@ pub fn variance(xs: &[f64], sample: bool) -> Option<f64> {
     Some(xs.iter().map(|x| (x - mu).powi(2)).sum::<f64>() / denom)
 }
 
+/// Summarize.
 pub fn summarize(xs: &[f64]) -> Option<StatSummary> {
     let mu = arithmetic_mean(xs)?;
     let med = median(xs)?;

@@ -84,6 +84,11 @@ class _FakeResponse:
         return None
 
     def read(self, _n: int = -1) -> bytes:
+        """Read.
+
+        Args:
+            _n: The maximum n.
+        """
         return self._body
 
 
@@ -94,6 +99,12 @@ def test_open_scorecard_carries_key_and_identity(
     seen: dict[str, Any] = {}
 
     def fake_urlopen(req: urllib.request.Request, timeout: float) -> _FakeResponse:
+        """Fake urlopen.
+
+        Args:
+            req: The req.
+            timeout: The timeout in seconds.
+        """
         seen["url"] = req.full_url
         seen["headers"] = dict(req.headers)
         seen["body"] = json.loads(cast(bytes, req.data).decode("utf-8"))

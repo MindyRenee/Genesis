@@ -18,18 +18,22 @@ pub struct Rect {
 }
 
 impl Rect {
+    /// New.
     pub fn new(x: f64, y: f64, w: f64, h: f64) -> Self {
         Self { x, y, w, h }
     }
 
+    /// Right.
     pub fn right(&self) -> f64 {
         self.x + self.w
     }
 
+    /// Bottom.
     pub fn bottom(&self) -> f64 {
         self.y + self.h
     }
 
+    /// Contains.
     pub fn contains(&self, px: f64, py: f64) -> bool {
         px >= self.x && px < self.right() && py >= self.y && py < self.bottom()
     }

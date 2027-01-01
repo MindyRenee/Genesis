@@ -116,6 +116,7 @@ pub struct PopulationRF {
 }
 
 impl PopulationRF {
+    /// New.
     pub fn new(
         n_cells: usize,
         field_size: usize,

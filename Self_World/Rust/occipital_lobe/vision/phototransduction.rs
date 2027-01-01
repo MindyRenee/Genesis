@@ -8,6 +8,7 @@
 
 use ndarray::{Array1, Array2};
 
+/// Phototransduction.
 pub struct Phototransduction {
     pub k_act: f64,
     pub k_roff: f64,
@@ -45,6 +46,7 @@ impl Default for Phototransduction {
 }
 
 impl Phototransduction {
+    /// New.
     pub fn new() -> Self {
         Self::default()
     }
@@ -201,6 +203,7 @@ impl Phototransduction {
     }
 }
 
+/// FlashResponse.
 pub struct FlashResponse {
     pub t: Vec<f64>,
     pub r_star: Vec<f64>,
@@ -224,6 +227,7 @@ impl SuppressionLut {
     const LOG_MIN: f64 = -9.0;
     const LOG_MAX: f64 = 9.0;
 
+    /// New.
     pub fn new(pt: &Phototransduction, n_points: usize) -> Self {
         let n = n_points.max(2);
         let mut log_grid = Vec::with_capacity(n);

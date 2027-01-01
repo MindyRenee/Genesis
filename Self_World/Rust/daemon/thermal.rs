@@ -260,6 +260,7 @@ impl Default for ThermalModel {
 }
 
 impl ThermalModel {
+    /// New.
     pub fn new() -> Self {
         Self {
             a_heat: 0.02,  // C ≈ 50 J/K

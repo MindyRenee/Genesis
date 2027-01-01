@@ -18,6 +18,7 @@ pub struct Relation {
 }
 
 impl Relation {
+    /// New.
     pub fn new(n: usize, pairs: &[(usize, usize)]) -> Self {
         Self {
             n,

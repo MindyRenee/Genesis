@@ -799,6 +799,7 @@ pub struct SubsystemLayer {
     pub chart: ChartSide,
 }
 impl SubsystemLayer {
+    /// New.
     pub fn new(id: impl Into<String>, state: Vector) -> Self {
         Self {
             id: id.into(),
@@ -878,6 +879,7 @@ impl SubsystemLayer {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// SystemFiber.
 pub struct SystemFiber {
     pub id: String,
     pub engine_clock: f64,
@@ -923,6 +925,7 @@ impl SystemFiber {
             layers,
         })
     }
+    /// With engine.
     pub fn with_engine(
         id: impl Into<String>,
         manifold: StereographicSphere,
@@ -940,9 +943,11 @@ impl SystemFiber {
         fiber.engine = engine;
         Ok(fiber)
     }
+    /// Layer.
     pub fn layer(&self, id: &str) -> Option<&SubsystemLayer> {
         self.layers.iter().find(|l| l.id == id)
     }
+    /// Layer mut.
     pub fn layer_mut(&mut self, id: &str) -> Option<&mut SubsystemLayer> {
         self.layers.iter_mut().find(|l| l.id == id)
     }
@@ -993,6 +998,7 @@ impl SystemFiber {
         }
         Ok(())
     }
+    /// Step.
     pub fn step(&mut self, dt: f64) -> Result<(), FieldError> {
         if !self.engine_clock.is_finite() || self.engine_clock < 0.0 {
             return Err(FieldError::InvalidTime);
@@ -1112,6 +1118,7 @@ impl SystemFiber {
         self.engine_clock = next_clock;
         Ok(())
     }
+    /// Evolve.
     pub fn evolve(&mut self, derivatives: &[Vector], dt: f64) -> Result<(), FieldError> {
         if !self.engine_clock.is_finite() || self.engine_clock < 0.0 {
             return Err(FieldError::InvalidTime);
@@ -1188,6 +1195,7 @@ impl SystemFiber {
         self.engine_clock = next_clock;
         Ok(())
     }
+    /// State.
     pub fn state(&self) -> Result<Vector, FieldError> {
         if self.layers.is_empty() {
             return Err(FieldError::EmptyState);
@@ -1203,12 +1211,14 @@ impl SystemFiber {
             .collect::<Result<Vec<_>, _>>()?;
         self.manifold.frechet_mean(&states)
     }
+    /// Layer states.
     pub fn layer_states(&self) -> Vec<Vector> {
         self.layers.iter().map(|l| l.state.clone()).collect()
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// GaugeTransport.
 pub struct GaugeTransport {
     pub from: String,
     pub to: String,
@@ -1234,6 +1244,7 @@ impl GaugeTransport {
             matrix,
         })
     }
+    /// Apply on manifold.
     pub fn apply_on_manifold(
         &self,
         source: &StereographicSphere,
@@ -1249,6 +1260,7 @@ impl GaugeTransport {
         let tangent = source.log_origin(x)?;
         target.exp_origin(&self.apply_tangent(&tangent)?)
     }
+    /// Apply tangent.
     pub fn apply_tangent(&self, x: &[f64]) -> Result<Vector, FieldError> {
         if x.len() != self.matrix.len() {
             return Err(FieldError::DimensionMismatch);
@@ -1265,6 +1277,7 @@ impl GaugeTransport {
         }
         Ok(out)
     }
+    /// Compose.
     pub fn compose(&self, other: &GaugeTransport) -> Result<GaugeTransport, FieldError> {
         if self.from != other.to || self.matrix.len() != other.matrix.len() {
             return Err(FieldError::InvalidTransport);
@@ -1291,34 +1304,41 @@ impl GaugeTransport {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// BraidTrajectory.
 pub struct BraidTrajectory {
     pub fiber_id: String,
     pub samples: Vec<Vector>,
 }
 impl BraidTrajectory {
+    /// New.
     pub fn new(fiber_id: impl Into<String>) -> Self {
         Self {
             fiber_id: fiber_id.into(),
             samples: Vec::new(),
         }
     }
+    /// Push.
     pub fn push(&mut self, state: Vector) {
         self.samples.push(state)
     }
+    /// Len.
     pub fn len(&self) -> usize {
         self.samples.len()
     }
+    /// Is empty.
     pub fn is_empty(&self) -> bool {
         self.samples.is_empty()
     }
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// TransportPath.
 pub struct TransportPath {
     pub nodes: Vec<String>,
     pub matrix: Matrix,
 }
 #[derive(Clone, Debug, PartialEq)]
+/// PathDisagreement.
 pub struct PathDisagreement {
     pub from: String,
     pub to: String,
@@ -1327,6 +1347,7 @@ pub struct PathDisagreement {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// GlobalField.
 pub struct GlobalField {
     pub manifold: StereographicSphere,
     pub fibers: Vec<SystemFiber>,
@@ -1346,6 +1367,7 @@ pub struct GlobalField {
     pub rng_state: u64,
 }
 impl GlobalField {
+    /// New.
     pub fn new(manifold: StereographicSphere) -> Self {
         Self {
             manifold,
@@ -1358,6 +1380,7 @@ impl GlobalField {
             rng_state: FIELD_NOISE_SEED ^ MARKER_G00,
         }
     }
+    /// Add fiber.
     pub fn add_fiber(&mut self, fiber: SystemFiber) -> Result<(), FieldError> {
         if fiber.manifold.dimension() != self.manifold.dimension()
             || (fiber.manifold.curvature() - self.manifold.curvature()).abs() > EPS
@@ -1389,6 +1412,7 @@ impl GlobalField {
         self.fibers.push(fiber);
         Ok(())
     }
+    /// Add transport.
     pub fn add_transport(&mut self, transport: GaugeTransport) -> Result<(), FieldError> {
         let n = self.manifold.dimension();
         if transport.from == transport.to
@@ -1503,6 +1527,7 @@ impl GlobalField {
         )?;
         Ok(acc.out)
     }
+    /// Path disagreement.
     pub fn path_disagreement(
         &self,
         from: &str,
@@ -1555,6 +1580,7 @@ impl GlobalField {
             }
         }
     }
+    /// Transported states.
     pub fn transported_states(&self) -> Result<Vec<Vector>, FieldError> {
         if self.fibers.is_empty() {
             return Ok(Vec::new());
@@ -1577,6 +1603,7 @@ impl GlobalField {
         }
         Ok(states)
     }
+    /// Consensus.
     pub fn consensus(&self) -> Result<Option<Vector>, FieldError> {
         let states = self.transported_states()?;
         if states.is_empty() {
@@ -1585,6 +1612,7 @@ impl GlobalField {
             Ok(Some(self.manifold.frechet_mean(&states)?))
         }
     }
+    /// Step.
     pub fn step(&mut self, dt: f64, bath: f64) -> Result<Option<Vector>, FieldError> {
         if !dt.is_finite() || dt < 0.0 {
             return Err(FieldError::InvalidTime);
@@ -1772,6 +1800,7 @@ impl GlobalField {
         self.rng_state = rng;
         Ok(())
     }
+    /// Synchronize.
     pub fn synchronize(&mut self, dt: f64, bath: f64) -> Result<Option<Vector>, FieldError> {
         self.validate_integration(dt)?;
         let states = self.transported_states()?;
@@ -2302,6 +2331,7 @@ fn matrix_inverse(a: &Matrix) -> Result<Matrix, FieldError> {
 }
 
 #[derive(Debug, Clone, PartialEq)]
+/// FieldError.
 pub enum FieldError {
     DimensionMismatch,
     GeometryMismatch,

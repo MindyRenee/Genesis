@@ -223,6 +223,7 @@ pub struct FieldSpectrum {
 }
 
 impl FieldSpectrum {
+    /// New.
     pub fn new() -> Self {
         Self {
             flux_ring: Ring::new(RING_LEN),

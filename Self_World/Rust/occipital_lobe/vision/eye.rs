@@ -43,10 +43,12 @@ pub struct SceneObject {
 }
 
 impl SceneObject {
+    /// New.
     pub fn new(x: f64, y: f64, z: f64, intensity: f64, size_deg: f64) -> Self {
         Self::with_color(x, y, z, intensity, size_deg, None, None)
     }
 
+    /// With color.
     pub fn with_color(
         x: f64,
         y: f64,
@@ -111,7 +113,9 @@ struct EyeMove {
 
 /// Hardware abstraction for the "eye" device (webcam exposure/sharpness).
 pub trait EyeDevice {
+    /// Set exposure.
     fn set_exposure(&mut self, value: f64);
+    /// Set sharpness.
     fn set_sharpness(&mut self, value: i32);
 }
 
@@ -182,11 +186,13 @@ const DOF_BLUR_DEG: f64 = 0.1;
 type RetinalImage = (Array2<f64>, Vec<(f64, f64)>, [Array2<f64>; 3], Array2<f64>);
 
 impl Eye {
+    /// New.
     pub fn new(seed: u64) -> Self {
         Self::with_params(seed, 0.024, 43.0, 18.0, 0.15, 0.4, 128, 0.02, 1.0, 200.0)
     }
 
     #[allow(clippy::too_many_arguments)]
+    /// With params.
     pub fn with_params(
         seed: u64,
         al: f64,
@@ -247,6 +253,7 @@ impl Eye {
         self.attention = Some((az_deg, el_deg));
     }
 
+    /// Clear attention.
     pub fn clear_attention(&mut self) {
         self.attention = None;
     }
@@ -1123,6 +1130,7 @@ pub enum Frame<'a> {
 }
 
 #[derive(Clone, Copy, Debug, Default)]
+/// MotionOut.
 pub struct MotionOut {
     pub energy_mean: f64,
     pub energy_max: f64,
@@ -1131,6 +1139,7 @@ pub struct MotionOut {
     pub dominant_dir_deg: f64,
 }
 
+/// StepState.
 pub struct StepState {
     pub t: f64,
     pub pupil_mm: f64,
@@ -1175,6 +1184,7 @@ pub struct StepState {
     pub ganglion_mean: f64,
 }
 
+/// FrameState.
 pub struct FrameState {
     pub t: f64,
     pub pupil_mm: f64,

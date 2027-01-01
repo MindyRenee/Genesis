@@ -67,6 +67,7 @@ pub struct AccommodationSystem {
     p_model: f64,
 }
 
+/// AccommodationTrace.
 pub struct AccommodationTrace {
     pub t: Vec<f64>,
     pub lens_power: Vec<f64>,
@@ -76,6 +77,7 @@ pub struct AccommodationTrace {
 }
 
 impl AccommodationSystem {
+    /// New.
     pub fn new() -> Self {
         Self {
             tau_plant: 0.5,

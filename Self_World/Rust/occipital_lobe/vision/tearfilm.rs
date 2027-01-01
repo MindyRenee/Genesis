@@ -1,6 +1,7 @@
 //! Precorneal tear film: lubrication-theory thin-film PDE with evaporation.
 //! Port of eye/tearfilm.py — explicit Euler on a 1-D grid.
 
+/// TearFilm.
 pub struct TearFilm {
     pub l: f64,
     pub h0: f64,
@@ -16,6 +17,7 @@ pub struct TearFilm {
     pub t: f64,
 }
 
+/// TearFilmRun.
 pub struct TearFilmRun {
     pub times: Vec<f64>,
     pub h: Vec<Vec<f64>>,
@@ -23,6 +25,7 @@ pub struct TearFilmRun {
 }
 
 impl TearFilm {
+    /// New.
     pub fn new(
         j_evap: f64,
         osmotic_strength: f64,
@@ -128,6 +131,7 @@ impl TearFilm {
         }
     }
 
+    /// Mean thickness.
     pub fn mean_thickness(&self) -> f64 {
         self.h.iter().sum::<f64>() / self.nx as f64
     }

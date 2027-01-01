@@ -40,6 +40,11 @@ class Pulse:
         return self.value
 
     def notify(self, n: int = 1) -> None:
+        """Notify.
+
+        Args:
+            n: The maximum n.
+        """
         self.seq += 1
 
     def notify_all(self) -> None:

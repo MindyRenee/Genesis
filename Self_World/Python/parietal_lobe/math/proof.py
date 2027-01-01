@@ -41,6 +41,11 @@ Prop = tuple
 
 
 def atom(name: str) -> Prop:
+    """Atom.
+
+    Args:
+        name: The name to identify the target.
+    """
     return ("atom", name)
 
 

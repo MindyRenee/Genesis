@@ -192,6 +192,13 @@ def discover_sources() -> list[tuple[str, Path, str]]:
     sources: list[tuple[str, Path, str]] = []
 
     def add(kind: str, path: Path, tag: str) -> None:
+        """Add.
+
+        Args:
+            kind: The kind.
+            path: The path to read from or write to.
+            tag: The tag.
+        """
         sources.append((kind, path, tag))
 
     # Live instance first — it owns the canonical id space.

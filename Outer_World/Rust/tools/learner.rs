@@ -33,6 +33,7 @@ pub struct SpacedRepetition {
 }
 
 impl SpacedRepetition {
+    /// New.
     pub fn new() -> Self {
         Self::default()
     }
@@ -109,6 +110,7 @@ impl SpacedRepetition {
         boost.min(0.1)
     }
 
+    /// Review count.
     pub fn review_count(&self, file: &str) -> u64 {
         self.review_counts.get(file).copied().unwrap_or(0)
     }

@@ -4,6 +4,7 @@
 
 use crate::occipital_lobe::vision::eye::{Eye, SceneObject};
 
+/// BinocularEye.
 pub struct BinocularEye {
     pub ipd: f64,
     pub left: Eye,
@@ -11,6 +12,7 @@ pub struct BinocularEye {
     pub px_per_deg: f64,
 }
 
+/// StereoResult.
 pub struct StereoResult {
     pub idx: usize,
     pub disparity_px: f64,
@@ -19,6 +21,7 @@ pub struct StereoResult {
     pub depth_true_m: f64,
 }
 
+/// BinocularState.
 pub struct BinocularState {
     pub t: f64,
     pub vergence_deg: f64,
@@ -30,10 +33,12 @@ pub struct BinocularState {
 impl BinocularEye {
     pub const IPD_M: f64 = 0.063;
 
+    /// New.
     pub fn new(seed: u64) -> Self {
         Self::with_params(seed, Self::IPD_M)
     }
 
+    /// With params.
     pub fn with_params(seed: u64, ipd_m: f64) -> Self {
         let left = Eye::new(seed);
         let right = Eye::new(seed + 1);

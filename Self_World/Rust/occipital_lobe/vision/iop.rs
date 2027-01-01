@@ -1,6 +1,7 @@
 //! Intraocular pressure: production/drainage balance + ocular rigidity.
 //! Port of eye/iop.py.
 
+/// IntraocularPressure.
 pub struct IntraocularPressure {
     pub p_aq: f64,
     pub c: f64,
@@ -22,6 +23,7 @@ impl Default for IntraocularPressure {
 }
 
 impl IntraocularPressure {
+    /// New.
     pub fn new() -> Self {
         Self::default()
     }
@@ -65,6 +67,7 @@ pub struct TrabecularMeshwork {
 }
 
 impl TrabecularMeshwork {
+    /// New.
     pub fn new() -> Self {
         let thickness = 0.0002;
         let nx = 50;

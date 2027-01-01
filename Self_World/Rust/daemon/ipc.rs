@@ -2463,6 +2463,7 @@ impl IpcClient {
         Ok(margins)
     }
 
+    /// Get neuro summary.
     pub fn get_neuro_summary(&mut self) -> std::io::Result<NeuroSummary> {
         let resp = self.request(cmd::GET_NEURO_SUMMARY, &[])?;
         // v1 packets are the 32-byte prefix (no dopamine tail); v2
