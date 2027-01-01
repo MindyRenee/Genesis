@@ -76,6 +76,7 @@ import re
 import time
 import tokenize
 from collections import Counter, OrderedDict
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -85,6 +86,23 @@ if TYPE_CHECKING:
     from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 logger = logging.getLogger(__name__)
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` runs on the autosave/shutdown thread while proposal
+    generation keeps writing the stats and title ledger; iterating a
+    live dict raises ``RuntimeError``. Bounded retry yields a
+    consistent point-in-time copy. Mirrors the helper in
+    ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 def _parse_source_tree(source: str) -> ast.Module | None:
@@ -1552,10 +1570,13 @@ class SelfImprovement:
             "proposals": [p.to_dict() for p in self._proposals],
             "next_id": self._next_id,
             "feedback_history": [f.to_dict() for f in self._feedback_history],
-            "category_stats": {cat: list(stats) for cat, stats in self._category_stats.items()},
+            "category_stats": {
+                cat: list(stats)
+                for cat, stats in _snapshot(lambda: self._category_stats.items())
+            },
             "last_generation_time": self._last_generation_time,
             "experiments": [e.to_dict() for e in self._experiment_history],
-            "known_titles": list(self._known_titles),
+            "known_titles": _snapshot(lambda: self._known_titles),
         }
 
     def restore_from_dict(self, data: dict[str, Any]) -> None:  # noqa: V105 — wired via persistence.restore_self_improvement (lifecycle restoration table)

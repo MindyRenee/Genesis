@@ -317,6 +317,7 @@ impl SystemEngine {
         Ok(bound)
     }
 
+    /// Derivatives.
     pub fn derivatives(&self, layers: &[SubsystemLayer]) -> Result<Vec<Vector>, FieldError> {
         let (n, d) = self.validate()?;
         if layers.len() != n {

@@ -18,7 +18,6 @@ def _urge(**kw) -> Urge:
     kw.setdefault("name", "u")
     kw.setdefault("growth", 0.05)
     kw.setdefault("decay", 0.0)
-    kw.setdefault("cooldown", 0.0)
     return Urge(**kw)
 
 

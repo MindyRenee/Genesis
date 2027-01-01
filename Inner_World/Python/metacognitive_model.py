@@ -107,6 +107,7 @@ import logging
 import math
 import time
 from collections import deque
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any
@@ -122,6 +123,23 @@ __all__ = [
 ]
 
 logger = logging.getLogger(__name__)
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` runs on the autosave/shutdown thread while prediction
+    cycles keep appending to the outcome history; iterating a live
+    deque raises ``RuntimeError``. Bounded retry yields a consistent
+    point-in-time copy. Mirrors the helper in
+    ``Self_World/Python/infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 # ─── Feature/target layout ────────────────────────────────────────
@@ -1039,7 +1057,7 @@ class CognitiveProcessModel:
         return {
             "version": 1,
             "cycle_count": self.cycle_count,
-            "outcome_history": list(self._outcome_history),
+            "outcome_history": _snapshot(lambda: self._outcome_history),
             "levels": [
                 {
                     "level": lvl.level,

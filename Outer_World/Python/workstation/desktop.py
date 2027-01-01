@@ -27,6 +27,8 @@ from __future__ import annotations
 
 import logging
 import os
+import shlex
+import subprocess
 import time
 from collections.abc import Callable
 from pathlib import Path
@@ -828,6 +830,79 @@ def register_desktop_tools(
             settle=0.3,
         )
 
+    # ── xdotool ────────────────────────────────────────────────
+    #
+    # The dedicated hands cover move/click/type/key, but X has more
+    # to give: window search, activation, move/resize/close, and
+    # input aimed at a window rather than whatever has focus.
+    # ``desktop_xdotool`` is the whole CLI — queries answer plainly,
+    # everything else closes the same reafference loop.
+
+    _XDO_QUERY = frozenset(
+        {
+            "getactivewindow",
+            "getwindowfocus",
+            "getwindowname",
+            "getwindowpid",
+            "getwindowgeometry",
+            "getmouselocation",
+            "get_num_desktops",
+            "get_desktop",
+            "get_desktop_for_window",
+            "get_desktop_viewport",
+            "search",
+            "help",
+            "version",
+        }
+    )
+
+    def _xdotool_run(argv: list[str]) -> tuple[int, str, str]:
+        """Run xdotool against her display — (rc, stdout, stderr)."""
+        env = os.environ.copy()
+        env["DISPLAY"] = os.environ.get("DISPLAY") or ":0"
+        try:
+            proc = subprocess.run(
+                ["xdotool", *argv],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env=env,
+            )
+        except FileNotFoundError as e:
+            raise RuntimeError("xdotool is not installed on this machine") from e
+        except subprocess.TimeoutExpired as e:
+            raise RuntimeError("xdotool timed out") from e
+        return proc.returncode, proc.stdout.strip(), proc.stderr.strip()
+
+    def xdotool_cmd(args: str = "") -> str:
+        """Run an xdotool command line on the desktop."""
+        argv = shlex.split(args or "")
+        if not argv:
+            return "xdotool needs arguments — e.g. 'search --name Firefox'"
+        verb = argv[0].lower()
+
+        def _run() -> str:
+            rc, out, err = _xdotool_run(argv)
+            parts = []
+            if out:
+                parts.append(out)
+            if err:
+                parts.append(f"stderr: {err}")
+            if rc != 0:
+                parts.append(f"exit {rc}")
+            return "\n".join(parts) or "ok"
+
+        if verb in _XDO_QUERY:
+            result = _run()
+            _acted(f"xdotool {' '.join(argv)}", result[:200])
+            return result
+        return _act_cycle(
+            f"xdotool {' '.join(argv)}",
+            _run,
+            parameters={"action": "xdotool", "args": argv},
+            settle=0.3,
+        )
+
     tools = [
         (
             "desktop_status",
@@ -882,6 +957,20 @@ def register_desktop_tools(
             "tab, arrows, f1–f12, ctrl+c style via modifiers. Goes to "
             "whatever has focus — verify with desktop_windows first.",
             key,
+        ),
+        (
+            "desktop_xdotool",
+            "Run an xdotool command line on the desktop — the whole X "
+            "automation CLI: window search, activate, close, move, "
+            "resize, and input aimed at a window rather than whatever "
+            "has focus. Pass the arguments as one string, e.g. "
+            "args=\"search --name Firefox\" or args=\"windowactivate "
+            "0x4a00007\". Queries (search, getactivewindow, "
+            "getmouselocation…) answer plainly; acts are checked "
+            "against what your eye sees change. Find window ids with "
+            "desktop_windows or 'xdotool search --name <title>'; the "
+            "full verb reference is 'man xdotool' via man_page.",
+            xdotool_cmd,
         ),
     ]
     for name, description, fn in tools:

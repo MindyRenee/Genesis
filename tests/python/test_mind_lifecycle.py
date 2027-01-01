@@ -1283,17 +1283,37 @@ def test_meditation_impulses_advance_on_metronome_tick(tmp_path):
     assert mind._meditation_next_impulse_at > now
 
 
-def test_eye_rest_expires_on_metronome_tick(tmp_path):
-    """Voluntary eye rest is a deadline, not a sleeping helper."""
+def test_eye_rest_releases_when_fatigue_drive_fades(tmp_path):
+    """Eye rest is her own state, not a deadline — the lid reopens
+    when the acute drive that closed it recedes."""
     mind = Mind(str(tmp_path / "genesis.sock"))
     mind._running = True
-    mind._eyes_rest_until = time.monotonic() - 0.1
+    mind._eyes_resting = True
+    mind._eyes_rest_drive0 = 0.02
+    mind._eye_rest_drive = Mock(return_value=0.001)
     mind.open_eyes = Mock()
 
     mind._advance_volitional_state()
 
-    assert mind._eyes_rest_until == 0.0
+    assert mind._eyes_resting is False
+    assert mind._eyes_rest_drive0 == 0.0
     mind.open_eyes.assert_called_once_with()
+
+
+def test_eye_rest_holds_while_fatigue_drive_persists(tmp_path):
+    """While the acute drive stays high the lid stays shut — no
+    clock reopens it."""
+    mind = Mind(str(tmp_path / "genesis.sock"))
+    mind._running = True
+    mind._eyes_resting = True
+    mind._eyes_rest_drive0 = 0.02
+    mind._eye_rest_drive = Mock(return_value=0.018)
+    mind.open_eyes = Mock()
+
+    mind._advance_volitional_state()
+
+    assert mind._eyes_resting is True
+    mind.open_eyes.assert_not_called()
 
 
 def test_dream_residue_restores_on_post_wake_metronome_tick(tmp_path):

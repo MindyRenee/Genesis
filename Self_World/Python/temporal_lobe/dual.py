@@ -60,6 +60,7 @@ References:
 from __future__ import annotations
 
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
@@ -69,6 +70,23 @@ if TYPE_CHECKING:
     from Self_World.Python.temporal_lobe.concepts import ConceptNetwork, EmbeddingStore
 
 __all__ = ["DualSystemLearner", "HippocampalEpisode", "NeocorticalMemory"]
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``serialize_state`` runs on the autosave/shutdown thread while
+    consolidation keeps writing ``_slow_store``; iterating a live dict
+    view raises ``RuntimeError``. Bounded retry yields a consistent
+    point-in-time copy. Mirrors the helper in
+    ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 @dataclass(slots=True)
@@ -361,7 +379,7 @@ class DualSystemLearner:
                     "episode_count": mem.episode_count,
                     "last_updated": mem.last_updated,
                 }
-                for mem in self._slow_store.values()
+                for mem in _snapshot(lambda: self._slow_store.values())
             ],
             "total_encoded": self.total_encoded,
             "total_consolidated": self.total_consolidated,

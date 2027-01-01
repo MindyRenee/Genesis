@@ -150,21 +150,6 @@ class Mind(
     inner_life: InnerLife
     learner: AutonomousLearner
     world: OuterEnvironment
-    WAKE_VOLITION_DELAYS: ClassVar[dict[str, float]] = {
-        "speech": 0.0,  # talking — immediate
-        "meditate": 0.0,  # self-regulation — immediate
-        "look": 0.0,  # vision — light creative
-        "play": 60.0,  # games — needs wake settling
-        "draw": 30.0,  # art — moderate creative
-        "improve": 10.0,  # self-improvement — heaviest CPU
-        "create": 60.0,  # project creation — heavy CPU (compile + test)
-        "introspect": 10.0,  # introspection — light CPU, reflective
-        "self_sleep": 120.0,  # self-sleep — don't re-sleep right after waking
-        "self_mission": 60.0,  # self-mission — moderate, needs engagement
-        "learn": 30.0,  # learning — light CPU, core activity
-        "act": 25.0,  # acting — light tools, needs wake settling
-        "safeguard": 10.0,  # self-protection — fast, but not at wake
-    }
     CONVERSATION_FOCUS_SECONDS: float = 100.0
 
     _SELF_COMMANDS: ClassVar[dict[str, str]] = {
@@ -1414,10 +1399,11 @@ class Mind(
         # sleep (N1→N2) without N3 deep consolidation or REM. Set by
         # sleep(nap=True), cleared on wake.
         self._nap_mode: bool = False
-        # Volitional acts run serially on the metronome. Timed acts
-        # such as resting the eye are deadlines the same cycle
-        # advances — no helper worker holds them open.
-        self._eyes_rest_until = 0.0
+        # Volitional acts run serially on the metronome. The eye rest
+        # is state the same cycle advances — held only while her own
+        # fatigue drive persists, released by her signals or shutdown.
+        self._eyes_resting: bool = False
+        self._eyes_rest_drive0: float = 0.0
         # When True, the heartbeat loop skips volition firing — used by
         # the CLI to suppress autonomous actions (looking, speaking,
         # scanning) during slash command execution so they don't bury

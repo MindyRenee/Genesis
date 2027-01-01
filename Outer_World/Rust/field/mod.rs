@@ -236,6 +236,7 @@ impl Default for AxisMundi {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// StereographicSphere.
 pub struct StereographicSphere {
     dimension: usize,
     curvature: f64,
@@ -270,9 +271,11 @@ impl StereographicSphere {
             curvature: c,
         })
     }
+    /// Dimension.
     pub fn dimension(&self) -> usize {
         self.dimension
     }
+    /// Curvature.
     pub fn curvature(&self) -> f64 {
         self.curvature
     }
@@ -762,6 +765,7 @@ impl StereographicSphere {
 }
 
 #[derive(Clone, Debug, PartialEq)]
+/// SubsystemLayer.
 pub struct SubsystemLayer {
     pub id: String,
     pub state: Vector,

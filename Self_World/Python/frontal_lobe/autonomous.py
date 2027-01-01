@@ -34,6 +34,7 @@ import re
 import time
 import urllib.parse
 from collections import deque
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 from pathlib import Path
@@ -73,6 +74,24 @@ __all__ = [
 ]
 
 logger = logging.getLogger(__name__)
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``serialize_state`` runs on the autosave/shutdown thread while the
+    learner keeps adding topics and queue entries; iterating a live
+    set/deque raises ``RuntimeError``. Bounded retry yields a
+    consistent point-in-time copy. Mirrors the helper in
+    ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
+
 
 # ─── Pre-compiled regex patterns (module-level for performance) ────────
 _WHITESPACE_RE = re.compile(r"\s+")
@@ -1562,14 +1581,14 @@ class AutonomousLearner:
         already explored, cumulative stats, queues).
         """
         return {
-            "topics_searched": list(self._topics_searched),
+            "topics_searched": _snapshot(lambda: self._topics_searched),
             "pages_fetched": self._pages_fetched,
             "concepts_learned": self._concepts_learned,
             "relationships_learned": self._relationships_learned,
             "emotion_skips": self._emotion_skips,
             "posture_skips": self._posture_skips,
-            "topic_queue": list(self._topic_queue),
-            "curiosity_queue": list(self._curiosity_queue),
+            "topic_queue": _snapshot(lambda: self._topic_queue),
+            "curiosity_queue": _snapshot(lambda: self._curiosity_queue),
             "surprise_baseline": self._surprise_baseline,
             "predicted_reward": self._predicted_reward,
             "dual_system": self.dual_system.serialize_state(),

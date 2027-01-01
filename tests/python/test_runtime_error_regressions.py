@@ -298,6 +298,303 @@ def test_module_exists_probe_maps_real_package_paths() -> None:
     assert probe._module_exists("definitely_not_a_real_module_xyz") is False
 
 
+def test_save_serializers_tolerate_concurrent_mutation() -> None:
+    """Autosave "Set changed size during iteration" — 2026-12-31.
+
+    ``_save_state`` runs on the autosave/shutdown thread while the
+    metronome keeps learning, mapping, and storing episodes. Several
+    serializers iterated live sets/dicts/deques, so a single mutation
+    mid-iteration raised RuntimeError and the whole save was abandoned
+    ("Autosave failed — state not persisted", errors.log 2026-12-30
+    and 2026-12-31). Each site now materializes a point-in-time copy
+    before iterating — the same ``_snapshot`` discipline persistence
+    already applied to the concept network.
+
+    The churn threads mutate exactly the collections each serializer
+    reads; on an unguarded build the RuntimeError lands inside the
+    serializer and is collected below.
+    """
+    import threading
+    import time
+    from collections import Counter, deque
+
+    import numpy as np
+
+    errors: list[BaseException] = []
+
+    def churn(fn, stop: threading.Event, tag: str) -> None:
+        """Paced mutation — one change every ~50 ms.
+
+        The collections below are seeded large enough that a serializer
+        pass spans a GIL timeslice; a mutation every 50 ms gives each
+        pass a real chance of catching one (unfixed code raises) while
+        leaving most ``_snapshot`` retries clean (fixed code passes).
+        """
+        try:
+            i = 0
+            while not stop.is_set():
+                fn(i)
+                i += 1
+                time.sleep(0.05)
+        except Exception as e:  # noqa: BLE001 — collect, assert below
+            errors.append(RuntimeError(f"{tag}: {e!r}"))
+
+    # ── SemanticMemory.to_dict: schema sets + relations dict ──
+    from Inner_World.Python.memory.semantic import Schema, SemanticMemory
+
+    semantic = SemanticMemory()
+    schema = Schema(
+        concept="neuron",
+        parts={f"part_{i}" for i in range(80_000)},
+        properties={f"prop_{i}" for i in range(80_000)},
+        functions={f"func_{i}" for i in range(80_000)},
+        relations={f"rel_{i}": {"cell"} for i in range(60_000)},
+    )
+    semantic._schemas["neuron"] = schema
+
+    # ── AutonomousLearner.serialize_state: topics set + queues ──
+    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
+
+    learner = AutonomousLearner.__new__(AutonomousLearner)
+    learner._topics_searched = {f"topic_{i}" for i in range(80_000)}
+    learner._pages_fetched = 0
+    learner._concepts_learned = 0
+    learner._relationships_learned = 0
+    learner._emotion_skips = 0
+    learner._posture_skips = 0
+    learner._topic_queue = deque((f"q{i}" for i in range(60_000)), maxlen=100_000)
+    learner._curiosity_queue = deque((f"c{i}" for i in range(30_000)), maxlen=50_000)
+    learner._surprise_baseline = 0.0
+    learner._predicted_reward = 0.0
+
+    class _Dual:
+        def serialize_state(self) -> dict:
+            return {}
+
+    learner.dual_system = _Dual()
+
+    # ── CognitiveMap.save_state: anchors' episode sets, boundary set,
+    #    and the places/transitions/contents/anchors dicts ──
+    from Self_World.Python.temporal_lobe.cognitive_map import (
+        Anchor,
+        CognitiveMap,
+        ContextMap,
+        Place,
+    )
+
+    cmap = CognitiveMap()
+    ctx = ContextMap(signature=frozenset({(1, 2, 3, 4)}), bounds=(16, 16))
+    ctx.places.update(
+        {i: Place(id=i, pos=(0.0, 0.0)) for i in range(1, 40_000)}
+    )
+    anchor = Anchor(color=1, cell=(0, 0), episodes=set(range(80_000)))
+    ctx.anchors[(1, (0, 0))] = anchor
+    ctx.boundary.update((i % 256, i // 256) for i in range(80_000))
+    ctx.transitions.update({(i, "move"): Counter({i + 1: 1}) for i in range(1, 40_000)})
+    ctx.contents.update({i: Counter({i + 1: 1}) for i in range(1, 40_000)})
+    cmap.contexts.append(ctx)
+
+    # ── GabrielHornMemory.save: dirty sets + field dicts. The sqlite
+    #    flush releases the GIL around every row write, so even a small
+    #    dirty set reproduces the race once real rows exist. ──
+    from Inner_World.Python.latent_spaces.gabriels_horn import (
+        GabrielHornMemory,
+        HornCoordinate,
+        HornRecord,
+    )
+
+    horn = GabrielHornMemory(dim=64, base_buckets=8, min_buckets=2)
+    # Dirty sets seeded large: the snapshot pass itself must span a
+    # GIL timeslice for the race to be reachable. The ids have no
+    # matching records/coords, so the row writes skip them cheaply.
+    horn._dirty_records.update(range(1, 150_001))
+    horn._dirty_coords.update(range(1, 150_001))
+    for i in range(1, 201):
+        horn._records[i] = HornRecord(
+            episode_id=i, timestamp=i, text=f"episode {i}", salience=0.5
+        )
+        horn._coords[i] = HornCoordinate(
+            episode_id=i, x=1.0, r=1.0, theta=0.0, shell=0, bucket=0
+        )
+    horn._buckets.update({(i, i, i % 2): np.zeros(64) for i in range(5000)})
+    horn._bucket_counts.update({(i, i, i % 2): 1 for i in range(5000)})
+    horn._junction.update({i: np.zeros(64) for i in range(5000)})
+    horn._junction_counts.update(dict.fromkeys(range(5000), 1))
+
+    stop = threading.Event()
+    threads = [
+        threading.Thread(
+            target=churn,
+            args=(
+                lambda i: (
+                    schema.parts.add(f"newpart_{i}"),
+                    schema.properties.add(f"newprop_{i}"),
+                    schema.functions.add(f"newfunc_{i}"),
+                    schema.relations.__setitem__(f"newrel_{i}", {"cell"}),
+                ),
+                stop,
+                "semantic",
+            ),
+            daemon=True,
+        ),
+        threading.Thread(
+            target=churn,
+            args=(
+                lambda i: (
+                    learner._topics_searched.add(f"newtopic_{i}"),
+                    learner._topic_queue.append(f"newq_{i}"),
+                    learner._curiosity_queue.append(f"newc_{i}"),
+                ),
+                stop,
+                "autonomous",
+            ),
+            daemon=True,
+        ),
+        threading.Thread(
+            target=churn,
+            args=(
+                lambda i: (
+                    anchor.episodes.add(100_000 + i),
+                    ctx.boundary.add((i % 256, 200 + i % 56)),
+                    ctx.places.__setitem__(100_000 + i, Place(id=100_000 + i, pos=(0.0, 0.0))),
+                    ctx.transitions.__setitem__((100_000 + i, "a"), Counter({1: 1})),
+                    ctx.contents.__setitem__(100_000 + i, Counter({1: 1})),
+                ),
+                stop,
+                "cognitive_map",
+            ),
+            daemon=True,
+        ),
+        threading.Thread(
+            target=churn,
+            args=(
+                lambda i: (
+                    horn._dirty_records.add(200_000 + i),
+                    horn._dirty_coords.add(200_000 + i),
+                    setattr(horn, "_optics_dirty", True),
+                ),
+                stop,
+                "horn",
+            ),
+            daemon=True,
+        ),
+    ]
+    for t in threads:
+        t.start()
+    try:
+        import tempfile
+        from pathlib import Path
+
+        with tempfile.TemporaryDirectory() as td:
+            horn_path = Path(td) / "horn.sqlite"
+            for _ in range(12):
+                semantic.to_dict()
+                learner.serialize_state()
+                cmap.save_state()
+                # Each save clears the dirty ids it wrote — re-dirty so
+                # every pass snapshots a large live set again.
+                horn._dirty_records.update(range(1, 150_001))
+                horn._dirty_coords.update(range(1, 150_001))
+                horn.save(horn_path)
+    finally:
+        stop.set()
+        for t in threads:
+            t.join(timeout=10)
+
+    assert all(not t.is_alive() for t in threads), "churn threads wedged"
+    assert not errors, f"save serializers raised under mutation: {errors!r}"
+
+
+def test_competence_serializers_tolerate_concurrent_mutation() -> None:
+    """TaskCompetence.to_dict nests several live dicts.
+
+    ``OperatorModel.effects``/``conditional``, ``TaskSchema.operators``/
+    ``lifted``, and ``HypothesisLedger.hypotheses`` are all mutated by
+    competence learning while autosave serializes — the same
+    "dictionary changed size during iteration" race as the top-level
+    serializers, one level down.
+    """
+    import threading
+    import time
+
+    from Self_World.Python.frontal_lobe.reasoning.competence import (
+        EffectModel,
+        OperatorModel,
+        TaskSchema,
+        TaskSignature,
+    )
+    from Self_World.Python.frontal_lobe.reasoning.hypotheses import (
+        Hypothesis,
+        HypothesisLedger,
+    )
+
+    errors: list[BaseException] = []
+
+    operator = OperatorModel(action="push")
+    operator.effects.update({f"e{i}": EffectModel(key=f"e{i}") for i in range(5_000)})
+    operator.conditional.update(
+        {f"shape{i}": {f"e{j}": EffectModel(key=f"e{j}") for j in range(30)}
+         for i in range(100)}
+    )
+    ledger = HypothesisLedger(
+        hypotheses={f"h{i}": Hypothesis(hypothesis_id=f"h{i}", kind="mechanics")
+                    for i in range(5_000)}
+    )
+    schema = TaskSchema(
+        schema_id="s1",
+        signature=TaskSignature(
+            domain="grid",
+            state=frozenset(),
+            actions=frozenset(),
+            goals=frozenset(),
+        ),
+        operators={f"op{i}": operator for i in range(2)},
+        lifted={(f"pat{i}", "shape"): operator for i in range(2)},
+        hypotheses=ledger,
+    )
+
+    stop = threading.Event()
+
+    def churn() -> None:
+        # Add-then-remove keeps the dict sizes oscillating — every
+        # mutation still changes the size the iterators check, but the
+        # collections stay bounded instead of growing for the whole run.
+        i = 0
+        try:
+            while not stop.is_set():
+                operator.effects[f"new{i}"] = EffectModel(key=f"new{i}")
+                if i:
+                    operator.effects.pop(f"new{i - 1}", None)
+                operator.conditional[f"new{i}"] = {}
+                operator.conditional.pop(f"new{i - 1}", None)
+                ledger.hypotheses[f"new{i}"] = Hypothesis(
+                    hypothesis_id=f"new{i}", kind="mechanics"
+                )
+                ledger.hypotheses.pop(f"new{i - 1}", None)
+                schema.operators[f"new{i}"] = operator
+                schema.operators.pop(f"new{i - 1}", None)
+                schema.lifted[(f"new{i}", "s")] = operator
+                schema.lifted.pop((f"new{i - 1}", "s"), None)
+                i += 1
+                time.sleep(0.01)
+        except Exception as e:  # noqa: BLE001 — collect, assert below
+            errors.append(e)
+
+    t = threading.Thread(target=churn, daemon=True)
+    t.start()
+    try:
+        for _ in range(10):
+            operator.to_dict()
+            schema.to_dict()
+            ledger.to_dict()
+    finally:
+        stop.set()
+        t.join(timeout=10)
+
+    assert not t.is_alive(), "churn thread wedged"
+    assert not errors, f"competence serializers raised under mutation: {errors!r}"
+
+
 def test_cortical_tick_tolerates_active_set_mutation() -> None:
     """The sustain pass iterated _active_ids live while other threads
     mutate it — "Set changed size during iteration" crashed

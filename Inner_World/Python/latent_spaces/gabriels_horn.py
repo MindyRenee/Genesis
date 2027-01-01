@@ -123,7 +123,7 @@ import math
 import re
 import sqlite3
 from array import array
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -131,6 +131,25 @@ from typing import Any
 import numpy as np
 
 __all__ = ["ID_FLOOR", "GabrielHornMemory", "HornCoordinate"]
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``save`` runs on the autosave/shutdown thread while episodes are
+    still being stored and placed; iterating a live set/dict view
+    raises ``RuntimeError`` ("Set/dictionary changed size during
+    iteration"). Bounded retry yields a consistent point-in-time
+    copy. Mirrors the helper in ``memory.py``/``semantic.py``/
+    ``persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
+
 
 _TOKEN_RE = re.compile(r"[a-z0-9]+")
 _TWO_PI = 2.0 * math.pi
@@ -1369,6 +1388,13 @@ class GabrielHornMemory:
         upserts — no O(store) rewrite."""
         target.parent.mkdir(parents=True, exist_ok=True)
         con = sqlite3.connect(target, timeout=30.0)
+        # Point-in-time copies of the dirty sets and field keys — the
+        # metronome keeps storing and placing episodes while this save
+        # runs, and iterating a live set/dict raises RuntimeError.
+        dirty_records = _snapshot(lambda: self._dirty_records)
+        dirty_coords = _snapshot(lambda: self._dirty_coords)
+        bucket_keys = _snapshot(lambda: self._buckets)
+        junction_keys = _snapshot(lambda: self._junction)
         try:
             con.execute("PRAGMA journal_mode=WAL")
             con.execute("PRAGMA synchronous=FULL")
@@ -1394,7 +1420,7 @@ class GabrielHornMemory:
                     "ON CONFLICT(key) DO UPDATE SET value=excluded.value",
                     meta.items(),
                 )
-                for eid in self._dirty_records:
+                for eid in dirty_records:
                     rec = self._records.get(eid)
                     if rec is None:
                         continue
@@ -1422,7 +1448,7 @@ class GabrielHornMemory:
                             1 if rec.compressed else 0,
                         ),
                     )
-                for eid in self._dirty_coords:
+                for eid in dirty_coords:
                     coord = self._coords.get(eid)
                     if coord is None:
                         continue
@@ -1458,7 +1484,7 @@ class GabrielHornMemory:
                             self._bucket_counts[k],
                             self._buckets[k].astype(np.complex64, copy=False).tobytes(),
                         )
-                        for k in self._buckets
+                        for k in bucket_keys
                     ]
                     rows += [
                         (
@@ -1467,7 +1493,7 @@ class GabrielHornMemory:
                             self._junction_counts[k],
                             self._junction[k].astype(np.complex64, copy=False).tobytes(),
                         )
-                        for k in self._junction
+                        for k in junction_keys
                     ]
                     con.executemany(
                         "INSERT INTO fields(kind, fkey, cnt, vec) VALUES(?, ?, ?, ?)",
@@ -1478,8 +1504,10 @@ class GabrielHornMemory:
             con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         finally:
             con.close()
-        self._dirty_records.clear()
-        self._dirty_coords.clear()
+        # Clear only the ids this save actually wrote — episodes stored
+        # or placed mid-save must stay dirty for the next flush.
+        self._dirty_records.difference_update(dirty_records)
+        self._dirty_coords.difference_update(dirty_coords)
         self._optics_dirty = False
 
     def _save_npz(self, target: Path) -> None:
@@ -1492,10 +1520,10 @@ class GabrielHornMemory:
         re-measured from the junction lattice — so load is O(buckets),
         not O(episodes × tokenization).
         """
-        coords = list(self._coords.values())
-        records = list(self._records.values())
-        bk_keys = list(self._buckets)
-        j_keys = list(self._junction)
+        coords = _snapshot(lambda: self._coords.values())
+        records = _snapshot(lambda: self._records.values())
+        bk_keys = _snapshot(lambda: self._buckets)
+        j_keys = _snapshot(lambda: self._junction)
         emo_block, emo_n = self._emo_block(records)
 
         tmp = target.with_name(target.name + ".tmp")

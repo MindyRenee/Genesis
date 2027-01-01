@@ -37,6 +37,7 @@ dependencies = [
     "clippy>=0.6.4",
     "clang>=21.1.7",
     "astropy>=8.0.3",
+    "python-xlib>=0.33",
 ]
 
 # Dev/test toolchain — the contents of requirements-dev.txt. uv's

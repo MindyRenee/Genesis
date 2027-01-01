@@ -47,7 +47,7 @@ from __future__ import annotations
 
 import math
 import time
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 
@@ -66,6 +66,22 @@ _INTENTION_PRIOR = 0.5  # reliability assumed for an untried kind
 # revise_intention kept failed objectives pending with ever-rising
 # priority, so the same unachievable act ran forever.
 _INTENTION_MAX_ATTEMPTS = 5
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` runs on the autosave/shutdown thread while intentions
+    are registered and revised; iterating a live dict view raises
+    ``RuntimeError``. Bounded retry yields a consistent point-in-time
+    copy. Mirrors the helper in ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 class TaskState(Enum):
@@ -596,7 +612,7 @@ class ExecutiveFunction:
                     "completed": i.completed,
                     "revision": i.revision,
                 }
-                for i in self._intentions.values()
+                for i in _snapshot(lambda: self._intentions.values())
             ],
             "active_intention": self._active_intention,
         }

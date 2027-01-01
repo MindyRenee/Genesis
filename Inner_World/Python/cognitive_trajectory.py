@@ -154,10 +154,28 @@ References:
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
 __all__ = ["CognitiveTrajectoryModel", "CognitiveTrajectoryReading"]
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` runs on the autosave/shutdown thread while prediction
+    cycles keep writing the transition tables; iterating a live dict
+    view raises ``RuntimeError``. Bounded retry yields a consistent
+    point-in-time copy. Mirrors the helper in
+    ``Self_World/Python/infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 # ─── Constants ───────────────────────────────────────────────────
 
@@ -663,9 +681,10 @@ class CognitiveTrajectoryModel:
             "surprise_var_ema": self._surprise_var_ema,
             "precision": self._precision,
             "transition_weights": {
-                src: dict(targets) for src, targets in self._transition_weights.items()
+                src: dict(_snapshot(lambda targets=targets: targets.items()))
+                for src, targets in _snapshot(lambda: self._transition_weights.items())
             },
-            "topic_bias": dict(self._topic_bias),
+            "topic_bias": dict(_snapshot(lambda: self._topic_bias.items())),
         }
 
     def load_from_dict(self, data: dict[str, Any]) -> None:

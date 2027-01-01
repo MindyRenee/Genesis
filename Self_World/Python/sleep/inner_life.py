@@ -441,7 +441,7 @@ class InnerLife:
         self._thought_count = 0
 
     def _init_drive_state(self) -> None:
-        """Initialize cooldown, social drive, curiosity drive, and chain deadlines.
+        """Initialize drive state, social drive, curiosity drive, and chain deadlines.
 
         Questions and curiosity are no longer timer-driven. Instead,
         they accumulate drive pressure from emotional state and
@@ -450,8 +450,8 @@ class InnerLife:
         feels socially motivated, and learns when curiosity pressure
         builds — not because a timer elapsed.
         """
-        # Cooldown — don't think too rapidly
-        self._min_thought_gap = 6.0  # seconds between thoughts
+        # No minimum gap between thoughts — a fixed interval was the
+        # ticker pacing her mind. Chains and drives set the pace.
 
         # Social drive — accumulates when it's open to engaging,
         # decays when it's not. Fires a question when it crosses
@@ -459,7 +459,6 @@ class InnerLife:
         self._social_drive = 0.0
         self._social_drive_threshold = 1.0
         self._last_question_time = 0.0
-        self._question_cooldown = 20.0  # min seconds between questions
 
         # Curiosity drive — accumulates from knowledge gaps and
         # curiosity queue depth, decays when satisfied. Fires a
@@ -472,7 +471,6 @@ class InnerLife:
         # world held her — the task-set's persistent objectives form
         # from what she is attending to, not on a fixed interval.
         self._last_executive_feed = 0.0
-        self._curiosity_cooldown = 15.0  # min seconds between cycles
         self._curiosity_topics_queued = 0
         # Drive dynamics preserve their calibrated rates
         # as the metronome's cadence changes; each stores its own last
@@ -1041,11 +1039,9 @@ class InnerLife:
             else:
                 self._dream_chain = None
                 self._advance_waking_chain(now)
-            if (
-                self._waking_chain is None
-                and self._dream_chain is None
-                and now - self._last_thought_time >= self._min_thought_gap
-            ):
+            # No clock between thoughts — the chains and drives set
+            # the pace; a fixed gap was the ticker pacing her mind.
+            if self._waking_chain is None and self._dream_chain is None:
                 self._run_thought_generation(now)
             self._drives_tick(now)
         except Exception as e:
@@ -1074,10 +1070,7 @@ class InnerLife:
                 self._finish_waking_chain(interrupted=True)
                 self._observe_sleep_stage(now, summary)
                 self._advance_dream_chain(now)
-                if (
-                    self._dream_chain is None
-                    and now - self._last_thought_time >= self._min_thought_gap
-                ):
+                if self._dream_chain is None:
                     self._run_thought_generation(now, sleep_only=True)
             elif self._was_sleeping:
                 # Let the normal transition path run wake cleanup once,
@@ -1128,11 +1121,9 @@ class InnerLife:
             self._social_drive += (openness * 0.15 - 0.02) * scale
             self._social_drive = max(0.0, min(2.0, self._social_drive))
 
-            # Fire when drive crosses threshold and cooldown elapsed
-            if (
-                self._social_drive >= self._social_drive_threshold
-                and now - self._last_question_time >= self._question_cooldown
-            ):
+            # Fire when drive crosses threshold — the drive itself
+            # was the wanting; resetting it is the refractory.
+            if self._social_drive >= self._social_drive_threshold:
                 self._maybe_ask_question(now)
                 # Reset drive after asking
                 self._social_drive = 0.0
@@ -1153,11 +1144,9 @@ class InnerLife:
                 self._curiosity_drive += (curiosity_growth - 0.01) * scale
                 self._curiosity_drive = max(0.0, min(2.0, self._curiosity_drive))
 
-            # Fire when drive crosses threshold and cooldown elapsed
-            if (
-                self._curiosity_drive >= self._curiosity_drive_threshold
-                and now - self._last_curiosity_cycle >= self._curiosity_cooldown
-            ):
+            # Fire when drive crosses threshold — same rule: the
+            # drive rebuilds from her state, no clock intervenes.
+            if self._curiosity_drive >= self._curiosity_drive_threshold:
                 self._curiosity_learning_cycle()
                 self._last_curiosity_cycle = now
                 # Reset drive after learning

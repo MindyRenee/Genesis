@@ -397,14 +397,20 @@ class Schema:
     def describe(self) -> str:
         """Human-readable description of the schema."""
         lines = [f"Schema: {self.concept}"]
-        if self.parts:
-            lines.append(f"  parts: {', '.join(sorted(self.parts))}")
-        if self.properties:
-            lines.append(f"  properties: {', '.join(sorted(self.properties))}")
-        if self.functions:
-            lines.append(f"  functions: {', '.join(sorted(self.functions))}")
-        if self.relations:
-            rel_str = ", ".join(f"{k} {v}" for k, v in sorted(self.relations.items()))
+        # The sets keep growing while fact extraction runs on other
+        # threads — snapshot before sorting (see to_dict).
+        parts = _snapshot(lambda: self.parts)
+        properties = _snapshot(lambda: self.properties)
+        functions = _snapshot(lambda: self.functions)
+        relations = _snapshot(lambda: list((self.relations or {}).items()))
+        if parts:
+            lines.append(f"  parts: {', '.join(sorted(parts))}")
+        if properties:
+            lines.append(f"  properties: {', '.join(sorted(properties))}")
+        if functions:
+            lines.append(f"  functions: {', '.join(sorted(functions))}")
+        if relations:
+            rel_str = ", ".join(f"{k} {sorted(_snapshot(lambda v=v: v))}" for k, v in relations)
             lines.append(f"  relations: {rel_str}")
         lines.append(f"  instances: {self.instances}, abstraction: {self.abstraction_level:.2f}")
         return "\n".join(lines)
@@ -1300,10 +1306,16 @@ class SemanticMemory:
             "schemas": [
                 {
                     "concept": s.concept,
-                    "parts": sorted(s.parts),
-                    "properties": sorted(s.properties),
-                    "functions": sorted(s.functions),
-                    "relations": {k: sorted(v) for k, v in (s.relations or {}).items()},
+                    # Schema sets keep growing while fact extraction runs
+                    # on other threads — sorted() over a live set raises
+                    # "Set changed size during iteration". Snapshot first.
+                    "parts": sorted(_snapshot(lambda s=s: s.parts)),
+                    "properties": sorted(_snapshot(lambda s=s: s.properties)),
+                    "functions": sorted(_snapshot(lambda s=s: s.functions)),
+                    "relations": {
+                        k: sorted(_snapshot(lambda v=v: v))
+                        for k, v in _snapshot(lambda s=s: list((s.relations or {}).items()))
+                    },
                     "instances": s.instances,
                     "abstraction_level": s.abstraction_level,
                     "created_at": s.created_at,

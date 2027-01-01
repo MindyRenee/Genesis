@@ -44,6 +44,23 @@ State = Mapping[str, Any]
 logger = logging.getLogger(__name__)
 
 
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` runs on the autosave/shutdown thread while competence
+    keeps learning schemas and skills; iterating a live dict view
+    raises ``RuntimeError``. Bounded retry yields a consistent
+    point-in-time copy. Mirrors the helper in
+    ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
+
+
 def _finite_or(value: float, default: float) -> float:
     """Return finite floats; malformed/non-finite inputs use ``default``."""
     try:
@@ -539,10 +556,15 @@ class OperatorModel:
             "uses": self.uses,
             "successes": self.successes,
             "failures": self.failures,
-            "effects": [e.to_dict() for e in self.effects.values()],
+            "effects": [
+                e.to_dict() for e in _snapshot(lambda: self.effects.values())
+            ],
             "conditional": {
-                shape: [e.to_dict() for e in effects.values()]
-                for shape, effects in self.conditional.items()
+                shape: [
+                    e.to_dict()
+                    for e in _snapshot(lambda effects=effects: effects.values())
+                ]
+                for shape, effects in _snapshot(lambda: self.conditional.items())
             },
         }
 
@@ -611,7 +633,9 @@ class TaskSchema:
             "episodes": self.episodes,
             "successes": self.successes,
             "failures": self.failures,
-            "operators": [op.to_dict() for op in self.operators.values()],
+            "operators": [
+                op.to_dict() for op in _snapshot(lambda: self.operators.values())
+            ],
             "skill_ids": list(self.skill_ids),
             "last_score": self.last_score,
             "action_order": list(self.action_order),
@@ -621,7 +645,7 @@ class TaskSchema:
                     "shape": shape,
                     "model": model.to_dict(),
                 }
-                for (pattern, shape), model in self.lifted.items()
+                for (pattern, shape), model in _snapshot(lambda: self.lifted.items())
             ],
             "family_priors": dict(self.family_priors),
             "hypotheses": (self.hypotheses.to_dict() if self.hypotheses is not None else None),
@@ -687,11 +711,19 @@ class ProcedureStep:
         return f"{self.action}({args})"
 
     def to_dict(self) -> dict[str, Any]:
+        parameters = dict(_snapshot(lambda: self.parameters.items()))
         data: dict[str, Any] = {
             "action": self.action,
-            "parameters": self.parameters,
+            "parameters": parameters,
             "family": self.family,
-            "description": self.description or self.label,
+            # label() iterates the live parameters dict — build it from
+            # the snapshot so serialization can't race a mutation.
+            "description": self.description
+            or (
+                self.action
+                if not parameters
+                else f"{self.action}({', '.join(f'{k}={v}' for k, v in parameters.items())})"
+            ),
         }
         if self.position is not None:
             data["position"] = self.position
@@ -1428,8 +1460,8 @@ class TaskCompetence:
 
     def to_dict(self) -> dict[str, Any]:
         return {
-            "schemas": [s.to_dict() for s in self.schemas.values()],
-            "skills": [s.to_dict() for s in self.skills.values()],
+            "schemas": [s.to_dict() for s in _snapshot(lambda: self.schemas.values())],
+            "skills": [s.to_dict() for s in _snapshot(lambda: self.skills.values())],
             "transition_count": self.transition_count,
             "match_threshold": self.match_threshold,
         }

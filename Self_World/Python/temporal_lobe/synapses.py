@@ -15,8 +15,25 @@ move semantic representations.
 from __future__ import annotations
 
 import math
+from collections.abc import Callable, Iterable
 
 __all__ = ["SynapticStore"]
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``save_state`` runs on the autosave/shutdown thread while plasticity
+    keeps writing weights; iterating a live dict view raises
+    ``RuntimeError``. Bounded retry yields a consistent point-in-time
+    copy. Mirrors the helper in ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 class SynapticStore:
@@ -96,7 +113,10 @@ class SynapticStore:
 
     def save_state(self) -> dict[str, float]:
         """Serialize expressed synaptic efficacies."""
-        return {f"{pre}\t{post}": weight for (pre, post), weight in self._weights.items()}
+        return {
+            f"{pre}\t{post}": weight
+            for (pre, post), weight in _snapshot(lambda: self._weights.items())
+        }
 
     def load_state(self, state: dict[str, float]) -> None:
         """Restore expressed synaptic efficacies from persisted state."""

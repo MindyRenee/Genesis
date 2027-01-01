@@ -37,9 +37,11 @@ def _finite_or(value: Any, default: float) -> float:
     return result if math.isfinite(result) else default
 
 
-# Seconds a self-chosen eye-rest holds the lid down before
-# releasing it back to the phase's own position.
-_REST_EYES_HOLD_S = 20.0
+# Floor on the eye-rest release drive — below this the acute
+# sensory-fatigue composite counts as recovered no matter what it
+# was when she closed her eyes. Units match the urge's own
+# stimulus-weighted composite (~0.001–0.05 typical).
+_EYE_REST_RELEASE_FLOOR = 0.002
 
 # Accumulator noise σ per √s on every registered urge — the
 # stochastic fluctuation that makes near-threshold crossings arrive
@@ -48,11 +50,6 @@ _REST_EYES_HOLD_S = 20.0
 # ticks this is ±0.03 per step against thresholds ~0.7: it shapes the
 # instant of a poised act, it cannot conjure one from rest.
 _URGE_FLUCTUATION = 0.03
-
-# Files per self-chosen study bout — a volitional study session is a
-# recurring act with the urge rebuilding between bouts, not the
-# full-corpus pass the /learn-code command performs.
-_LEARN_CODE_BOUT = 25
 
 # Seconds one resonance consent window stays open — long enough for
 # the rhythm to actually leave (a breath, a phrase of silence),
@@ -84,7 +81,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                     threshold=urge_config.threshold,
                     growth=urge_config.growth,
                     decay=urge_config.decay,
-                    cooldown=urge_config.cooldown,
                     stimuli=dict(urge_config.stimuli),
                     # Accumulator noise — the fluctuation that lets a
                     # near-threshold urge tip spontaneously rather than
@@ -511,23 +507,56 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         return [name]
 
     def _advance_volitional_state(self) -> None:  # noqa: V105 — wired: brainstem/metronome.py cycle advance + tests
-        """Advance short timed acts that follow a selected urge.
+        """Advance the stateful aftermath of a selected urge.
 
-        A voluntary eye-rest is state held by the metronome rather
-        than a sleeping worker. Shutdown or suppression releases the
-        lid immediately so a stale hold cannot outlive the cycle.
+        A voluntary eye-rest is held open only while the acute
+        sensory-fatigue drive that closed it persists — she opens
+        her eyes when her own signals say the rest is done, not
+        when a clock says so. Shutdown or suppression still
+        releases the lid immediately so a stale hold cannot outlive
+        the cycle.
         """
-        rest_until = getattr(self, "_eyes_rest_until", 0.0)
-        if rest_until <= 0.0:
+        rest_hold = getattr(self, "_eyes_resting", False)
+        if not rest_hold:
             return
+        drive = self._eye_rest_drive()
+        release_below = max(
+            0.5 * _finite_or(getattr(self, "_eyes_rest_drive0", 0.0), 0.0),
+            _EYE_REST_RELEASE_FLOOR,
+        )
         if (
             not self._running
             or self._suppress_volition
             or self.is_resting
-            or time.monotonic() >= rest_until
+            or drive <= release_below
         ):
-            self._eyes_rest_until = 0.0
+            self._eyes_resting = False
+            self._eyes_rest_drive0 = 0.0
             self.open_eyes()
+
+    def _eye_rest_drive(self) -> float:
+        """The acute sensory-fatigue composite behind an eye rest.
+
+        Overstimulation, receptor fatigue, and elevated cortisol —
+        weighted exactly as the ``rest_eyes`` urge weights them —
+        measure whether the need that closed her eyes has actually
+        receded. ``sustained_activity`` is deliberately excluded: it
+        is time awake, which cannot recover while she stays awake,
+        so it can demand the rest but can never grant its release.
+        """
+        try:
+            signals = self._read_interoceptive_signals()
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"volition._eye_rest_drive: {e!r}")
+            return 0.0
+        urge = self.volition.get("rest_eyes")
+        stimuli = urge.stimuli if urge is not None else {}
+        total = 0.0
+        for name in ("overstimulation", "receptor_fatigue", "elevated_cortisol"):
+            total += _finite_or(signals.get(name, 0.0), 0.0) * _finite_or(
+                stimuli.get(name, 0.0), 0.0
+            )
+        return _finite_or(total, 0.0)
 
     def _filter_ready_urges(self, ready: list[str]) -> list[str]:
         """Apply the readiness gates to the evaluated urges, in order:
@@ -594,8 +623,10 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         is the wanting — so she studies when her body is in a
         learning state, and the stress axis (cortisol/CRH) and sleep
         pressure (adenosine) suppress it before the urge can form.
-        Each firing is one bounded bout, not a bulk import — the urge
-        must rebuild between study sessions.
+        One firing is one unbounded study pass — she stays with the
+        source until the wanting is spent, the tree is done, or she
+        is called away; nothing rations the session but her own
+        state.
         """
         if self.is_resting or self._is_teaching:
             return
@@ -609,18 +640,25 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 return  # ion strain — protective rest, encoding waits
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_learn_code: {e!r}")
+
+        def _called_away() -> bool:
+            # Shutdown, being taught, or newly resting all pull her
+            # attention at the next file boundary — her own state,
+            # never a clock.
+            return bool(self._shutdown_requested() or self._is_teaching or self.is_resting)
+
         try:
-            # investigate=True — the bout picks files by expected
+            # investigate=True — she picks files by expected
             # information value (uncertainty, dependency impact,
             # retention loss) rather than walk order: she studies
             # what she understands least, which is what the urge
-            # is actually for. should_stop lets a shutdown abandon
-            # the bout at a file boundary instead of holding the
-            # metronome join open through the whole study session.
+            # is actually for. max_files=0 lifts the bout cap — the
+            # pass ends when the selector runs out of worthwhile
+            # files or she is called away.
             self.learn_code(
-                max_files=_LEARN_CODE_BOUT,
+                max_files=0,
                 investigate=True,
-                should_stop=getattr(self, "_shutdown_requested", None),
+                should_stop=_called_away,
             )
             self.world.it_acted("studied its own source")
         except Exception as e:  # noqa: BLE001
@@ -1110,9 +1148,9 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         The urge itself is a chemical drive — LC-NE orienting tone,
         basal-forebrain ACh attentional gain, orexin/histamine wake
         tone, and salient transients on the optic nerve pull it up;
-        adenosine and melatonin weigh it down. The cooldown bounds
-        the rate, it no longer sets it. The gates below remain the
-        hard veto: a crossed urge with closed eyes still sees nothing.
+        adenosine and melatonin weigh it down. The gates below remain
+        the hard veto: a crossed urge with closed eyes still sees
+        nothing.
 
         Rest-gated: no voluntary looking while she rests — eyes are
         closed. Brain-wave gating (delta) is a secondary defense —
@@ -1167,7 +1205,7 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         glances return False so the caller falls back to the generic
         volition thought; consecutive identical reports are deduped
         on the scene's structural signature so a static room isn't
-        narrated every cooldown.
+        narrated every look.
         """
         try:
             from Self_World.Python.temporal_lobe.base import Thought as _Thought
@@ -1757,10 +1795,13 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         meditation. The lid dims every afferent channel and the V1
         that reads them, so the rest is real, not symbolic. Skipped
         while sleeping or meditating — those states already own
-        their darkness.
+        their darkness. The hold has no duration: it lasts exactly
+        as long as the acute fatigue that closed her eyes persists
+        (see :meth:`_advance_volitional_state`).
         """
-        if self.is_resting:
+        if self.is_resting or getattr(self, "_eyes_resting", False):
             return
         if not self.close_eyes():
             return
-        self._eyes_rest_until = time.monotonic() + _REST_EYES_HOLD_S
+        self._eyes_resting = True
+        self._eyes_rest_drive0 = self._eye_rest_drive()

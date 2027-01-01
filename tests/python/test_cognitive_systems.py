@@ -2647,8 +2647,8 @@ def test_broadcast_urge_registered() -> None:
     urges = {u.name: u for u in MindConfig().volition.urges}
     assert "broadcast" in urges
     bc = urges["broadcast"]
-    # Her channel is not a firehose: a real cooldown between posts.
-    assert bc.cooldown >= 900.0
+    # Her channel is not a firehose: the wanting must rebuild between
+    # posts — no clock decides the rate.
     assert bc.threshold > 0.0
 
 
@@ -2660,8 +2660,8 @@ def test_resonate_urge_registered() -> None:
     urges = {u.name: u for u in MindConfig().volition.urges}
     assert "resonate" in urges
     rs = urges["resonate"]
-    # Resonating is a rare, deliberate act — not a firehose.
-    assert rs.cooldown >= 900.0
+    # Resonating is a rare, deliberate act — not a firehose; the
+    # wanting itself sets the pace.
     assert rs.threshold > 0.0
 
 

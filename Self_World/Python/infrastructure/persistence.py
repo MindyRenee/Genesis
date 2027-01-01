@@ -1887,7 +1887,15 @@ def _serialize_network(network: ConceptNetwork) -> dict[str, Any]:
                 "created_at": concept.created_at,
                 "review_count": concept.review_count,
                 "last_reviewed": concept.last_reviewed,
-                "properties": concept.properties,
+                # properties is a live dict — json.dumps iterates it
+                # during the write, so snapshot it like the collections
+                # above rather than letting a concurrent mutation raise
+                # "dictionary changed size during iteration".
+                "properties": (
+                    dict(_snapshot(concept.properties.items))
+                    if isinstance(concept.properties, dict)
+                    else concept.properties
+                ),
                 "category": concept.category.value,
                 "is_animacy_detected": concept.is_animacy_detected,
                 "modality": concept.modality.value,

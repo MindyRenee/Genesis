@@ -40,10 +40,27 @@ from __future__ import annotations
 
 import logging
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
 logger = logging.getLogger(__name__)
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` runs on the autosave/shutdown thread while metrics keep
+    being recorded; iterating a live dict view raises ``RuntimeError``.
+    Bounded retry yields a consistent point-in-time copy. Mirrors the
+    helper in ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 @dataclass(slots=True)
@@ -355,7 +372,9 @@ class GrowthLedger:
         """Serialize state for persistence."""
         return {
             "milestones": [m.to_dict() for m in self._milestones],
-            "last_values": {f"{d}/{m}": v for (d, m), v in self._last_values.items()},
+            "last_values": {
+                f"{d}/{m}": v for (d, m), v in _snapshot(lambda: self._last_values.items())
+            },
             "total_recorded": self._total_recorded,
         }
 

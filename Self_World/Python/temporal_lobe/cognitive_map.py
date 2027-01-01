@@ -56,6 +56,7 @@ import logging
 import math
 import time
 from collections import Counter, deque
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -89,6 +90,24 @@ _SR_GAMMA = 0.9
 # An opening observation must overlap a stored context's signature at
 # least this much (Jaccard) to reinstate that map.
 _CONTEXT_MATCH = 0.6
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``save_state`` runs on the autosave/shutdown thread while the
+    metronome keeps observing and mutating contexts; iterating a live
+    set/dict view raises ``RuntimeError`` ("Set/dictionary changed
+    size during iteration"). Bounded retry yields a consistent
+    point-in-time copy. Mirrors the helper in
+    ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 @dataclass
@@ -608,6 +627,9 @@ class CognitiveMap:
 
     @staticmethod
     def _save_context(ctx: ContextMap) -> dict[str, Any]:
+        # Every collection below is live — observation keeps mutating
+        # places, transitions, anchors, and the boundary set while the
+        # save runs. Snapshot each before iterating (see _snapshot).
         return {
             "signature": sorted(sorted(t) for t in ctx.signature),
             "bounds": list(ctx.bounds),
@@ -620,20 +642,29 @@ class CognitiveMap:
                     "visits": p.visits,
                     "code": p.code.tolist(),
                 }
-                for p in ctx.places.values()
+                for p in _snapshot(lambda: ctx.places.values())
             ],
             "transitions": [
-                {"from": src, "action": act, "to": {str(k): v for k, v in dst.items()}}
-                for (src, act), dst in ctx.transitions.items()
+                {
+                    "from": src,
+                    "action": act,
+                    "to": {str(k): v for k, v in _snapshot(lambda dst=dst: dst.items())},
+                }
+                for (src, act), dst in _snapshot(lambda: ctx.transitions.items())
             ],
             "contents": {
-                str(pid): {str(k): v for k, v in cnt.items()} for pid, cnt in ctx.contents.items()
+                str(pid): {str(k): v for k, v in _snapshot(lambda cnt=cnt: cnt.items())}
+                for pid, cnt in _snapshot(lambda: ctx.contents.items())
             },
             "anchors": [
-                {"color": a.color, "cell": list(a.cell), "episodes": sorted(a.episodes)}
-                for a in ctx.anchors.values()
+                {
+                    "color": a.color,
+                    "cell": list(a.cell),
+                    "episodes": sorted(_snapshot(lambda a=a: a.episodes)),
+                }
+                for a in _snapshot(lambda: ctx.anchors.values())
             ],
-            "boundary": sorted(sorted(c) for c in ctx.boundary),
+            "boundary": sorted(sorted(c) for c in _snapshot(lambda: ctx.boundary)),
         }
 
     def load_state(self, data: dict[str, Any]) -> None:

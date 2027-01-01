@@ -51,6 +51,11 @@ sounddevice
 SpeechRecognition
 piper-tts
 
+# Desktop — her X11 hands and eye-snapshot read
+# (workstation/desktop.py: Xlib display + Xlib.ext.xtest input).
+# Only used when DISPLAY points at a live X server.
+python-xlib
+
 # Software HID — her hand on the machine's input bus (tools/hid.py).
 # Sdist-only: builds a small C extension (needs a C compiler) and at
 # runtime needs write access to /dev/uinput — see

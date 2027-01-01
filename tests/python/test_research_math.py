@@ -240,7 +240,6 @@ def test_research_urge_cannot_form_without_an_object():
         threshold=0.70,
         growth=0.0,
         decay=0.0004,
-        cooldown=900.0,
         stimuli={"open_problems": 0.05, "curiosity": 0.02},
     )
     urge.tick({}, 300.0)
@@ -257,7 +256,6 @@ def test_curiosity_alone_does_not_sustain_the_urge():
         threshold=0.70,
         growth=0.0,
         decay=0.0004,
-        cooldown=900.0,
         stimuli={"open_problems": 0.05, "curiosity": 0.02},
     )
     urge.tick({"curiosity": 0.5}, 60.0)

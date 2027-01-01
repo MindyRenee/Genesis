@@ -33,6 +33,7 @@ import json
 import logging
 import os
 import time
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -42,6 +43,24 @@ if TYPE_CHECKING:
 __all__ = ["Method", "MethodLibrary"]
 
 logger = logging.getLogger(__name__)
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``save`` runs on the autosave/shutdown thread while problem
+    solving keeps registering methods; iterating a live dict view
+    raises ``RuntimeError``. Bounded retry yields a consistent
+    point-in-time copy. Mirrors the helper in
+    ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
+
 
 #: A signature must verify on at least this many *distinct* goals
 #: before it compresses into a method — one success is a fact about
@@ -376,7 +395,7 @@ class MethodLibrary:
                     "last_used": m.last_used,
                     "archived": m.archived,
                 }
-                for m in self.methods.values()
+                for m in _snapshot(lambda: self.methods.values())
             ],
             "archive": [
                 {

@@ -24,6 +24,7 @@ import ast
 import hashlib
 import logging
 import math
+import os
 import re
 import time
 import warnings
@@ -394,6 +395,16 @@ class CodeLearner:
         self._file_complexity: dict[str, float] = {}
         self._file_fingerprints: dict[str, str] = {}
         self._file_uncertainty: dict[str, float] = {}
+        # rel → module concept, rebuilt from the network at init and
+        # maintained at the module-concept write sites. Without it every
+        # investigation candidate pays a full concept_ids scan — with a
+        # grown network that is the dominant cost of a study bout.
+        self._module_index: dict[str, Any] = {}
+        # path → (mtime_ns, size, sha256): the stat gate keeps
+        # _source_fingerprint from re-reading every source file on every
+        # selection pass. The relearning decision still compares the
+        # content hash, so a bare touch changes nothing.
+        self._fingerprint_cache: dict[str, tuple[int, int, str]] = {}
         self._recover_investigation_state()
 
     def _recover_analyzed_files(self) -> set[str]:
@@ -420,6 +431,8 @@ class CodeLearner:
                 continue
             rel = concept.properties.get("file")
             meta = concept.properties.get("code_learning")
+            if isinstance(rel, str) and rel:
+                self._module_index[rel] = concept
             if not isinstance(rel, str) or not isinstance(meta, dict):
                 continue
             fp = meta.get("fingerprint")
@@ -442,20 +455,41 @@ class CodeLearner:
                 self._spaced_repetition._importance[rel] = max(0.0, min(1.0, float(importance)))
 
     def _source_fingerprint(self, path: Path) -> str | None:
-        """Hash contents so source changes, not timestamps, trigger relearning."""
+        """Hash contents so source changes, not timestamps, trigger relearning.
+
+        The hash is cached behind a stat gate: investigation scores
+        hundreds of candidates per selection, and re-reading every
+        source file each pass dominated the bout. mtime+size mismatch
+        forces a rehash, so the relearning decision still compares
+        content digests — only a same-size, same-mtime content edit
+        could slip through, which no ordinary editor produces.
+        """
         try:
-            return hashlib.sha256(path.read_bytes()).hexdigest()
+            st = path.stat()
         except OSError:
             return None
+        key = str(path)
+        cached = self._fingerprint_cache.get(key)
+        if cached is not None and cached[:2] == (st.st_mtime_ns, st.st_size):
+            return cached[2]
+        try:
+            digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        except OSError:
+            return None
+        self._fingerprint_cache[key] = (st.st_mtime_ns, st.st_size, digest)
+        return digest
 
     def _module_concept_for(self, rel: str) -> Any | None:
-        """Find the module concept corresponding to a project-relative file."""
-        for concept_id in self.network.concept_ids:
-            if not (concept_id.startswith("python:") or concept_id.startswith("rust:")):
-                continue
-            concept = self.network.get_concept(concept_id)
-            if concept is not None and concept.properties.get("file") == rel:
-                return concept
+        """Find the module concept corresponding to a project-relative file.
+
+        The ``rel → concept`` index is built from the network at init
+        and refreshed at the module-concept write sites, so a lookup is
+        a dict probe — not the full ``concept_ids`` scan this used to
+        pay per candidate file per selection.
+        """
+        concept = self._module_index.get(rel)
+        if concept is not None and concept.properties.get("file") == rel:
+            return concept
         return None
 
     def _persist_investigation_state(
@@ -509,7 +543,7 @@ class CodeLearner:
         files_seen = 0
 
         for path in self._iter_source_files(include_tests=include_tests):
-            if files_seen >= max_files:
+            if max_files > 0 and files_seen >= max_files:
                 break
             if should_stop is not None and should_stop():
                 break
@@ -711,6 +745,9 @@ class CodeLearner:
             origin="code",
             properties={"kind": "module", "language": "python", "file": rel},
         )
+        module_obj = self.network.get_concept(module_concept)
+        if module_obj is not None:
+            self._module_index[rel] = module_obj
 
         docstring = ast.get_docstring(tree)
         if docstring:
@@ -803,6 +840,9 @@ class CodeLearner:
             origin="code",
             properties={"kind": "module", "language": "rust", "file": rel},
         )
+        module_obj = self.network.get_concept(module_concept)
+        if module_obj is not None:
+            self._module_index[rel] = module_obj
 
         stopping = should_stop if should_stop is not None else (lambda: False)
 
@@ -1124,15 +1164,22 @@ class CodeLearner:
         goal: str | None = None,
         include_tests: bool = True,
         exclude: set[str] | None = None,
+        files: list[Path] | None = None,
     ) -> CodeInvestigation | None:
-        """Choose the source whose inspection should reduce most uncertainty."""
-        files = self._iter_source_files(include_tests=include_tests)
-        if not files:
+        """Choose the source whose inspection should reduce most uncertainty.
+
+        ``files`` lets a caller snapshot the candidate list once —
+        :meth:`investigate_code` does, since the tree cannot meaningfully
+        change mid-bout and re-walking it per selection was the bout's
+        largest fixed cost.
+        """
+        candidates = files if files is not None else self._iter_source_files(include_tests)
+        if not candidates:
             return None
         goal_tokens = {token.lower() for token in re.findall(r"[A-Za-z_][A-Za-z0-9_]*", goal or "")}
         choices: list[CodeInvestigation] = []
         excluded = exclude or set()
-        for path in files:
+        for path in candidates:
             rel = self._relative(path)
             if rel in excluded:
                 continue
@@ -1222,11 +1269,18 @@ class CodeLearner:
         results: list[FileLearningResult] = []
         reasons: dict[str, str] = {}
         investigated: set[str] = set()
-        for _ in range(max(0, max_files)):
+        candidates = self._iter_source_files(include_tests)
+        # max_files <= 0 means unbounded: the pass ends when the
+        # selector runs out of worthwhile files, never on a count.
+        limit = max_files if max_files > 0 else len(candidates)
+        for _ in range(limit):
             if should_stop is not None and should_stop():
                 break
             decision = self.investigate_next(
-                goal=goal, include_tests=include_tests, exclude=investigated
+                goal=goal,
+                include_tests=include_tests,
+                exclude=investigated,
+                files=candidates,
             )
             if decision is None or decision.filepath in investigated:
                 break
@@ -1569,27 +1623,30 @@ class CodeLearner:
         return None
 
     def _iter_source_files(self, include_tests: bool) -> list[Path]:
-        """Yield source files under the project root, respecting skips."""
+        """Yield source files under the project root, respecting skips.
+
+        ``os.walk`` with in-place dir pruning — ``rglob`` would descend
+        into ``target/``, ``.git/``, and every other skipped tree on
+        every call, and investigation asks for this list once per file
+        it studies.
+        """
         results: list[Path] = []
-        for path in self.project_root.rglob("*"):
-            if not path.is_file():
-                continue
-            if path.suffix.lower() not in (".py", ".rs"):
-                continue
-            # Skip excluded directories
-            parts = path.relative_to(self.project_root).parts
-            if any(part in _SKIP_DIRS for part in parts):
-                continue
-            # Skip large files
-            try:
-                if path.stat().st_size > _MAX_FILE_BYTES:
+        for dirpath, dirnames, filenames in os.walk(self.project_root):
+            dirnames[:] = [d for d in dirnames if d not in _SKIP_DIRS]
+            for filename in filenames:
+                path = Path(dirpath) / filename
+                if path.suffix.lower() not in (".py", ".rs"):
                     continue
-            except OSError:
-                continue
-            # Optionally skip test files
-            if not include_tests and self._is_test_file(path):
-                continue
-            results.append(path)
+                # Skip large files
+                try:
+                    if path.stat().st_size > _MAX_FILE_BYTES:
+                        continue
+                except OSError:
+                    continue
+                # Optionally skip test files
+                if not include_tests and self._is_test_file(path):
+                    continue
+                results.append(path)
         results.sort()
         return results
 

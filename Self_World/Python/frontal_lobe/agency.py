@@ -154,6 +154,7 @@ _TOOL_SCOPES: dict[str, frozenset[str]] = {
     "desktop_pointer": frozenset({"any"}),
     "desktop_type": frozenset({"any"}),
     "desktop_key": frozenset({"any"}),
+    "desktop_xdotool": frozenset({"any"}),
     "read_file": frozenset({"host", "repo", "data", "scratch", "config"}),
     "list_dir": frozenset({"host", "repo", "data", "scratch", "config"}),
     "analyze_python": frozenset({"host", "repo"}),

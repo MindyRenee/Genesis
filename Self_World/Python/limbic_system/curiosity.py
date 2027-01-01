@@ -70,6 +70,7 @@ import logging
 import math
 import time
 from collections import deque
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from enum import Enum
 from itertools import combinations
@@ -89,6 +90,23 @@ from .emotion import EmotionalState
 __all__ = ["Curiosity", "CuriosityType", "Question"]
 
 logger = logging.getLogger(__name__)
+
+
+def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
+    """Materialize a collection that other threads may be mutating.
+
+    ``to_dict`` runs on the autosave/shutdown thread while question
+    generation keeps appending to the deques and dicts below;
+    iterating a live deque/dict raises ``RuntimeError``. Bounded retry
+    yields a consistent point-in-time copy. Mirrors the helper in
+    ``infrastructure/persistence.py``.
+    """
+    for _ in range(attempts - 1):
+        try:
+            return list(fn())
+        except RuntimeError:
+            continue
+    return list(fn())
 
 
 class CuriosityType(Enum):
@@ -1061,10 +1079,12 @@ class Curiosity:
         the same questions again.
         """
         return {
-            "asked_questions": list(self._asked_questions),
-            "resolved_questions": list(self._resolved_questions),
-            "exposure_counts": dict(self._exposure_counts),
-            "last_exposure_confidence": dict(self._last_exposure_confidence),
+            "asked_questions": _snapshot(lambda: self._asked_questions),
+            "resolved_questions": _snapshot(lambda: self._resolved_questions),
+            "exposure_counts": dict(_snapshot(lambda: self._exposure_counts.items())),
+            "last_exposure_confidence": dict(
+                _snapshot(lambda: self._last_exposure_confidence.items())
+            ),
         }
 
     def restore_from_dict(self, data: dict[str, Any]) -> None:

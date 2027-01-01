@@ -278,9 +278,9 @@ class SleepMixin:
             release=DROWSINESS_EXIT,
             confirm_s=DROWSINESS_CONFIRM_S,
         )
-        # Treat fresh start like a wake event so volition wake delays
-        # (WAKE_VOLITION_DELAYS) apply on first run. Otherwise
-        # _wake_time=0.0 bypasses all delays and urges fire immediately.
+        # Fresh start counts as a wake event for the settle window
+        # and the post-wake stabilization backstops that read
+        # _last_wake_time.
         self._wake_time = time.time()
 
     @property

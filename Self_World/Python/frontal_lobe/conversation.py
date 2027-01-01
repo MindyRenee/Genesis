@@ -1359,19 +1359,14 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         cognitive choice to act on its own state, not an autonomic
         reflex.
 
-        Uses a cooldown to avoid self-invoking after every conversation.
-        The cooldown is separate from the volition urge cooldowns
-        because conversation-time self-invocation is a different trigger
-        (social context) than autonomous volition (idle accumulation).
+        Uses no clock: her own state decides whether she acts after a
+        conversation — the same self-directed check the volition
+        urges run, triggered by the social context instead of idle
+        accumulation.
         """
         if self.is_resting:
             return
-        # Cooldown — don't self-invoke from conversation more than
-        # once per 60 seconds, even if multiple turns happen rapidly.
         now = time.time()
-        last = getattr(self, "_last_conv_self_invoke", 0.0)
-        if now - last < 60.0:
-            return
 
         try:
             emotion = self.feel()

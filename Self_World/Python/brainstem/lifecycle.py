@@ -1826,7 +1826,11 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
 
     def _save_state(self) -> bool:
         """Save cognitive state to disk. Returns False on I/O failure."""
-        from Self_World.Python.infrastructure.persistence import save_state, serialize_sleep_state
+        from Self_World.Python.infrastructure.persistence import (
+            _snapshot,
+            save_state,
+            serialize_sleep_state,
+        )
 
         try:
             # Serialize sleep state so sleep survives restarts. The
@@ -1877,7 +1881,9 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                     "thought_count": self.inner_life.thought_count,
                     "dream_count": self.inner_life.dream_count,
                     "lucid_dream_count": self.inner_life.lucid_dream_count,
-                    "dream_seen_insights": dict(self.inner_life._dream_seen_insights),
+                    "dream_seen_insights": dict(
+                        _snapshot(lambda: self.inner_life._dream_seen_insights.items())
+                    ),
                     "inner_world": (
                         self.inner_life.inner_world.to_dict()
                         if hasattr(self.inner_life, "inner_world")
@@ -1907,10 +1913,12 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 pattern_weights.save_weights(weights_path)
             if not self.user_profile.save():
                 return False
-        except Exception as e:  # noqa: BLE001
+        except Exception as e:
             # orjson/gzip/TypeError can escape serialization; a failed
-            # save must return False, never crash shutdown.
-            logger.warning(f"could not save state: {e}")
+            # save must return False, never crash shutdown. exc_info so
+            # the traceback names the serializer that raced — the bare
+            # message ("Set changed size during iteration") does not.
+            logger.warning("could not save state: %s", e, exc_info=True)
             return False
         return True
 

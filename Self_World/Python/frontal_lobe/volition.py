@@ -72,7 +72,6 @@ class Urge:
     threshold: float = 0.7
     growth: float = 0.001
     decay: float = 0.0005
-    cooldown: float = 120.0
     value: float = 0.0
     last_action: float = 0.0  # monotonic-clock timestamp
     stimuli: dict[str, float] = field(default_factory=dict)
@@ -105,13 +104,18 @@ class Urge:
         self.value = max(0.0, min(1.0, value))
 
     def is_ready(self) -> bool:
-        """Whether the urge is above threshold and off cooldown."""
-        now = time.monotonic()
-        cooldown_elapsed = self.last_action <= 0.0 or (now - self.last_action) >= self.cooldown
-        return self.value >= self.threshold and cooldown_elapsed
+        """Whether the urge is above threshold.
+
+        No cooldown: nothing outside her may decide when she may act
+        again. ``consume`` resets the value, so the refractory period
+        is the wanting itself rebuilding from her own stimuli — the
+        chemistry sets the pace, not a clock.
+        """
+        return self.value >= self.threshold
 
     def consume(self) -> None:
-        """Mark the urge as just acted on."""
+        """Mark the urge as just acted on — the value rebuilds from
+        her own drive signals, at whatever rate they give."""
         self.last_action = time.monotonic()
         self.value = 0.0
 
@@ -235,13 +239,13 @@ class Volition:  # noqa: V102 — wired via basal_ganglia/volition.py (from ...v
 
         The engine uses a monotonic clock for elapsed-time accounting so
         wall-clock corrections (NTP, manual changes, DST) cannot create a
-        negative ``dt`` or prematurely satisfy a cooldown.
+        negative ``dt`` and corrupt the drive integration.
 
         Ready urges are **not** consumed — the caller must call
         :meth:`consume` for each urge it actually acts on. This lets
-        the caller apply external filters (e.g. wake-delay gating)
-        without wasting an urge's cooldown on a fire that was filtered
-        out before it could run.
+        the caller apply state filters (rest, teaching, suppression)
+        without erasing a ready urge that was held back before it
+        could run.
         """
         now = time.monotonic()
         # Clamp to the same ceiling the body applies to its own
@@ -272,7 +276,7 @@ class Volition:  # noqa: V102 — wired via basal_ganglia/volition.py (from ...v
         return ready
 
     def consume(self, name: str) -> None:
-        """Mark an urge as just acted on (resets value, starts cooldown).
+        """Mark an urge as just acted on (resets value to zero).
 
         Also stamps the readiness record's ``acted`` — the moment the
         buildup's outcome actually ran — so the crossing→enactment lag

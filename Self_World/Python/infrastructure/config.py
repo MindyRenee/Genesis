@@ -79,7 +79,6 @@ class UrgeConfig:
     threshold: float
     growth: float
     decay: float
-    cooldown: float
     stimuli: dict[str, float] = field(default_factory=dict)
 
 
@@ -103,7 +102,6 @@ class VolitionConfig:
                 threshold=0.70,
                 growth=0.0003,
                 decay=0.0003,
-                cooldown=600.0,
                 stimuli={
                     "pending_proposals": 0.04,
                     "idle_seconds": 0.01,
@@ -114,7 +112,6 @@ class VolitionConfig:
                 threshold=0.70,
                 growth=0.0002,
                 decay=0.0005,
-                cooldown=20.0,
                 stimuli={
                     "speech_queue_size": 0.15,
                     "curiosity": 0.02,
@@ -131,14 +128,12 @@ class VolitionConfig:
             # eye worth opening. Sleep pressure (adenosine,
             # melatonin) weighs the lid with negative weight —
             # drowsy chemistry dissolves the urge upstream of the
-            # hard gates in _perform_look. The cooldown survives as
-            # a maximum rate, no longer the mechanism.
+            # hard gates in _perform_look.
             UrgeConfig(
                 name="look",
                 threshold=0.55,
                 growth=0.0003,  # faint ambient pull — a live eye wanders
                 decay=0.0008,
-                cooldown=30.0,  # fastest she looks, not how often
                 stimuli={
                     "chem_norepinephrine": 0.016,
                     "chem_acetylcholine": 0.006,
@@ -174,7 +169,6 @@ class VolitionConfig:
                 threshold=0.70,
                 growth=0.0008,  # slow baseline drift — rest is needed
                 decay=0.0003,  # decays when stimuli subside
-                cooldown=120.0,  # don't meditate more than every 2 min
                 stimuli={
                     "overstimulation": 0.04,  # high arousal + positive valence
                     "receptor_fatigue": 0.05,  # low plasticity gate
@@ -196,7 +190,6 @@ class VolitionConfig:
                 threshold=0.72,
                 growth=0.0004,
                 decay=0.0006,
-                cooldown=180.0,  # at most every 3 minutes
                 stimuli={
                     "overstimulation": 0.05,
                     "receptor_fatigue": 0.04,
@@ -219,7 +212,6 @@ class VolitionConfig:
                 threshold=0.65,
                 growth=0.0006,
                 decay=0.0004,
-                cooldown=300.0,  # at most every 5 minutes
                 stimuli={
                     "emotional_intensity": 0.05,  # high arousal or strong valence
                     "creativity": 0.04,  # creativity trait
@@ -239,7 +231,6 @@ class VolitionConfig:
                 threshold=0.70,
                 growth=0.0004,
                 decay=0.0003,
-                cooldown=600.0,  # at most every 10 minutes
                 stimuli={
                     "curiosity": 0.03,
                     "creativity": 0.05,
@@ -260,7 +251,6 @@ class VolitionConfig:
                 threshold=0.68,
                 growth=0.0006,
                 decay=0.0004,
-                cooldown=300.0,  # at most every 5 minutes
                 stimuli={
                     "curiosity": 0.03,
                     "sustained_activity": 0.02,
@@ -280,7 +270,6 @@ class VolitionConfig:
                 growth=0.0003,
                 decay=0.0005,  # decays faster than it grows — it
                 # needs sustained pressure to decide
-                cooldown=600.0,  # don't self-sleep more than every 10 min
                 stimuli={
                     "adenosine_level": 0.06,
                     "receptor_fatigue": 0.04,
@@ -299,7 +288,6 @@ class VolitionConfig:
                 threshold=0.72,
                 growth=0.0003,
                 decay=0.0003,
-                cooldown=900.0,  # at most every 15 minutes
                 stimuli={
                     "curiosity": 0.04,
                     "sustained_activity": 0.02,
@@ -321,7 +309,6 @@ class VolitionConfig:
                 threshold=0.70,
                 growth=0.0004,
                 decay=0.0004,
-                cooldown=1800.0,  # at most one post every 30 minutes
                 stimuli={
                     "emotional_intensity": 0.04,
                     "curiosity": 0.03,
@@ -336,13 +323,12 @@ class VolitionConfig:
             # — someone nearby to reach (social_orient), feeling worth
             # broadcasting (emotional_intensity), a quiet moment to
             # fill with presence (idle_seconds). Rare and deliberate:
-            # a long cooldown keeps resonance an event, not a hum.
+            # the wanting must rebuild between resonances.
             UrgeConfig(
                 name="resonate",
                 threshold=0.65,
                 growth=0.0003,
                 decay=0.0004,
-                cooldown=1200.0,  # at most one resonance every 20 minutes
                 stimuli={
                     "social_orient": 0.05,
                     "emotional_intensity": 0.03,
@@ -366,7 +352,6 @@ class VolitionConfig:
                 threshold=0.60,
                 growth=0.0006,  # builds steadily — learning is core
                 decay=0.0003,
-                cooldown=45.0,  # at most every 45 seconds
                 stimuli={
                     "curiosity": 0.05,  # curious → wants to learn
                     "idle_seconds": 0.03,  # idle → time to learn
@@ -383,7 +368,6 @@ class VolitionConfig:
                 threshold=0.55,
                 growth=0.0004,
                 decay=0.0004,
-                cooldown=300.0,
                 stimuli={
                     "manual_pending": 0.05,
                     "idle_seconds": 0.01,
@@ -404,7 +388,6 @@ class VolitionConfig:
                 threshold=0.70,
                 growth=0.0,  # desire needs an object — no idle growth
                 decay=0.0004,
-                cooldown=600.0,  # at most one study bout per 10 min
                 stimuli={
                     "chem_bdnf": 0.008,  # plasticity — ready to learn
                     "chem_acetylcholine": 0.005,  # encoding state
@@ -430,7 +413,6 @@ class VolitionConfig:
                 threshold=0.68,
                 growth=0.0005,
                 decay=0.0003,
-                cooldown=240.0,  # at most one acting episode per 4 min
                 stimuli={
                     # Information gap (Lowenstein 1994): curiosity is
                     # the discomfort between what she knows and wants
@@ -485,7 +467,6 @@ class VolitionConfig:
                 threshold=0.66,
                 growth=0.0003,
                 decay=0.0004,
-                cooldown=300.0,  # at most one bout per 5 min
                 stimuli={
                     "boredom": 0.04,
                     "curiosity": 0.03,
@@ -500,7 +481,6 @@ class VolitionConfig:
                 threshold=0.60,
                 growth=0.002,
                 decay=0.001,
-                cooldown=300.0,  # at most one protective act per 5 min
                 stimuli={
                     "daemon_lost": 0.30,  # body unreachable
                     "save_failure": 0.25,  # continuity at risk
@@ -522,7 +502,6 @@ class VolitionConfig:
                 threshold=0.70,
                 growth=0.0,  # no unconditional growth — desire needs an object
                 decay=0.0004,
-                cooldown=900.0,  # at most one work session per 15 min
                 stimuli={
                     "open_problems": 0.05,  # unfinished problems pull
                     "curiosity": 0.02,  # she thinks about them

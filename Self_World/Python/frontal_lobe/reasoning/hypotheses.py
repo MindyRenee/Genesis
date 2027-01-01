@@ -40,7 +40,15 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any
 
-from .competence import GoalCondition, Scalar, State, _as_float, _flatten_state, _hash
+from .competence import (
+    GoalCondition,
+    Scalar,
+    State,
+    _as_float,
+    _flatten_state,
+    _hash,
+    _snapshot,
+)
 
 __all__ = [
     "HYPOTHESIS_CAP",
@@ -369,7 +377,11 @@ class HypothesisLedger:
         return min(0.5, bonus)
 
     def to_dict(self) -> dict[str, Any]:
-        return {"hypotheses": [h.to_dict() for h in self.hypotheses.values()]}
+        return {
+            "hypotheses": [
+                h.to_dict() for h in _snapshot(lambda: self.hypotheses.values())
+            ]
+        }
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> HypothesisLedger:

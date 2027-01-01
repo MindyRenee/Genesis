@@ -584,16 +584,6 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             ready = self.volition.tick(self._volition_context())
             if rest_gated:
                 ready = [name for name in ready if name == "draw"]
-            if ready and self._wake_time > 0:
-                elapsed = time.time() - self._wake_time
-                # Only consume (reset value + start cooldown) the
-                # urges that actually pass the wake-delay filter.
-                # Urges held back keep their value so they fire as
-                # soon as the delay elapses, instead of being
-                # locked out for a full cooldown.
-                ready = [
-                    name for name in ready if elapsed >= self.WAKE_VOLITION_DELAYS.get(name, 60.0)
-                ]
             if ready:
                 started = self._act_on_volition(ready)
                 # Consume only the urge that won serial enactment.
