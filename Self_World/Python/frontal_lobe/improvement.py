@@ -1571,8 +1571,7 @@ class SelfImprovement:
             "next_id": self._next_id,
             "feedback_history": [f.to_dict() for f in self._feedback_history],
             "category_stats": {
-                cat: list(stats)
-                for cat, stats in _snapshot(lambda: self._category_stats.items())
+                cat: list(stats) for cat, stats in _snapshot(lambda: self._category_stats.items())
             },
             "last_generation_time": self._last_generation_time,
             "experiments": [e.to_dict() for e in self._experiment_history],

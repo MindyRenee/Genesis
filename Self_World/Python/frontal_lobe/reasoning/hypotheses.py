@@ -377,11 +377,7 @@ class HypothesisLedger:
         return min(0.5, bonus)
 
     def to_dict(self) -> dict[str, Any]:
-        return {
-            "hypotheses": [
-                h.to_dict() for h in _snapshot(lambda: self.hypotheses.values())
-            ]
-        }
+        return {"hypotheses": [h.to_dict() for h in _snapshot(lambda: self.hypotheses.values())]}
 
     @classmethod
     def from_dict(cls, data: Mapping[str, Any]) -> HypothesisLedger:

@@ -556,14 +556,9 @@ class OperatorModel:
             "uses": self.uses,
             "successes": self.successes,
             "failures": self.failures,
-            "effects": [
-                e.to_dict() for e in _snapshot(lambda: self.effects.values())
-            ],
+            "effects": [e.to_dict() for e in _snapshot(lambda: self.effects.values())],
             "conditional": {
-                shape: [
-                    e.to_dict()
-                    for e in _snapshot(lambda effects=effects: effects.values())
-                ]
+                shape: [e.to_dict() for e in _snapshot(lambda effects=effects: effects.values())]
                 for shape, effects in _snapshot(lambda: self.conditional.items())
             },
         }
@@ -633,9 +628,7 @@ class TaskSchema:
             "episodes": self.episodes,
             "successes": self.successes,
             "failures": self.failures,
-            "operators": [
-                op.to_dict() for op in _snapshot(lambda: self.operators.values())
-            ],
+            "operators": [op.to_dict() for op in _snapshot(lambda: self.operators.values())],
             "skill_ids": list(self.skill_ids),
             "last_score": self.last_score,
             "action_order": list(self.action_order),

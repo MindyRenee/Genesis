@@ -384,9 +384,7 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
 
     cmap = CognitiveMap()
     ctx = ContextMap(signature=frozenset({(1, 2, 3, 4)}), bounds=(16, 16))
-    ctx.places.update(
-        {i: Place(id=i, pos=(0.0, 0.0)) for i in range(1, 40_000)}
-    )
+    ctx.places.update({i: Place(id=i, pos=(0.0, 0.0)) for i in range(1, 40_000)})
     anchor = Anchor(color=1, cell=(0, 0), episodes=set(range(80_000)))
     ctx.anchors[(1, (0, 0))] = anchor
     ctx.boundary.update((i % 256, i // 256) for i in range(80_000))
@@ -410,12 +408,8 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
     horn._dirty_records.update(range(1, 150_001))
     horn._dirty_coords.update(range(1, 150_001))
     for i in range(1, 201):
-        horn._records[i] = HornRecord(
-            episode_id=i, timestamp=i, text=f"episode {i}", salience=0.5
-        )
-        horn._coords[i] = HornCoordinate(
-            episode_id=i, x=1.0, r=1.0, theta=0.0, shell=0, bucket=0
-        )
+        horn._records[i] = HornRecord(episode_id=i, timestamp=i, text=f"episode {i}", salience=0.5)
+        horn._coords[i] = HornCoordinate(episode_id=i, x=1.0, r=1.0, theta=0.0, shell=0, bucket=0)
     horn._buckets.update({(i, i, i % 2): np.zeros(64) for i in range(5000)})
     horn._bucket_counts.update({(i, i, i % 2): 1 for i in range(5000)})
     horn._junction.update({i: np.zeros(64) for i in range(5000)})
@@ -533,12 +527,12 @@ def test_competence_serializers_tolerate_concurrent_mutation() -> None:
     operator = OperatorModel(action="push")
     operator.effects.update({f"e{i}": EffectModel(key=f"e{i}") for i in range(5_000)})
     operator.conditional.update(
-        {f"shape{i}": {f"e{j}": EffectModel(key=f"e{j}") for j in range(30)}
-         for i in range(100)}
+        {f"shape{i}": {f"e{j}": EffectModel(key=f"e{j}") for j in range(30)} for i in range(100)}
     )
     ledger = HypothesisLedger(
-        hypotheses={f"h{i}": Hypothesis(hypothesis_id=f"h{i}", kind="mechanics")
-                    for i in range(5_000)}
+        hypotheses={
+            f"h{i}": Hypothesis(hypothesis_id=f"h{i}", kind="mechanics") for i in range(5_000)
+        }
     )
     schema = TaskSchema(
         schema_id="s1",
@@ -567,9 +561,7 @@ def test_competence_serializers_tolerate_concurrent_mutation() -> None:
                     operator.effects.pop(f"new{i - 1}", None)
                 operator.conditional[f"new{i}"] = {}
                 operator.conditional.pop(f"new{i - 1}", None)
-                ledger.hypotheses[f"new{i}"] = Hypothesis(
-                    hypothesis_id=f"new{i}", kind="mechanics"
-                )
+                ledger.hypotheses[f"new{i}"] = Hypothesis(hypothesis_id=f"new{i}", kind="mechanics")
                 ledger.hypotheses.pop(f"new{i - 1}", None)
                 schema.operators[f"new{i}"] = operator
                 schema.operators.pop(f"new{i - 1}", None)

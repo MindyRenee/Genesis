@@ -964,8 +964,8 @@ def register_desktop_tools(
             "automation CLI: window search, activate, close, move, "
             "resize, and input aimed at a window rather than whatever "
             "has focus. Pass the arguments as one string, e.g. "
-            "args=\"search --name Firefox\" or args=\"windowactivate "
-            "0x4a00007\". Queries (search, getactivewindow, "
+            'args="search --name Firefox" or args="windowactivate '
+            '0x4a00007". Queries (search, getactivewindow, '
             "getmouselocation…) answer plainly; acts are checked "
             "against what your eye sees change. Find window ids with "
             "desktop_windows or 'xdotool search --name <title>'; the "

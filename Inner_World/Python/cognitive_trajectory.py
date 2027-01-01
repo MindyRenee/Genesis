@@ -177,6 +177,7 @@ def _snapshot[T](fn: Callable[[], Iterable[T]], attempts: int = 8) -> list[T]:
             continue
     return list(fn())
 
+
 # ─── Constants ───────────────────────────────────────────────────
 
 # How much current topics decay when predicting the next turn.
