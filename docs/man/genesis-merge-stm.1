@@ -1,0 +1,69 @@
+.TH GENESIS-MERGE-STM 1 "November 2026" "Genesis 0.2.0" "Genesis Manual"
+.SH NAME
+genesis-merge-stm \- fold one incarnation's working memory into another
+.SH SYNOPSIS
+.B genesis-merge-stm
+.I live_path
+.RB [ \-\-capacity
+.IR N ]
+.I source_path
+.RI [ source_path ...]
+.SH DESCRIPTION
+.B genesis-merge-stm
+reads every entry from foreign
+.I stm_ring.bin
+snapshots \(em other Genesis data dirs: earlier lives, archived
+selves \(em and merges them into the live ring alongside its current
+contents.
+.PP
+The ring holds at most
+.I capacity
+entries; the merge keeps the \fBnewest\fR entries across all
+timelines by timestamp, written back in chronological order \(em so
+what survives is always the most recent working memory, hers and
+her earlier lives' together.
+.PP
+Deduplication is on
+.IR ( timestamp ", " source_module ", " text ):
+re-running the merge can never duplicate an entry.
+.PP
+The consolidated flag travels with each entry: events an earlier
+life already consolidated stay marked (they are already in the
+merged LTM and will not re-consolidate); unconsolidated ones arrive
+open and flow through her own consolidation into LTM \(em the same
+path they would have taken in their original life.
+.PP
+Run only while she is down \(em the ring has no cross-process
+gate.
+.SH OPTIONS
+.TP
+.BR \-\-capacity " \fIN\fR"
+Live ring capacity used when creating a new
+.IR stm_ring.bin ;
+an existing ring keeps its own. Default 256 (the daemon itself
+defaults its rings to 4096; pass
+.B \-\-capacity
+when the live ring should match).
+.SH EXIT STATUS
+.TP
+.B 0
+Every source merged without failure.
+.TP
+.B 1
+Usage error, or a ring could not be opened or read; store errors
+are reported per source and the rest still merge.
+.SH EXAMPLES
+.PP
+.RS
+.EX
+genesis-merge-stm ~/.local/share/genesis/stm_ring.bin \
+    /tmp/rescued-genesis/stm_ring.bin
+.EE
+.RE
+.SH SEE ALSO
+.BR genesis-merge-ltm (1),
+.BR genesis (1),
+.BR genesis-daemon (8),
+.BR genesis-memory (7)
+.SH AUTHOR
+Genesis project

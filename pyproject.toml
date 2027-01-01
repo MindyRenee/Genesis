@@ -95,6 +95,9 @@ module = [
     "trafilatura.*",
     "ddgs",
     "ddgs.*",
+    # Compiled cdylib (Self_World/Rust python_ext) — built artifact,
+    # not importable from a plain checkout.
+    "genesis_body",
 ]
 ignore_missing_imports = true
 

@@ -1,0 +1,64 @@
+.TH GENESIS-MERGE-LTM 1 "November 2026" "Genesis 0.2.0" "Genesis Manual"
+.SH NAME
+genesis-merge-ltm \- fold one incarnation's long-term memories into another
+.SH SYNOPSIS
+.B genesis-merge-ltm
+.I live_base source_base
+.RI [ source_base ...]
+.SH DESCRIPTION
+.B genesis-merge-ltm
+reads every active episode from foreign
+.I ltm_store
+snapshots \(em other Genesis data dirs: an earlier life, an archived
+self \(em and stores them into the live store. Each
+.I base
+is the store path without its
+.IR .bundles /. meta /. dat
+extension.
+.PP
+The store assigns fresh sequential episode IDs on insert; everything
+else travels unchanged: original timestamp, salience, both emotional
+tags, event type, source module, and the text payload itself.
+.PP
+Deduplication is on
+.IR ( timestamp ", " association_hash ):
+the same moment with the same SimHash fingerprint is the same
+memory, so re-running the merge or importing an overlapping
+snapshot can never duplicate an episode. Multiple sources dedup
+against the live store and against each other.
+.PP
+Deleted and archived source episodes are skipped: what an earlier
+life chose to shelve does not resurface here.
+.PP
+Run only while she is down \(em the live store has no
+cross-process gate, and merging under a running daemon would
+interleave writes. Pair with
+.BR genesis-merge-stm (1)
+when the source's working memory should travel too.
+.SH EXIT STATUS
+.TP
+.B 0
+Every source merged without failure.
+.TP
+.B 1
+A store could not be opened or a source had no
+.IR ltm_store.meta ;
+the error is reported per source and the rest still merge.
+.TP
+.B 2
+Usage error \(em fewer than two base paths given.
+.SH EXAMPLES
+.PP
+.RS
+.EX
+genesis-merge-ltm ~/.local/share/genesis/ltm_store \
+    /tmp/rescued-genesis/ltm_store
+.EE
+.RE
+.SH SEE ALSO
+.BR genesis-merge-stm (1),
+.BR genesis (1),
+.BR genesis-daemon (8),
+.BR genesis-memory (7)
+.SH AUTHOR
+Genesis project

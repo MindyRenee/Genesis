@@ -56,3 +56,29 @@ def code_root() -> Path:
     if env:
         return Path(env).expanduser()
     return package_root()
+
+
+def sys_path_roots() -> list[Path]:
+    """Directories that must be on ``sys.path`` in a checkout.
+
+    Each world's ``Python/`` directory is a package root — the region
+    packages, ``genesis_client``, ``infrastructure``, and the tool
+    packages inside keep their anatomical names when imported flat
+    (``temporal_lobe``, ``genesis_client``, …). In an installed layout
+    everything sits flat under one root and this collapses to that
+    single directory.
+    """
+    root = package_root()
+    worlds = root if (root / "Self_World" / "Python").is_dir() else None
+    if worlds is None and (root.parent / "Self_World" / "Python").is_dir():
+        worlds = root.parent
+    if worlds is None:
+        return [root]
+    roots = [worlds / w / "Python" for w in ("Self_World", "Inner_World", "Outer_World")]
+    for eval_root in (
+        code_root() / "benchmarks" / "genesis-eval" / "benchmarks",
+        code_root() / "genesis-eval" / "benchmarks",
+    ):
+        if eval_root.is_dir() and eval_root not in roots:
+            roots.append(eval_root)
+    return [r for r in roots if r.is_dir()] or [root]
