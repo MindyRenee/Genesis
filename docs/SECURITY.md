@@ -14,8 +14,9 @@ permissions of the user running it.
 
 ## Network access
 
-Genesis can autonomously fetch public web content when network access is
-enabled. Run offline when that is not acceptable:
+Genesis reaches the network only through tools she invokes herself —
+there is no autonomous fetching. Run offline when that is not
+acceptable:
 
 ```bash
 ./genesis --offline

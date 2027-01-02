@@ -79,7 +79,7 @@ __all__ = [
 
 logger = logging.getLogger(__name__)
 
-# Source reliability hierarchy (mirrors frontal_lobe/autonomous.py SOURCE_RELIABILITY).
+# Source reliability hierarchy.
 # Higher = more trustworthy. Conversation is mid-tier — the user is
 # generally reliable but can be wrong. Seeds and structural concepts
 # are high-tier (they're foundational knowledge Genesis was built with).

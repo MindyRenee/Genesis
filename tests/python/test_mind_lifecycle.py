@@ -355,28 +355,14 @@ def test_self_directed_start_suppresses_cognitive_workers(tmp_path):
     """Self-directed mode leaves worker loops stopped but modules live."""
     mind = Mind(str(tmp_path / "genesis.sock"), self_directed=True)
     mind.client = Mock()
-    mind.learner.start = Mock()
     mind.inner_life.start = Mock()
     mind.regulator.start = Mock()
 
     mind._start_autonomous_subsystems()
 
-    mind.learner.start.assert_not_called()
     mind.inner_life.start.assert_called_once_with()
     mind.regulator.start.assert_not_called()
     assert mind.client.update_module_status.call_count == len(mind._registered_modules())
-
-
-def test_learn_urge_uses_synchronous_cycle(tmp_path):
-    """A learn urge performs one bounded cycle when no worker exists."""
-    mind = Mind(str(tmp_path / "genesis.sock"))
-    mind.learner.learn_once = Mock(return_value=True)
-    mind.learner.volition_grant = Mock()
-
-    mind._perform_learn()
-
-    mind.learner.volition_grant.assert_called_once_with()
-    mind.learner.learn_once.assert_not_called()
 
 
 def test_metronome_pumps_sleep_only(tmp_path):
@@ -451,12 +437,13 @@ def test_teaching_mode_pauses_inner_life_and_learner():
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_mind(data_dir)
         assert not mind.inner_life._paused
-        assert not mind.learner._paused
 
         mind.enter_teaching_mode("biology")
 
         assert mind.inner_life._paused, "inner_life should be paused during teaching"
-        assert mind.learner._paused, "learner should be paused during teaching"
+        assert not mind.brain.frontal.self_learner._paused, (
+            "self-directed learning stays live during teaching"
+        )
 
 
 def test_resume_background_does_not_resume_during_teaching():
@@ -465,7 +452,6 @@ def test_resume_background_does_not_resume_during_teaching():
         mind = _make_mind(data_dir)
         mind.enter_teaching_mode("physics")
         assert mind.inner_life._paused
-        assert mind.learner._paused
 
         mind._resume_background()
 
@@ -473,7 +459,6 @@ def test_resume_background_does_not_resume_during_teaching():
         assert mind.inner_life._paused, (
             "inner_life should remain paused — teaching takes precedence"
         )
-        assert mind.learner._paused, "learner should remain paused — teaching takes precedence"
 
 
 def test_exit_teaching_mode_resumes_background():
@@ -483,14 +468,12 @@ def test_exit_teaching_mode_resumes_background():
         mind = _make_mind(data_dir)
         mind.enter_teaching_mode("history")
         assert mind.inner_life._paused
-        assert mind.learner._paused
 
         # No active conversation — the focus window has lapsed.
         mind._last_interaction_time -= mind.CONVERSATION_FOCUS_SECONDS + 1
         mind.exit_teaching_mode()
 
         assert not mind.is_teaching
-        assert not mind.learner._paused, "learner should resume after teaching"
         assert not mind.inner_life._paused, "inner_life should resume after teaching"
         assert not mind._suppress_volition, "volition should release after teaching"
 
@@ -507,7 +490,6 @@ def test_exit_teaching_mode_holds_background_while_engaged():
         mind.exit_teaching_mode()
 
         assert not mind.is_teaching
-        assert not mind.learner._paused, "learner still resumes on exit"
         assert mind.inner_life._paused, "inner_life waits for quiet"
         assert mind._suppress_volition, "volition stays held while engaged"
 
@@ -611,7 +593,6 @@ def test_pop_queued_question_enters_focused_session():
         assert mind.in_question_session
         assert mind.awaiting_question_answer
         assert mind.inner_life._paused, "inner_life pauses for the session"
-        assert mind.learner._paused, "autonomous learner pauses for the session"
         assert mind._suppress_volition, "volition held while a question is out"
         assert mind.brain.frontal.teaching_mode
         assert mind.brain.frontal.teaching_topic == "entropy"
@@ -630,7 +611,6 @@ def test_resume_background_does_not_resume_during_question_session():
 
         assert mind.in_question_session
         assert mind.inner_life._paused
-        assert mind.learner._paused
         assert mind._suppress_volition
 
 
@@ -648,7 +628,6 @@ def test_question_session_ends_when_queue_drains():
 
         assert mind.end_question_session_if_done()
         assert not mind.in_question_session
-        assert not mind.learner._paused
         assert not mind.brain.frontal.teaching_mode
         # Volition/inner life release on the usual quiet window, not instantly.
         assert mind._suppress_volition
@@ -689,7 +668,6 @@ def test_question_session_quiet_release():
         assert not mind.in_question_session
         assert not mind._suppress_volition
         assert not mind.inner_life._paused
-        assert not mind.learner._paused
         # The popped question still awaits its answer — quiet ended
         # the session's held posture, not the open turn; a later
         # reply still lands as her answer.
@@ -714,7 +692,6 @@ def test_question_session_restores_teaching_scope():
         # because teaching still owns it.
         assert mind.brain.frontal.teaching_mode
         assert mind.brain.frontal.teaching_topic == "biology"
-        assert mind.learner._paused
 
 
 def test_exit_question_mode_releases_session():
@@ -732,7 +709,6 @@ def test_exit_question_mode_releases_session():
         # Now that the session hold is gone, a resume check restores
         # learner/inner life (learner already resumed on exit).
         mind._resume_background()
-        assert not mind.learner._paused
         assert not mind.inner_life._paused
 
 
@@ -780,7 +756,6 @@ def test_pick_creation_topic_skips_internal_namespaces():
             "spatial:cell",
         ):
             net.add_concept(internal, confidence=0.9, origin="structural")
-            mind.learner._curiosity_queue.append(internal)
 
         # One legitimate user-facing topic — high confidence.
         net.add_concept("ferret", confidence=0.9, origin="learned")
@@ -876,19 +851,17 @@ def _make_mind_meditation(data_dir: str) -> Mind:
     return mind
 
 
-def test_meditate_pauses_inner_life_and_learner():
-    """meditate() should pause both inner_life and the autonomous learner."""
+def test_meditate_pauses_inner_life():
+    """meditate() should pause inner_life — no waking thoughts."""
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_mind_meditation(data_dir)
         assert not mind.is_meditating
         assert not mind.inner_life._paused
-        assert not mind.learner._paused
 
         mind.meditate()
 
         assert mind.is_meditating
         assert mind.inner_life._paused, "inner_life should be paused during meditation"
-        assert mind.learner._paused, "learner should be paused during meditation"
 
 
 def test_resume_background_does_not_resume_during_meditation():
@@ -902,7 +875,6 @@ def test_resume_background_does_not_resume_during_meditation():
         mind = _make_mind_meditation(data_dir)
         mind.meditate()
         assert mind.inner_life._paused
-        assert mind.learner._paused
 
         # Simulate the delayed timer firing during meditation
         mind._resume_background()
@@ -911,7 +883,6 @@ def test_resume_background_does_not_resume_during_meditation():
         assert mind.inner_life._paused, (
             "inner_life should remain paused — meditation takes precedence"
         )
-        assert mind.learner._paused, "learner should remain paused — meditation takes precedence"
 
 
 def test_resume_background_does_not_resume_during_sleep():
@@ -923,15 +894,17 @@ def test_resume_background_does_not_resume_during_sleep():
 
         # Pause inner_life/learner as a conversation would, then try to resume
         mind.inner_life.pause()
-        mind.learner.pause()
+        mind.brain.frontal.self_learner.pause()
         assert mind.inner_life._paused
-        assert mind.learner._paused
+        assert mind.brain.frontal.self_learner._paused
 
         mind._resume_background()
 
         assert mind.is_sleeping, "should still be sleeping"
         assert mind.inner_life._paused, "inner_life should remain paused — sleep takes precedence"
-        assert mind.learner._paused, "learner should remain paused — sleep takes precedence"
+        assert mind.brain.frontal.self_learner._paused, (
+            "learner should remain paused — sleep takes precedence"
+        )
 
 
 def test_resume_background_resumes_when_awake():
@@ -944,16 +917,16 @@ def test_resume_background_resumes_when_awake():
         mind._last_interaction_time = 0.0
         # Simulate a conversation pause
         mind.inner_life.pause()
-        mind.learner.pause()
+        mind.brain.frontal.self_learner.pause()
         assert mind.inner_life._paused
-        assert mind.learner._paused
+        assert mind.brain.frontal.self_learner._paused
 
         mind._resume_background()
 
         assert not mind.is_meditating
         assert not mind.is_sleeping
         assert not mind.inner_life._paused, "inner_life should be resumed"
-        assert not mind.learner._paused, "learner should be resumed"
+        assert not mind.brain.frontal.self_learner._paused, "learner should be resumed"
 
 
 def test_wake_from_meditation_resumes_background():
@@ -962,13 +935,11 @@ def test_wake_from_meditation_resumes_background():
         mind = _make_mind_meditation(data_dir)
         mind.meditate()
         assert mind.inner_life._paused
-        assert mind.learner._paused
 
         mind.wake_from_meditation()
 
         assert not mind.is_meditating
         assert not mind.inner_life._paused, "inner_life should resume after meditation"
-        assert not mind.learner._paused, "learner should resume after meditation"
 
 
 def test_restore_sleep_state_engages_sleep_mechanism():
@@ -994,7 +965,7 @@ def test_restore_sleep_state_engages_sleep_mechanism():
         mind1 = _make_mind_meditation(data_dir)
         mind1.sleep(user_initiated=True)
         assert mind1.is_sleeping
-        assert mind1.learner._paused, "learner should be paused after sleep()"
+        assert mind1.brain.frontal.self_learner._paused, "learner should be paused after sleep()"
         mind1._save_state()
 
         # ── Session 2: load the saved state (simulates restart) ──
@@ -1005,7 +976,7 @@ def test_restore_sleep_state_engages_sleep_mechanism():
         # that's the job of _start_engage_restored_sleep(), called later
         # in the startup sequence after the autonomous subsystems start.
         assert mind2.is_sleeping, "sleep flag should be restored"
-        assert not mind2.learner._paused, (
+        assert not mind2.brain.frontal.self_learner._paused, (
             "learner should NOT be paused yet — engagement happens in "
             "_start_engage_restored_sleep(), not _load_saved_state()"
         )
@@ -1015,7 +986,7 @@ def test_restore_sleep_state_engages_sleep_mechanism():
         # ── Engage the sleep mechanism (the fix) ──
         mind2._start_engage_restored_sleep()
 
-        assert mind2.learner._paused, (
+        assert mind2.brain.frontal.self_learner._paused, (
             "learner should be paused after _start_engage_restored_sleep()"
         )
         assert mind2.brain.frontal.self_learner._paused, (
@@ -1053,12 +1024,12 @@ def test_engage_restored_sleep_noop_when_awake():
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _make_mind_meditation(data_dir)
         assert not mind.is_sleeping
-        assert not mind.learner._paused
+        assert not mind.brain.frontal.self_learner._paused
 
         mind._start_engage_restored_sleep()
 
         assert not mind.is_sleeping
-        assert not mind.learner._paused, (
+        assert not mind.brain.frontal.self_learner._paused, (
             "learner should not be paused when restoring an awake state"
         )
 

@@ -59,7 +59,6 @@ _MODULE_PATH_OVERRIDES: dict[str, str] = {
     "self_model": "Self_World.Python.frontal_lobe.self_model",
     "self_composer": "Self_World.Python.frontal_lobe.composer",
     "inner_life": "Self_World.Python.sleep.inner_life",
-    "autonomous_learner": "Self_World.Python.frontal_lobe.autonomous",
     "working_memory": "Inner_World.Python.memory.working",
     "concept_network": "Self_World.Python.temporal_lobe.concepts.network",
     "thought_composer": "Inner_World.Python.thought_composer",
@@ -241,7 +240,7 @@ class Introspection:  # noqa: V102 — wired via brainstem/lifecycle.py (Introsp
             "concept_network": "its knowledge base — concepts and their relationships",
             "persistence": "the system that saves and restores its state",
             "emotional_regulator": "the system that regulates its emotional balance",
-            "autonomous_learner": "the system that learns independently",
+            "learning": "the system that learns from its own reasoning and conversation",
             "working_memory": "its short-term memory across conversation turns",
             "brain_waves": "the system that assesses its brain wave state",
         }
@@ -298,8 +297,8 @@ class Introspection:  # noqa: V102 — wired via brainstem/lifecycle.py (Introsp
         if self._module_exists("frontal_lobe"):
             capabilities.append("think — it deliberates and forms thoughts")
 
-        # Can it learn? (autonomous learner exists)
-        if self._module_exists("autonomous_learner"):
+        # Can it learn? (self-directed learning exists)
+        if self._module_exists("learning"):
             capabilities.append("learn — it grows its understanding through experience")
 
         # Can it reflect? (reflection system exists)

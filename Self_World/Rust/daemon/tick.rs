@@ -718,7 +718,14 @@ impl TickLoop {
         //     load, battery, I/O wait). The impulses are small and
         //     accumulate over multiple ticks through the coupled
         //     dynamics, creating a gradual physiological response.
-        if self.intero_gate.due(now_ms) {
+        //     Sleep suspends the senses: while the phase is NREM or
+        //     REM no probe runs and the last body state stands. The
+        //     gate stays due, so the first waking tick reads at once.
+        if self.intero_gate.due(now_ms)
+            && !mmap
+                .read_consistent()
+                .is_some_and(|s| s.zones.phase().is_sleep())
+        {
             self.last_body_state = self.interoceptor.read();
             super::interoception::publish_body_state(&self.last_body_state);
             // The just-read strain shapes the next interval: a body
@@ -1971,7 +1978,13 @@ impl TickLoop {
     /// main loop already drives them on its own timers (see
     /// `genesis-daemon.rs`).
     fn run_interval_gated_maintenance(&mut self, mmap: &MmapState, now_ms: u64) {
-        if self.intero_gate.due(now_ms) {
+        // Sleep suspends interoception here too — same rule as the
+        // tick path: no probe while the body dreams.
+        if self.intero_gate.due(now_ms)
+            && !mmap
+                .read_consistent()
+                .is_some_and(|s| s.zones.phase().is_sleep())
+        {
             self.last_body_state = self.interoceptor.read();
             super::interoception::publish_body_state(&self.last_body_state);
             self.intero_gate.drive(self.body_strain());
@@ -2268,9 +2281,20 @@ impl TickLoop {
     /// This no longer applies interoception impulses to her
     /// neurochemistry — see the note in `tick` and
     /// `tests/cognition_sole_author.rs`. Returns the body state read.
-    pub fn read_sensors(&mut self, _mmap: &MmapState) -> super::interoception::BodyState {
-        self.last_body_state = self.interoceptor.read();
-        super::interoception::publish_body_state(&self.last_body_state);
+    pub fn read_sensors(&mut self, mmap: &MmapState) -> super::interoception::BodyState {
+        // Interoception sleeps with the body: while the phase is NREM
+        // or REM no hardware probe runs — the mind's explicit
+        // READ_SENSORS included — and the last published body state
+        // stands. Callers that must not act on a dreaming body (the
+        // autonomous reflex in genesis-daemon.rs) gate on the phase
+        // themselves; this only decides whether the sensors run.
+        if !mmap
+            .read_consistent()
+            .is_some_and(|s| s.zones.phase().is_sleep())
+        {
+            self.last_body_state = self.interoceptor.read();
+            super::interoception::publish_body_state(&self.last_body_state);
+        }
 
         self.last_body_state.clone()
     }

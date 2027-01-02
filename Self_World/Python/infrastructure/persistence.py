@@ -62,7 +62,6 @@ from Inner_World.Python.reflection import ErrorMonitor, Insight, PredictionError
 from Self_World.Python.basal_ganglia.action_feedback import ActionFeedback
 from Self_World.Python.basal_ganglia.td import TDLearner, TDTransition
 from Self_World.Python.cerebellum.predictive import PredictiveCodingLayer
-from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
 from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
 from Self_World.Python.frontal_lobe.improvement import SelfImprovement
 from Self_World.Python.frontal_lobe.learning import LearningEvent, SelfDirectedLearner
@@ -178,7 +177,6 @@ def save_state(
     hpa_axis: HPAAxis | None = None,
     allostatic_load: AllostaticLoadTracker | None = None,
     self_directed_learner: SelfDirectedLearner | None = None,
-    autonomous_learner: AutonomousLearner | None = None,
     self_improvement: SelfImprovement | None = None,
     growth_ledger: GrowthLedger | None = None,
     plasticity: HebbianPlasticity | None = None,
@@ -243,7 +241,6 @@ def save_state(
         hpa_axis=hpa_axis,
         allostatic_load=allostatic_load,
         self_directed_learner=self_directed_learner,
-        autonomous_learner=autonomous_learner,
         self_improvement=self_improvement,
         growth_ledger=growth_ledger,
         plasticity=plasticity,
@@ -394,7 +391,6 @@ def _add_optional_state(
     hpa_axis: HPAAxis | None = None,
     allostatic_load: AllostaticLoadTracker | None = None,
     self_directed_learner: SelfDirectedLearner | None = None,
-    autonomous_learner: AutonomousLearner | None = None,
     self_improvement: SelfImprovement | None = None,
     growth_ledger: GrowthLedger | None = None,
     plasticity: HebbianPlasticity | None = None,
@@ -453,8 +449,6 @@ def _add_optional_state(
         state["allostatic_load"] = _serialize_allostatic_load(allostatic_load)
     if self_directed_learner is not None:
         state["self_directed_learner"] = _serialize_self_directed_learner(self_directed_learner)
-    if autonomous_learner is not None:
-        state["autonomous_learner"] = autonomous_learner.serialize_state()
     if self_improvement is not None:
         state["self_improvement"] = self_improvement.to_dict()
     if growth_ledger is not None:

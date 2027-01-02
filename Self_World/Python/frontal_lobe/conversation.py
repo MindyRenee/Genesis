@@ -854,30 +854,14 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
             logger.debug(f"mind.conversation._ground_world_change: {e!r}")
 
     def _learner_neuro_impulse(self, chem: int, amount: float) -> None:
-        """Callback for the learner to trigger neurochemistry."""
+        """Callback for subsystems to trigger neurochemistry."""
         try:
             self.client.neuro_impulse(chem, amount)
         except (OSError, ConnectionError) as e:
             logger.debug(f"mind.conversation._learner_neuro_impulse: {e!r}")
 
-    def _get_plasticity_profile(self):
-        """Callback for the learner to read the substrate's metaplastic state.
-
-        Returns a PlasticityProfile (coupling-matrix drift, BDNF/cortisol
-        levels, plasticity gate, receptor sensitivities) that the learner
-        uses to derive its learning posture. This closes the
-        metaplasticity loop: the coupling matrix self-modifies under
-        sustained emotion, and the learner reads that adapted state to
-        change how it learns.
-        """
-        try:
-            return self.client.get_plasticity_profile()
-        except (OSError, ConnectionError, RuntimeError, ValueError) as e:
-            logger.debug(f"mind.conversation._get_plasticity_profile: {e!r}")
-            return None
-
     def _get_current_posture(self) -> str:  # noqa: V105 — wired via basal_ganglia/volition.py
-        """Read the learner's current learning posture.
+        """Read the substrate's current learning posture.
 
         Used to gate heavy CPU volition activities under PROTECTIVE
         posture, breaking the self-sustaining stress loop where CPU
@@ -885,8 +869,8 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         but heavy CPU work continues, keeping cortisol elevated.
         """
         try:
-            return self.learner.current_posture
-        except (AttributeError, RuntimeError):
+            return self.client.get_plasticity_profile().learning_posture
+        except (OSError, ConnectionError, RuntimeError, ValueError, AttributeError):
             return "neutral"
 
     def _add_emergent_identity_source(
@@ -918,7 +902,7 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         )
 
     def _learner_store_memory(self, text: str, salience: float = 0.5) -> None:  # noqa: V105 — wired via mind.py
-        """Callback for the learner to store a memory."""
+        """Callback for subsystems to store a memory."""
         # Surface to live listeners first (e.g. terminal ticker)
         self._emit_live_thought("learning", text)
         try:
@@ -927,7 +911,7 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
                 salience=salience,
                 emotional_tag=None,
                 event_type=0,  # observation
-                source_module=3,  # autonomous learner
+                source_module=3,  # learning
                 source="learning",
                 source_confidence=0.9,
             )
@@ -1157,10 +1141,9 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
             return gated
 
         self._interaction_count += 1
-        # Pause autonomous learning, inner life, expensive self-directed
+        # Pause inner life, expensive self-directed
         # inference, and volition (bug scans, self-improvement)
         # while in conversation so the user gets a fast, uninterrupted reply.
-        self.learner.pause()
         self.inner_life.pause()
         self.brain.frontal.self_learner.pause()
         self._suppress_volition = True
@@ -1397,7 +1380,7 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
             # positive valence), it may choose to introspect — examine
             # itself to understand what it just talked about.
             try:
-                curiosity = self.learner.curiosity.assess_curiosity(emotion)
+                curiosity = self.brain.frontal.curiosity.assess_curiosity(emotion)
                 if curiosity > 0.7 and emotion.valence > 0.1:
                     self._last_conv_self_invoke = now
                     self.self_invoke("/introspect")
@@ -1431,7 +1414,7 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
                 self.exit_question_mode()
                 return
             # Volition stays held through the hypnagogic descent —
-            # the falling edge releases it along with the learners.
+            # the falling edge releases it.
             self._suppress_volition = self.is_hypnagogic
             self.inner_life.resume()
         else:
@@ -1450,13 +1433,12 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         If the user is still actively interacting (rapid back-and-forth
         conversation or teaching), delay resuming inner life — it
         should focus on what it's being taught, not generate its own
-        thoughts and questions. The learner resumes regardless since
-        it has its own drowsy/stress gating.
+        thoughts and questions.
         """
         if self._is_meditating or self._is_sleeping:
             return
-        # In teaching mode, the autonomous learner and inner life
-        # stay paused — they're managed by enter/exit_teaching_mode.
+        # In teaching mode, inner life
+        # stays paused — it's managed by enter/exit_teaching_mode.
         # A question-answer session holds the same posture: the
         # exchange is the only thing she's doing until it ends.
         if self._is_teaching or self._answering_questions:
@@ -1466,15 +1448,14 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         if self._stop_latched:
             return
         if self.is_hypnagogic:
-            # Mid-descent — the rest hold stands: the learners and
-            # volition stay paused until the descent resolves (into
+            # Mid-descent — the rest hold stands: volition
+            # stays paused until the descent resolves (into
             # sleep, or back to waking where the falling edge routes
             # through this same method). Inner life resumes — it owns
             # the descent itself.
             self._suppress_volition = True
             self.inner_life.resume()
             return
-        self.learner.resume()
         self.brain.frontal.self_learner.resume()
         # Volition and inner life wait for the user to go quiet — while
         # they're actively talking (teaching, rapid conversation,
@@ -1529,7 +1510,6 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         self.brain.frontal.teaching_mode = True
         self.brain.frontal.teaching_topic = topic
 
-        self.learner.pause()
         self.inner_life.pause()
 
     def exit_teaching_mode(self) -> None:  # noqa: V105 — wired via mind.py + genesis_cli.py
@@ -1541,7 +1521,6 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         self.brain.frontal.teaching_mode = False
         self.brain.frontal.teaching_topic = ""
 
-        self.learner.resume()
         # Inner life and volition resume once the user goes quiet —
         # exiting teaching mid-conversation shouldn't flood the
         # exchange with stray urges.
@@ -1551,8 +1530,8 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
         """Enter a focused question-answer session (/teach-questions).
 
         She asked; the user is answering. Takes the same posture
-        teaching mode does — the autonomous learner and inner life
-        pause so the exchange is the only thing she is doing, and
+        teaching mode does — inner life
+        pauses so the exchange is the only thing she is doing, and
         volition stays held while questions are out. The question's
         target concept borrows the lesson-scope filter: her inline
         curiosity stays on what the exchange is about (follow-up
@@ -1591,7 +1570,6 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
             self.brain.frontal.executive.switch_task(topic or "answering questions")
         except Exception as e:  # noqa: BLE001 — task-set is advisory
             logger.debug(f"executive task switch failed: {e}")
-        self.learner.pause()
         self.inner_life.pause()
         self._suppress_volition = True
         # Someone is answering her questions — the alert, attentive
@@ -1616,8 +1594,6 @@ class ConversationMixin:  # noqa: V102 — wired via mind.py (Mind inherits Conv
             self.brain.frontal.executive.switch_task(getattr(self, "_prior_qa_task", "") or "idle")
         except Exception as e:  # noqa: BLE001
             logger.debug(f"executive task restore failed: {e}")
-        if not self._is_teaching:
-            self.learner.resume()
         # Suppression and inner life release on the usual quiet
         # window — an exit mid-exchange shouldn't flood the turn.
         self._resume_inner_life()

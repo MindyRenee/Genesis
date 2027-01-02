@@ -154,7 +154,6 @@ if TYPE_CHECKING:
     from Self_World.Python.cerebellum.predictive import Prediction
     from Self_World.Python.cerebellum.predictive import PredictionError as PCPredictionError
     from Self_World.Python.frontal_lobe.assessment import AnswerAssessment
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
     from Self_World.Python.frontal_lobe.reasoning import UserModel
     from Self_World.Python.insula.system_monitor import SystemMonitor
     from Self_World.Python.limbic_system.emotional_regulator import EmotionalRegulator
@@ -578,12 +577,6 @@ class FrontalLobe:
         # the cognition engine works standalone in tests.
         self.system_monitor: SystemMonitor | None = None  # set by Mind after creation
 
-        # Gap-to-learning callback — set by Mind after creation.
-        # When it detects "I don't know what 'X' is", this callback
-        # feeds X to the autonomous learner so it can look it up and
-        # remember it. Optional (None by default) for standalone tests.
-        self.on_gap_detected: Callable[[str], None] | None = None  # set by Mind after creation
-
         # When the metacognitive router detects a natural-language
         # command ("go to sleep", "wake up"), this callback invokes
         # the corresponding Mind-level action. Optional (None by
@@ -961,11 +954,6 @@ class FrontalLobe:
             data_dir=data_dir,
             semantic_memory=self.semantic_memory,
         )
-
-        # Autonomous learner — injected by Mind after creation.
-        # Used by _get_recent_learning() to access Wikipedia/GitHub
-        # learning topics. Set via set_autonomous_learner().
-        self._autonomous_learner: AutonomousLearner | None = None
 
         # Self-report provider — injected by Mind after creation.
         # Used by the metacognitive router to retrieve proposals,
@@ -2578,32 +2566,16 @@ class FrontalLobe:
         """Compose a natural-language summary of recent learning.
 
         Extracts topics from:
-        1. Autonomous learner's recent Wikipedia/GitHub learning
-           (titles and concepts learned)
-        2. Self-directed learner's recent events (concepts involved
+        1. Self-directed learner's recent events (concepts involved
            in inferences, definitions, corrections)
+        2. Working memory — active slots and recent turn topics
 
         Returns semantic content (topic names), not raw log entries.
         The caller renders it through the language engine once.
         """
         topics: list[str] = []
 
-        # 1. Autonomous learner — Wikipedia/GitHub topics
-        try:
-            al = getattr(self, "_autonomous_learner", None)
-            if al is not None and hasattr(al, "get_recent_learning"):
-                for result in al.get_recent_learning(5):
-                    # result.title is the article/repo title
-                    if result.title and result.title not in topics:
-                        topics.append(result.title)
-                    # result.concepts_learned are the new concepts
-                    for c in (result.concepts_learned or [])[:3]:
-                        if c and c not in topics:
-                            topics.append(c)
-        except Exception as e:  # noqa: BLE001
-            logger.warning(f"autonomous learner recent learning failed: {e}")
-
-        # 2. Self-directed learner — inferences, definitions, corrections
+        # 1. Self-directed learner — inferences, definitions, corrections
         try:
             if hasattr(self, "self_learner") and self.self_learner is not None:
                 for event in self.self_learner.get_recent_events(5):
@@ -2613,7 +2585,7 @@ class FrontalLobe:
         except Exception as e:  # noqa: BLE001
             logger.warning(f"self_learner recent events failed: {e}")
 
-        # 3. Working memory — active slots and recent turn topics
+        # 2. Working memory — active slots and recent turn topics
         try:
             wm = getattr(self.memory, "working_memory", None)
             if wm is not None:
@@ -2850,15 +2822,6 @@ class FrontalLobe:
                     resolved=False,
                 ),
             )
-
-    def set_autonomous_learner(self, learner: AutonomousLearner) -> None:  # noqa: V105 — wired via mind.py
-        """Inject the autonomous learner for recent-learning queries.
-
-        The autonomous learner is created by Mind after the cognition
-        engine. This wires it in so _get_recent_learning() can access
-        Wikipedia/GitHub learning topics.
-        """
-        self._autonomous_learner = learner
 
     def _observe_life_event_temporal(self, event) -> None:
         """Feed a recorded life event into temporal reasoning.
@@ -4142,22 +4105,6 @@ class FrontalLobe:
         # "X is a Y", it adds that to its concept network.
         learning_events = self.self_learner.learn_from_input(user_input)
 
-        # ── 0.6 Social & perceptual learning — the autonomous learner ──
-        # observes the user too: concepts they demonstrate enter at
-        # observational-learning confidence (the mirror-neuron
-        # channel), and the utterance shapes her perceptual
-        # categories bottom-up. Both run on the learner's own
-        # network; failures never block the turn.
-        al = getattr(self, "_autonomous_learner", None)
-        if al is not None:
-            try:
-                al.learn_from_observation(user_input, taught=self.teaching_mode)
-                al.perceptual_learning(user_input)
-            except Exception as e:  # noqa: BLE001
-                logger.debug(
-                    f"frontal_lobe.prefrontal._think_comprehend_and_predict.observe: {e!r}"
-                )
-
         # ── 0.5 Language acquisition — statistical learning from input ──
         # Track transitional probabilities, segment words, and chunk
         # common multi-word units from the raw input stream. This is the
@@ -4270,8 +4217,8 @@ class FrontalLobe:
     def _active_concept_names(self, limit: int) -> list[str]:
         """Top-``limit`` concept-network names by activation.
 
-        Snapshot the concepts dict first: the autonomous learner runs
-        in a background thread and can add concepts between ticks,
+        Snapshot the concepts dict first: background writers can add
+        concepts between ticks,
         which would raise "dictionary changed size during iteration".
         """
         concepts_snapshot = self.network.iter_concepts()
@@ -5724,9 +5671,8 @@ class FrontalLobe:
     ) -> str:
         """Compose a response for a detected knowledge gap.
 
-        Builds a gap Thought from semantic fragments and queues unknown
-        topics for autonomous acquisition. Source lookup stays outside the
-        latency-sensitive conversation path.
+        Builds a gap Thought from semantic fragments. Source lookup
+        stays outside the latency-sensitive conversation path.
         """
         # Build reasoning fragments from the concept network
         # so the vocabulary can compose a natural response.
@@ -5753,11 +5699,6 @@ class FrontalLobe:
             },
         )
         response = self.language.render(gap_thought, hedge_emotion)
-        # Feed unknown topics to the autonomous learner so it
-        # can look them up and remember them. This closes the
-        # loop: gap detected → queued for learning → definition
-        # acquired → gap filled for next time.
-        self._queue_unknown_topics_for_learning(filtered_topics)
         return response
 
     def _build_gap_reasoning(self, topic: str, gap_description: str) -> list[str]:
@@ -5893,27 +5834,6 @@ class FrontalLobe:
                 perception.topics[0] if perception.topics else "",
             )
         return response, answer_assessment
-
-    def _queue_unknown_topics_for_learning(self, topics: list[str]) -> None:
-        """Feed topics it doesn't know to the autonomous learner.
-
-        For each topic that doesn't exist as a concept or lacks a
-        definition, queue it for the autonomous learner to look up
-        from Wikipedia/institutional sources when it's idle.
-        """
-        if not self.on_gap_detected:
-            return
-        for topic in topics:
-            topic = topic.lower().strip()
-            if not topic:
-                continue
-            concept = self.network.get_concept(topic)
-            if concept is None:
-                # Completely unknown — queue for learning
-                self.on_gap_detected(topic)
-            elif not concept.properties.get("definition"):
-                # Exists but no definition — queue for learning
-                self.on_gap_detected(topic)
 
     def _think_store_and_track(
         self,

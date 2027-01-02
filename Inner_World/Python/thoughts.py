@@ -211,10 +211,10 @@ class SpontaneousThought:
         """True if this thought's content originates in sleep.
 
         This is *not* the same question as :attr:`is_dream`, which means
-        "generated while asleep". The distinction matters because the
-        autonomous learner is fed from thought topics, and the codebase's
-        stated invariant is that dream material never becomes a learning
-        goal — dreams produce affective impressions, not prefrontal goals.
+        "generated while asleep". The distinction matters because dream
+        material renders as reflection, not report — and the codebase's
+        stated invariant is that dream material never becomes a goal:
+        dreams produce affective impressions, not prefrontal goals.
         Overloading ``is_dream`` as that filter let waking reflections on
         dream residues ("I was dreaming about...") through, contradicting
         the invariant those comments assert.

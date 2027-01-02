@@ -363,11 +363,11 @@ Impulse magnitude: no fixed limit
 Python modules that send dopamine impulses:
     - limbic_system/emotional_regulator.py: reward, motivation, novelty,
       engagement, pleasure, joy, social warmth
-    - basal_ganglia/td.py + consumers (autonomous.py, prefrontal.py,
+    - basal_ganglia/td.py + consumers (prefrontal.py,
       memory_store.py): reward prediction error via get_dopamine_signal()
     - vision.py: recognition/salience reward
     - parietal_lobe/agency.py, cerebellum/predictive.py,
-      frontal_lobe/autonomous.py, sleep/wake_cycle.py: domain events
+      sleep/wake_cycle.py: domain events
 
 Python modules that read dopamine:
     - limbic_system/emotion.py: maps to EmotionalState (valence, arousal)

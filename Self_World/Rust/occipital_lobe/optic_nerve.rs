@@ -773,6 +773,11 @@ const LIVE_NERVE_PROBE_MS: u64 = 300;
 /// next life re-creates the nerve under the same name.
 const NERVE_NAME_CHECK_MS: u64 = 2_000;
 
+/// Interval between sleep-phase checks inside the publish loop. The
+/// phase lives in the persisted core state, one byte away — a cheap
+/// `pread` on this cadence is noise next to a frame publish.
+const SLEEP_PHASE_CHECK_MS: u64 = 500;
+
 /// The socket the eye opens absent a `GENESIS_CAMERA` override —
 /// and the fallback when an exhausted override names another
 /// device: a working eye beats the preferred dead one.
@@ -1318,6 +1323,15 @@ fn eye_life(shm_name: &str, camera_path: &str, stop: &AtomicBool, owns_nerve: &A
     let mut errors = 0u32;
     let mut stalls = 0u32;
     let mut name_check = Instant::now();
+
+    // The body's sleep phase, read straight from the persisted core
+    // state — the eye needs no wire of its own to know when to close.
+    // Absent or unreadable state means "awake": the lid stays open.
+    let state_path = std::env::var_os("GENESIS_DATA_DIR")
+        .map(|dir| std::path::PathBuf::from(dir).join("core_state.bin"));
+    let mut phase_check = Instant::now();
+    let mut sleeping = false;
+    let mut stream_resting = false;
     loop {
         if stop.load(Ordering::Relaxed) {
             break;
@@ -1338,6 +1352,33 @@ fn eye_life(shm_name: &str, camera_path: &str, stop: &AtomicBool, owns_nerve: &A
                 break;
             }
         }
+
+        // Sleep closes the eye: while the phase is NREM or REM the
+        // limb stops the stream entirely — STREAMOFF rests the sensor
+        // rather than filling buffers nobody reads — and publishes
+        // nothing. The next `next()` on waking re-queues every buffer
+        // and STREAMONs on its own. A failed stop degrades to a
+        // closed lid over a live sensor: still nothing published.
+        if phase_check.elapsed() >= Duration::from_millis(SLEEP_PHASE_CHECK_MS) {
+            phase_check = Instant::now();
+            sleeping = state_path
+                .as_deref()
+                .and_then(crate::infrastructure::mmap_state::peek_emergent_phase)
+                .is_some_and(MentalPhase::is_sleep);
+            if sleeping && !stream_resting {
+                stream_resting = true;
+                let _ = stream.stop();
+                eprintln!("[genesis] eye: sleep phase — eye closed");
+            } else if !sleeping && stream_resting {
+                stream_resting = false;
+                eprintln!("[genesis] eye: waking — eye open");
+            }
+        }
+        if sleeping {
+            thread::sleep(Duration::from_millis(200));
+            continue;
+        }
+
         let base = shmem.as_ptr();
 
         let (buf, meta) = match stream.next() {

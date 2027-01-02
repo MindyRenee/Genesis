@@ -325,29 +325,6 @@ class VolitionConfig:
                     "idle_seconds": 0.02,
                 },
             ),
-            # Learn urge — it cognitively decides to learn. This
-            # puts its autonomous learning under volition control
-            # rather than running it as a continuous background loop.
-            # The urge builds from curiosity (it wants to understand
-            # something), idle time (it has nothing pressing), and
-            # concept growth (new material to integrate). When it
-            # crosses threshold, it grants the autonomous learner
-            # permission to acquire one new topic. Between fires, the
-            # learner is volition-gated — it can still process urgent
-            # topics (from conversation gaps) and consolidate memories,
-            # but doesn't autonomously fetch new Wikipedia topics.
-            # This makes learning a cognitive choice, not a reflex.
-            UrgeConfig(
-                name="learn",
-                threshold=0.60,
-                growth=0.0006,  # builds steadily — learning is core
-                decay=0.0003,
-                stimuli={
-                    "curiosity": 0.05,  # curious → wants to learn
-                    "idle_seconds": 0.03,  # idle → time to learn
-                    "concept_growth": 0.03,  # new concepts → integrate
-                },
-            ),
             # Manual-tending urge — changes to her own man pages wait
             # in her review queue (man_review) rather than installing
             # silently. The urge builds while pending changes sit
@@ -386,55 +363,6 @@ class VolitionConfig:
                     "chem_adenosine": -0.008,  # sleep pressure suppresses
                     "chem_cortisol": -0.005,  # stress narrows to survival
                     "chem_crh": -0.005,
-                },
-            ),
-            # Act urge — it feels like doing something with its tools.
-            # Unlike the fixed-purpose urges (draw paints, learn
-            # reads a source), this one fires the ActingLoop: it forms
-            # an intention from its own state — a curiosity gap it can
-            # fill, an agency topic from its train of thought, a
-            # directory it hasn't looked at, a measurement it hasn't
-            # taken — plans a short chain of tool calls under a
-            # capability policy, and observes what comes back. This is
-            # the plan → act → observe loop the other urges gesture
-            # at; it turns volition into open-ended action.
-            UrgeConfig(
-                name="act",
-                threshold=0.68,
-                growth=0.0005,
-                decay=0.0003,
-                stimuli={
-                    # Information gap (Lowenstein 1994): curiosity is
-                    # the discomfort between what she knows and wants
-                    # to know — the precondition for seeking.
-                    "open_problems": 0.04,
-                    "curiosity": 0.04,
-                    "boredom": 0.03,  # understimulation → foraging
-                    # Dopaminergic incentive salience: midbrain DA
-                    # fires to information prediction errors —
-                    # unexpected information is its own reward
-                    # (Litwin-Kumar et al. 2017). Tonic level here is
-                    # the wanting-for-novelty channel.
-                    "chem_dopamine": 0.03,
-                    # LC-NE adaptive gain (Aston-Jones & Cohen 2005):
-                    # moderate tonic NE biases toward disengagement
-                    # and exploration; the inverted-U's high end is
-                    # handled by threat gating, not this urge.
-                    "chem_norepinephrine": 0.02,
-                    # Basal forebrain ACh: attentional effort rises
-                    # when performance falls short of goals — the
-                    # effort channel of directed exploration.
-                    "chem_acetylcholine": 0.015,
-                    # EEG exploratory-wake signature: broad,
-                    # un-consolidated attention (volition.
-                    # _explore_wave_signal) — the state in which
-                    # sampling a new patch is cheap.
-                    "wave_explore": 0.08,
-                    "idle_seconds": 0.02,
-                    "sustained_activity": 0.02,
-                    # Sleep pressure suppresses foraging — shaped
-                    # adenosine excess above the drowsy floor.
-                    "adenosine_level": -0.06,
                 },
             ),
             # Safeguard urge — defensive drive. Unlike appetitive
@@ -495,6 +423,27 @@ class VolitionConfig:
                 stimuli={
                     "open_problems": 0.05,  # unfinished problems pull
                     "curiosity": 0.02,  # she thinks about them
+                },
+            ),
+            # Study urge — she feels the pull of queued knowledge
+            # gaps. Object-directed like research: growth is zero, so
+            # the urge can only accumulate while the self-directed
+            # learner holds study targets (reflection-flagged gaps,
+            # insights). Each firing is one bounded reading: take a
+            # target, query her sources — man pages, WordNet,
+            # Wikipedia, the disk cache, all offline-aware — and learn
+            # what the text actually says through the same
+            # fact-extraction path conversation uses. Three queued
+            # gaps saturate the pull.
+            UrgeConfig(
+                name="study",
+                threshold=0.70,
+                growth=0.0,  # desire needs an object — no idle growth
+                decay=0.0004,
+                stimuli={
+                    "study_targets": 0.08,  # queued gaps pull
+                    "curiosity": 0.02,  # she thinks about them
+                    "chem_acetylcholine": 0.004,  # encoding-ready cortex
                 },
             ),
         )

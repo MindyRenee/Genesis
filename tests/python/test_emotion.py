@@ -1509,16 +1509,16 @@ def test_own_effort_still_tags_cpu_not_environment() -> None:
 # ======================================================================
 # Disconnected sensors
 #
-# Genesis ships with CPU load and silicon temperature disconnected: those
-# thresholds were calibrated against other hardware and read ordinary
-# work on this machine as strain, which then drove cortisol. A
-# miscalibration is indistinguishable from distress to the layer above,
-# so the sensor is dropped instead of trusted.
+# GENESIS_DISCONNECTED_SENSORS names body channels withheld from the
+# regulatory read — the operator's recourse for a deployment where a
+# sensor lies, since a miscalibration is indistinguishable from
+# distress to the layer above. The shipped default connects every
+# channel; these tests cover the withheld path explicitly.
 #
-# These cover that path. The suite-wide `connected_sensors` fixture
-# pins the opposite configuration, because the rest of the body layer's
-# logic is only observable with readings present — so without these,
-# the disconnected branch would be the untested default.
+# The suite-wide `connected_sensors` fixture pins every channel
+# connected, because the rest of the body layer's logic is only
+# observable with readings present — so without these, the
+# disconnected branch would be the untested path.
 # ======================================================================
 
 

@@ -92,9 +92,13 @@ logger = logging.getLogger(__name__)
 # not listed keeps working — memory pressure, daemon connectivity,
 # response latency, and the rest of the body layer are untouched.
 #
-# The sensors disconnected out of the box. See the note above: these
-# were calibrated against other hardware and misread this machine.
-DEFAULT_DISCONNECTED_SENSORS = "cpu_usage,cpu_temp_c"
+# Nothing is withheld out of the box — her body reads what the
+# machine actually reports: the daemon's coretemp die reading and
+# her own process-tree CPU via psutil are true signals on this
+# hardware. GENESIS_DISCONNECTED_SENSORS remains the operator's
+# recourse for a deployment where a channel genuinely lies — name
+# the sensors to withhold and they report neutral, not wrong.
+DEFAULT_DISCONNECTED_SENSORS = "none"
 
 # Parsed once per distinct raw value rather than once per call.
 # `sensor_connected` sits on the body-update path, so the parse is
@@ -1471,23 +1475,10 @@ class EmotionalRegulator:
         self.config = config if config is not None else EmotionalConfig()
         self._get_pending_proposals: Callable[[], int] | None = None
         self._proposal_triage: Callable[[], list[int]] | None = None
-        # Throttle callbacks — when she detects sustained CPU stress
-        # from her own learning activity, she slows herself down.
-        # This is self-regulation: she feels the stress and reduces
-        # the cause, rather than just treating the symptoms with
-        # neurochemical impulses.
-        self._throttle_callback: Callable[[], None] | None = None
-        self._unthrottle_callback: Callable[[], None] | None = None
-        self._is_throttled = False
         # Felt-state shift notifier — fired when the dominant emotion
         # label changes between regulation steps (KIND_FELT on the wire).
         self._on_felt_shift: Callable[[str], None] | None = None
         self._last_felt_label: str | None = None
-        # Track how many consecutive CPU-stress detections we've seen.
-        # Only throttle after sustained stress (not a single spike),
-        # and unthrottle after sustained recovery.
-        self._cpu_streak = 0
-        self._cpu_recover_streak = 0
 
         # Rest tracking — the mind calls notify_rest_ended() when
         # meditation or sleep ends, so the regulator knows the last
@@ -1646,22 +1637,6 @@ class EmotionalRegulator:
         reduce, not just label.
         """
         self._proposal_triage = triage
-
-    def set_throttle_callbacks(
-        self,
-        throttle: Callable[[], None],
-        unthrottle: Callable[[], None],
-    ) -> None:
-        """Provide callbacks to throttle/unthrottle the autonomous learner.
-
-        When the regulator detects sustained CPU stress from her own
-        learning activity, it calls `throttle` to slow the learner
-        down. When CPU stress recedes, it calls `unthrottle` to resume
-        normal speed. This is self-regulation: she feels the stress and
-        reduces the cause rather than just treating symptoms.
-        """
-        self._throttle_callback = throttle
-        self._unthrottle_callback = unthrottle
 
     def set_felt_callback(self, on_felt: Callable[[str], None]) -> None:
         """Provide a callback fired when the dominant emotion label shifts.
@@ -2094,13 +2069,6 @@ class EmotionalRegulator:
     def _regulate_interoception(self, actions: list[str]) -> None:
         """Check her own internal (computational) state for stress causes.
 
-        When she detects sustained CPU stress from her own learning
-        activity, she throttles the autonomous learner — slowing it
-        down to reduce the cause of the stress, not just treating the
-        symptoms with neurochemical impulses. This is self-regulation
-        in the truest sense: she feels the stress, identifies the
-        cause (her own activity), and reduces it.
-
         When the computed stress level exceeds the regulation
         threshold, she also applies neurochemical regulation —
         lowering cortisol and boosting calming chemicals. This is
@@ -2114,16 +2082,6 @@ class EmotionalRegulator:
             self._last_cause = "interoception_daemon"
         elif state.cpu_usage > 80:
             self._last_cause = "interoception_cpu"
-            # Self-regulation: throttle the learner after sustained
-            # CPU stress (3 consecutive detections = ~24s at 8s
-            # intervals). A single spike doesn't trigger throttling
-            # — only sustained stress does, to avoid oscillation.
-            self._cpu_streak += 1
-            self._cpu_recover_streak = 0
-            if self._cpu_streak >= 3 and not self._is_throttled and self._throttle_callback:
-                self._throttle_callback()
-                self._is_throttled = True
-                actions.append("slowing down my learning to reduce CPU stress")
         elif state.memory_usage > 85:
             self._last_cause = "interoception_memory"
         elif state.latency_observed and state.last_response_latency > max(
@@ -2159,24 +2117,6 @@ class EmotionalRegulator:
                 self._last_cause = "interoception_regulation"
 
         self._vagal_settle(state, actions)
-
-        # Unthrottle when CPU stress has receded for sustained period
-        if state.cpu_usage <= 60 and self._is_throttled:
-            self._cpu_recover_streak += 1
-            self._cpu_streak = 0
-            if self._cpu_recover_streak >= 3 and self._unthrottle_callback:
-                self._unthrottle_callback()
-                self._is_throttled = False
-                actions.append("resuming normal learning pace — CPU recovered")
-        elif state.cpu_usage <= 60:
-            self._cpu_recover_streak = 0
-        elif state.cpu_usage <= 80:
-            # Moderate CPU (60 < usage <= 80): neither sustained
-            # stress nor sustained recovery. Reset both streaks so
-            # a brief moderate period between spikes doesn't count
-            # toward the sustained-stress threshold.
-            self._cpu_streak = 0
-            self._cpu_recover_streak = 0
 
     def _vagal_settle(self, state, actions: list[str]) -> None:
         """The parasympathetic arm — the calm counterpart to the

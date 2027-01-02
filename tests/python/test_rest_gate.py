@@ -297,11 +297,11 @@ def test_resume_background_holds_during_hypnagogia():
         mind.inner_life._hypnagogic = HypnagogicState(progress=0.5)
         assert mind.is_hypnagogic and mind.is_resting
 
-        mind.learner.pause()
+        mind.brain.frontal.self_learner.pause()
         mind.inner_life.pause()
         mind._resume_background()
 
-        assert mind.learner._paused, "learner stays held through the descent"
+        assert mind.brain.frontal.self_learner._paused, "learner stays held through the descent"
         assert not mind.inner_life._paused, "inner life resumes — it owns the descent"
         assert mind._suppress_volition, "volition stays held through the descent"
 
@@ -311,13 +311,13 @@ def test_resume_background_releases_after_descent_aborts():
     with tempfile.TemporaryDirectory() as data_dir:
         mind = _full_mind(data_dir)
         mind._last_interaction_time = 0.0  # conversation focus elapsed
-        mind.learner.pause()
+        mind.brain.frontal.self_learner.pause()
         mind.brain.frontal.self_learner.pause()
         mind._suppress_volition = True
 
         mind._resume_background()
 
-        assert not mind.learner._paused
+        assert not mind.brain.frontal.self_learner._paused
         assert not mind.brain.frontal.self_learner._paused
         assert not mind._suppress_volition
 

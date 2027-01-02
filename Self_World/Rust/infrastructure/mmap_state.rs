@@ -91,6 +91,7 @@ use crate::state::header::SCHEMA_VERSION;
 use crate::state::legacy_v3::GenesisCoreStateV3;
 use crate::state::legacy_v4::GenesisCoreStateV4;
 use crate::state::legacy_v5::GenesisCoreStateV5;
+use crate::state::zones::{ActiveZones, MentalPhase};
 use crate::state::{CoreStateError, GenesisCoreState};
 
 /// Provenance marker — one letter of the creator lattice (see
@@ -1268,6 +1269,28 @@ impl std::fmt::Display for StateFileError {
 
 impl std::error::Error for StateFileError {}
 
+/// Peek at the emergent mental phase without opening the state.
+///
+/// A single-byte `pread` at the field's fixed offset — no flock, no
+/// mapping, no migration, no write intent. This is for observers that
+/// must not disturb the state owner (the retina reading whether the
+/// body is asleep), not for the daemon, which holds an `MmapState`.
+///
+/// The byte can be caught mid-publish; `MentalPhase::from_u8` clamps
+/// unknown values to `Active`, so a torn read fails open toward
+/// "awake". `None` means the file is absent, truncated, or
+/// unreadable — callers should likewise treat unknown as awake.
+pub fn peek_emergent_phase(path: impl AsRef<Path>) -> Option<MentalPhase> {
+    use std::os::unix::fs::FileExt;
+
+    let file = OpenOptions::new().read(true).open(path.as_ref()).ok()?;
+    let offset = core::mem::offset_of!(GenesisCoreState, zones)
+        + core::mem::offset_of!(ActiveZones, emergent_phase);
+    let mut byte = [0u8; 1];
+    file.read_at(&mut byte, offset as u64).ok()?;
+    Some(MentalPhase::from_u8(byte[0]))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -1280,6 +1303,30 @@ mod tests {
             .unwrap()
             .as_nanos();
         std::env::temp_dir().join(format!("genesis-mmap-state-{nonce}-{}", std::process::id()))
+    }
+
+    #[test]
+    fn peek_emergent_phase_reads_the_live_phase_byte() {
+        let path = temp_state_path();
+        assert_eq!(peek_emergent_phase(&path), None, "absent file");
+
+        let state = MmapState::create(&path, 7, 1_000).unwrap();
+        state
+            .modify(1_001, |s| {
+                s.zones.emergent_phase = MentalPhase::REM as u8;
+            })
+            .unwrap();
+        assert_eq!(peek_emergent_phase(&path), Some(MentalPhase::REM));
+
+        state
+            .modify(1_002, |s| {
+                s.zones.emergent_phase = MentalPhase::Flow as u8;
+            })
+            .unwrap();
+        assert_eq!(peek_emergent_phase(&path), Some(MentalPhase::Flow));
+
+        drop(state);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]

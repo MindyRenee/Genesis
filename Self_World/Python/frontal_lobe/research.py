@@ -355,6 +355,7 @@ class ResearchWorkbench:
             "lhs": lhs,
             "op": op,
             "rhs": rhs,
+            "var": var,
             "detail": verdict.detail,
         }
         if verdict.status == "verified":

@@ -1,7 +1,6 @@
 """Self-directed learning — Genesis improving its own knowledge.
 
-Unlike the AutonomousLearner (which fetches from external sources like
-Wikipedia), this module helps Genesis learn from what it *already
+This module helps Genesis learn from what she *already
 knows* through reasoning, inference, and conversation.
 
 ## The gap this fills
@@ -39,8 +38,6 @@ This module provides five learning mechanisms:
 - **SelfAssessment** identifies gaps → this module fills them
 - **FrontalLobe** routes user input → this module extracts facts
 - **FrontalLobe** handles corrections → this module updates knowledge
-- **AutonomousLearner** fetches external content → this module infers
-  new relationships from what was learned
 - **Curiosity** generates questions → this module can answer
   some of them through inference
 

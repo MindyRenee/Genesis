@@ -20,9 +20,7 @@ def _fixture(root: Path) -> Path:
         arch / "language_space.npz",
         keys=np.array(["word:genesis", "concept:genesis", "word:other", "edge:a:b"]),
         kinds=np.array(["word", "concept", "word", "edge"]),
-        points=np.array(
-            [[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [9.0, 9.0, 9.0], [5.0, 5.0, 5.0]]
-        ),
+        points=np.array([[0.0, 0.0, 0.0], [0.1, 0.0, 0.0], [9.0, 9.0, 9.0], [5.0, 5.0, 5.0]]),
         salience=np.array([0.5, 0.9, 0.1, 0.2]),
         reach=np.array([1.0] * 4),
         plasticity=np.array([1.0] * 4),

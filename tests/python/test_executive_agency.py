@@ -1,10 +1,6 @@
 """Tests for persistent executive ownership of autonomous actions."""
 
-from pathlib import Path
-from tempfile import TemporaryDirectory
-
 from Self_World.Python.frontal_lobe.executive import ExecutiveFunction
-from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
 
 
 def test_executive_intention_survives_failed_episode() -> None:
@@ -46,42 +42,6 @@ def test_executive_completes_grounded_success() -> None:
     assert executive.active_intention is None
 
 
-def test_acting_loop_registers_with_existing_executive() -> None:
-    from Outer_World.Python.tools.framework import ToolRegistry
-    from Self_World.Python.frontal_lobe.agency import ActingLoop
-
-    class CountingExecutive(ExecutiveFunction):
-        def __init__(self) -> None:
-            super().__init__()
-            self.form_calls = 0
-
-        def form_intention(self, *args, **kwargs):
-            self.form_calls += 1
-            return super().form_intention(*args, **kwargs)
-
-    with TemporaryDirectory() as tmp:
-        data = Path(tmp) / "data"
-        repo = Path(tmp) / "repo"
-        data.mkdir()
-        repo.mkdir()
-        executive = CountingExecutive()
-        loop = ActingLoop(
-            network=ConceptNetwork(),
-            tools=ToolRegistry(),
-            data_dir=str(data),
-            project_root=str(repo),
-            offline=True,
-            get_agency_topic=lambda: "photosynthesis",
-            executive=executive,
-        )
-        result = loop.act_once()
-        assert result is not None
-        assert result.executive_intention is not None
-        assert result.executive_intention.objective == "learn:photosynthesis"
-        assert executive.intentions
-        assert executive.form_calls == 1
-
-
 def test_executive_round_trips_persistent_intentions() -> None:
     executive = ExecutiveFunction()
     intention = executive.form_intention(
@@ -109,40 +69,6 @@ def test_executive_round_trips_persistent_intentions() -> None:
     assert saved.status == "pending"
     assert saved.attempts == 1
     assert saved.last_observation == "blocked"
-
-
-def test_acting_loop_arbitrates_existing_objective(tmp_path) -> None:
-    """A stronger unfinished objective is selected over a fresh probe."""
-    from Self_World.Python.frontal_lobe.agency import ActingLoop, Intention
-
-    executive = ExecutiveFunction()
-    prior = executive.form_intention(
-        "learn:prior-topic",
-        reason="curiosity",
-        priority=0.95,
-        confidence=0.95,
-        expected_outcome="knowledge or relationships updated",
-    )
-    loop = ActingLoop(
-        network=ConceptNetwork(),
-        curiosity=None,
-        learner=None,
-        data_dir=str(tmp_path),
-        project_root=str(tmp_path),
-        offline=True,
-        executive=executive,
-    )
-
-    candidate = Intention("observe", "growth_ledger.jsonl", "wander")
-    loop._register_intention(candidate)
-    selected = loop._activate_executive_intention(candidate)
-
-    assert selected is prior
-    assert selected.status == "active"
-    decoded = loop._intention_from_executive(selected)
-    assert decoded is not None
-    assert decoded.kind == "learn"
-    assert decoded.target == "prior-topic"
 
 
 def test_advisory_internal_signal_is_persistent_but_not_actuator_action() -> None:

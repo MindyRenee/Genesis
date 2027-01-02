@@ -257,8 +257,9 @@ class ConsolidationMixin:
             "awareness": ["python:perception", "python:perception.Perception"],
             "mind": ["python:mind", "python:mind.Mind"],
             "learning": [
-                "python:autonomous_learner",
-                "python:autonomous_learner.AutonomousLearner",
+                "python:learning",
+                "python:learning.SelfDirectedLearner",
+                "python:concept_learner",
             ],
             "curiosity": ["python:curiosity", "python:curiosity.Curiosity"],
             "reflection": ["python:reflection", "python:reflection.Reflection"],

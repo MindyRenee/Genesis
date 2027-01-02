@@ -660,59 +660,122 @@ fn main() {
             tl.advance_neuro(&mmap);
         }
 
-        // ── Autonomous memory + sensing (LTM first, then TickLoop:
-        // same order as the IPC path, both try_lock) ──
-        let mut ltm_guard = match ltm.try_lock() {
-            Ok(g) => g,
-            Err(_) => {
-                // IPC owns LTM (physiology already advanced above) —
-                // or it is refractory, which clears when the
-                // in-flight signal finishes.
-                continue;
-            }
-        };
-        let mut tl = match tick_loop.try_lock() {
-            Ok(tl) => tl,
-            Err(_) => {
-                // Mind driving — the LTM guard drops by scope end.
-                continue;
-            }
-        };
-        // The mind may have returned while we acquired locks.
-        if !tl.mind_lease_expired() {
-            continue;
-        }
-        // LTMStore derefs through the MutexGuard; the granular
-        // TickLoop methods take `&mut LtmStore`.
-        let ltm_store: &mut LtmStore = &mut ltm_guard;
+        // ── Autonomous memory (LTM first, then TickLoop — the IPC
+        // path's claim order, both try_lock) ──
+        // Each phase takes the pair for its own duration only. These
+        // gates fire independently, and a single shared hold meant a
+        // slow pass — a long dream, a big consolidation — queued every
+        // mind-driven command behind the *sum* of all of them. Per-phase
+        // scopes bound the stall to the slowest single pass and let
+        // mind commands land between phases.
+
         // Consolidation is self-gating (plasticity, overwhelm, empty
         // STM) — call whenever autonomous and let it decide.
-        tl.consolidate(&mmap, &stm, ltm_store);
-        if assoc_gate.due(now_ms) {
-            if tl.associate(&mmap, ltm_store) > 0 {
+        if let (Ok(mut ltm_guard), Ok(mut tl)) = (ltm.try_lock(), tick_loop.try_lock())
+            && tl.mind_lease_expired()
+        {
+            // LTMStore derefs through the MutexGuard; the granular
+            // TickLoop methods take `&mut LtmStore`.
+            let ltm_store: &mut LtmStore = &mut ltm_guard;
+            let t0 = std::time::Instant::now();
+            tl.consolidate(&mmap, &stm, ltm_store);
+            let elapsed = t0.elapsed();
+            if elapsed > Duration::from_millis(500) {
+                eprintln!(
+                    "[genesis] autonomous consolidate took {elapsed:?} — mind commands queued behind it"
+                );
+            }
+        }
+
+        if assoc_gate.due(now_ms)
+            && let (Ok(mut ltm_guard), Ok(mut tl)) = (ltm.try_lock(), tick_loop.try_lock())
+            && tl.mind_lease_expired()
+        {
+            let ltm_store: &mut LtmStore = &mut ltm_guard;
+            let t0 = std::time::Instant::now();
+            let new_associations = tl.associate(&mmap, ltm_store);
+            let elapsed = t0.elapsed();
+            if elapsed > Duration::from_millis(500) {
+                eprintln!(
+                    "[genesis] autonomous associate took {elapsed:?} ({new_associations} new bridges) — mind commands queued behind it"
+                );
+            }
+            if new_associations > 0 {
                 assoc_gate.demand();
             } else {
                 assoc_gate.relax();
             }
         }
+
         // Dream only when sleeping — the body's own phase is the gate,
         // so waking autonomous never dreams. REM snaps the gate fast;
         // NREM drifts it sparse; waking relaxes it toward its ceiling.
         if dream_gate.due(now_ms) {
             use genesis::state::MentalPhase;
-            let sleeping = phase.is_some_and(|p| p == MentalPhase::NREM || p == MentalPhase::REM);
+            let sleeping = phase.is_some_and(MentalPhase::is_sleep);
             if sleeping {
-                tl.dream(&mmap, ltm_store);
-                if phase == Some(MentalPhase::REM) {
-                    dream_gate.demand();
-                } else {
-                    dream_gate.relax();
+                if let (Ok(mut ltm_guard), Ok(mut tl)) = (ltm.try_lock(), tick_loop.try_lock())
+                    && tl.mind_lease_expired()
+                {
+                    let ltm_store: &mut LtmStore = &mut ltm_guard;
+                    let t0 = std::time::Instant::now();
+                    tl.dream(&mmap, ltm_store);
+                    let elapsed = t0.elapsed();
+                    if elapsed > Duration::from_millis(500) {
+                        eprintln!(
+                            "[genesis] autonomous dream took {elapsed:?} — mind commands queued behind it"
+                        );
+                    }
+                    if phase == Some(MentalPhase::REM) {
+                        dream_gate.demand();
+                    } else {
+                        dream_gate.relax();
+                    }
                 }
             } else {
                 dream_gate.relax();
             }
         }
-        if sensor_gate.due(now_ms) {
+
+        // Intention expiry + zone arbitration + trace. Sleep drifts
+        // the cadence — few zone decisions arrive while dreaming;
+        // wake keeps it near the nominal few seconds. The drive
+        // value is chosen so the awake period lands near base_ms
+        // (5000 ms), not the floor: demand 0.9 maps to ~4.8 s through
+        // the gate's [min 2 s, max 30 s] span. Skipped while the
+        // mind holds the lease by the outer check.
+        zone_gate.drive(match phase {
+            Some(genesis::state::MentalPhase::NREM) => 0.0,
+            Some(genesis::state::MentalPhase::REM) => 0.3,
+            _ => 0.9,
+        });
+        if zone_gate.due(now_ms)
+            && let (Ok(mut ltm_guard), Ok(mut tl)) = (ltm.try_lock(), tick_loop.try_lock())
+            && tl.mind_lease_expired()
+        {
+            let ltm_store: &mut LtmStore = &mut ltm_guard;
+            let t0 = std::time::Instant::now();
+            tl.arbitrate_zone(&mmap, ltm_store);
+            let elapsed = t0.elapsed();
+            if elapsed > Duration::from_millis(500) {
+                eprintln!(
+                    "[genesis] autonomous zone arbitration took {elapsed:?} — mind commands queued behind it"
+                );
+            }
+        }
+
+        // ── Autonomous sensing (TickLoop only — the interoceptor
+        // lives there; LTM is not needed to feel the body) ──
+        // Sleep suspends the whole block: no probe runs and no
+        // reflex fires on a dreaming body — interoception is a waking
+        // sense. The gate stays due, so sensing resumes on the first
+        // waking iteration.
+        let sleeping = phase.is_some_and(genesis::state::MentalPhase::is_sleep);
+        if !sleeping
+            && sensor_gate.due(now_ms)
+            && let Ok(mut tl) = tick_loop.try_lock()
+            && tl.mind_lease_expired()
+        {
             let body = tl.read_sensors(&mmap);
             // The brainstem-level interoceptive reflex. With the
             // mind's lease expired there is no cortex on the wire
@@ -740,21 +803,6 @@ fn main() {
                     .max(body.psi_mem)
                     .max(body.throttle_state),
             );
-        }
-        // Intention expiry + zone arbitration + trace. Sleep drifts
-        // the cadence — few zone decisions arrive while dreaming;
-        // wake keeps it near the nominal few seconds. The drive
-        // value is chosen so the awake period lands near base_ms
-        // (5000 ms), not the floor: demand 0.9 maps to ~4.8 s through
-        // the gate's [min 2 s, max 30 s] span. Skipped while the
-        // mind holds the lease by the outer check.
-        zone_gate.drive(match phase {
-            Some(genesis::state::MentalPhase::NREM) => 0.0,
-            Some(genesis::state::MentalPhase::REM) => 0.3,
-            _ => 0.9,
-        });
-        if zone_gate.due(now_ms) {
-            tl.arbitrate_zone(&mmap, ltm_store);
         }
 
         // Body-control recommendation publish (compute + publish

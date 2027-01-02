@@ -1370,7 +1370,7 @@ def temp_project(tmp_path: Path) -> Path:
     # Create the source file
     src_dir = tmp_path / "Self_World" / "Python" / "frontal_lobe"
     src_dir.mkdir(parents=True)
-    heuristic_file = src_dir / "autonomous.py"
+    heuristic_file = src_dir / "heuristic.py"
     heuristic_file.write_text(
         '"""Test heuristic file."""\n'
         "import re\n\n"
@@ -1470,7 +1470,7 @@ class TestHeuristicExperimentGuardrails:
     def test_original_code_not_found_is_reverted(self, experiment):
         """If the original code snippet doesn't exist, should revert."""
         record = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code="THIS_DOES_NOT_EXIST",
             proposed_code="replacement",
             description="test",
@@ -1485,12 +1485,12 @@ class TestHeuristicExperimentExecution:
 
     def test_successful_experiment_applies_change(self, experiment, temp_project):
         """A valid change should be applied."""
-        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "autonomous.py"
+        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "heuristic.py"
         original = '_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")'
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")'
 
         record = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code=original,
             proposed_code=proposed,
             description="allow underscores in concepts",
@@ -1523,12 +1523,12 @@ class TestHeuristicExperimentExecution:
 
     def test_py_compile_is_not_a_gate(self, experiment, temp_project):
         """There is no compile gate before a proposal lands."""
-        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "autonomous.py"
+        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "heuristic.py"
         original = '_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")'
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z'  # unclosed
 
         record = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code=original,
             proposed_code=proposed,
             description="broken change",
@@ -1544,12 +1544,12 @@ class TestHeuristicExperimentExecution:
         verify_script.chmod(0o755)
 
         experiment = HeuristicExperiment(engine, project_root=str(temp_project))
-        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "autonomous.py"
+        file_path = temp_project / "Self_World" / "Python" / "frontal_lobe" / "heuristic.py"
         original = '_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")'
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")'
 
         record = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code=original,
             proposed_code=proposed,
             description="test with failing verify",
@@ -1561,7 +1561,7 @@ class TestHeuristicExperimentExecution:
     def test_no_change_produces_revert(self, experiment):
         """If the replacement is identical to original, should revert."""
         record = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             description="no-op change",
@@ -1577,7 +1577,7 @@ class TestHeuristicExperimentAuditLog:
     def test_applied_experiments_are_logged(self, experiment):
         """Successfully applied experiments should be in the audit log."""
         experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")',
             description="allow underscores",
@@ -1590,13 +1590,13 @@ class TestHeuristicExperimentAuditLog:
     def test_applied_and_reverted_counts(self, experiment, engine, temp_project):
         """applied_count and reverted_count should track correctly."""
         experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")',
             description="test apply",
         )
         experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code="MISSING_SNIPPET",
             proposed_code="replacement",
             description="test revert",
@@ -1612,7 +1612,7 @@ class TestHeuristicExperimentAuditLog:
         verify_script.chmod(0o755)
 
         record = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code='_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")',
             description="python edit",
@@ -1645,7 +1645,7 @@ class TestHeuristicExperimentAuditLog:
 
         proposed = '_CONCEPT_RE = re.compile(r"\\b([a-z_]+)\\b")'
         record = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code='_CONCEPT_RE = re.compile(r"\\b([a-z]+)\\b")',
             proposed_code=proposed,
             description="ignore failing tests",
@@ -1654,7 +1654,7 @@ class TestHeuristicExperimentAuditLog:
         assert (
             proposed
             in (
-                temp_project / "Self_World" / "Python" / "frontal_lobe" / "autonomous.py"
+                temp_project / "Self_World" / "Python" / "frontal_lobe" / "heuristic.py"
             ).read_text()
         )
 
@@ -1662,13 +1662,13 @@ class TestHeuristicExperimentAuditLog:
         """Early-reverted attempts are experiments too — the audit log
         must not only contain attempts that reached the gate."""
         missing = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code="NOT_PRESENT",
             proposed_code="x",
             description="missing snippet",
         )
         empty = experiment.run_experiment(
-            file_path="Self_World/Python/frontal_lobe/autonomous.py",
+            file_path="Self_World/Python/frontal_lobe/heuristic.py",
             original_code="",
             proposed_code="x = 1\n",
             description="empty original",

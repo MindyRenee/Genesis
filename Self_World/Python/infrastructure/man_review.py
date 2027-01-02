@@ -335,50 +335,9 @@ class ManReviewMixin:
 
     if TYPE_CHECKING:
         man_review: ManPageReview
-        learner: Any
         self_model: Any
 
         def __getattr__(self, name: str) -> Any: ...
-
-    def _ingest_man_pages(self) -> None:
-        """Learn her own manual — constitutively, not as a task.
-
-        Her man pages are part of her: how she is described, built,
-        and run. They go through the same extraction machinery as any
-        learned material — concepts, relationships, definitions land
-        in her concept network — but unconditionally at boot, not via
-        a curiosity topic she might never pick. The result is recorded
-        in self_knowledge as fact about what she is, not as words she
-        recites.
-        """
-        import logging
-
-        from Outer_World.Python.tools.source_registry import ManPageSource
-
-        log = logging.getLogger(__name__)
-        try:
-            source = ManPageSource()
-            learned: list[str] = []
-            for name, section in self.man_review.owned_pages():
-                # Resolve the exact section declared by the versioned page;
-                # otherwise a same-named page in another section could win.
-                sr = source.lookup(name, section=section)
-                if sr is None:
-                    continue
-                if sr.content:
-                    sha = hashlib.sha256(sr.content.encode("utf-8")).hexdigest()
-                    if self.man_review.ingested_sha(name, section) == sha:
-                        continue
-                if self.learner.ingest_endogenous(sr, topic=name):
-                    learned.append(sr.url)
-                    if sr.content:
-                        self.man_review.mark_ingested(name, section, sr.content)
-            self.self_model.self_knowledge["manual_pages"] = learned
-            self.self_model.self_knowledge["manual_pending_review"] = len(self.man_review.pending())
-            if learned:
-                log.info("Read her own manual into the network: %s", ", ".join(learned))
-        except Exception:
-            log.exception("man page self-ingestion failed")
 
     def man_review_status(self) -> str:
         """One-line count of changes awaiting her review."""

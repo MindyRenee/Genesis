@@ -91,7 +91,7 @@ GEOMETRIC_RELATIONS: frozenset[RelationType] = frozenset(
 WEB_ORIGIN_PREFIX = "web:"
 
 # Cap on per-concept remembered web sources (see
-# ``AutonomousLearner._record_web_source``): provenance must not
+# web-source recording): provenance must not
 # become an unbounded growth channel.
 WEB_SOURCES_CAP = 8
 

@@ -53,7 +53,7 @@ from Self_World.Python.parietal_lobe.situation_model import SituationModel
 
 logger = logging.getLogger(__name__)
 
-# Seconds after wake before the learners resume — sleep inertia for
+# Seconds after wake before the self-directed learner resumes — sleep inertia for
 # the heavy acquisition pathways, matching the staggered volition
 # suppression the Mind applies to its urges.
 _LEARNER_WAKE_RESUME_DELAY_S = 60.0
@@ -252,7 +252,7 @@ class SleepMixin:
         self._last_alarm_arm: float = 0.0
         # Previous-cycle hypnagogia read — the metronome's sleep-sync
         # pass detects the descent's rising and falling edges so the
-        # learners it pauses at onset are released if the descent
+        # pauses at onset are released if the descent
         # aborts back to waking.
         self._was_hypnagogic: bool = False
         self._last_rest_time = time.time()
@@ -700,21 +700,6 @@ class SleepMixin:
             lambda: (self.brain.frontal.topology.refresh(), {"refreshed": 1})[1]
         )
 
-        def _learner_replay() -> dict:
-            # The learner's own replay consolidation — hippocampal
-            # replay's concept-network analog: re-activate the
-            # protected (well-connected, confident) concepts so the
-            # day's new learning doesn't wash them out, then replay
-            # them once more at sleep-gated cadence.
-            learner = getattr(self, "learner", None)
-            if learner is None:
-                return {}
-            protected = learner.protect_important_concepts()
-            replayed = learner.replay_consolidation()
-            return {"protected": protected, "replayed": replayed}
-
-        self._n3_processes["learner_replay"] = _once(_learner_replay)
-
         # Compression phases as processes — VQ iterates once per slice,
         # holographize persists with its migration, LTM compacts
         # episode-by-episode. The prune step gets the memory system's
@@ -897,7 +882,6 @@ class SleepMixin:
         if not self._is_sleeping and not self._is_meditating:
             hypnagogic_now = self.is_hypnagogic
             if hypnagogic_now and not self._was_hypnagogic:
-                self.learner.pause()
                 self.brain.frontal.self_learner.pause()
                 self._suppress_volition = True
             elif self._was_hypnagogic and not hypnagogic_now:
@@ -1219,15 +1203,11 @@ class SleepMixin:
         is sleep-onset only.
 
         Without this, a restored sleep state has the flags and zone
-        set but the learners still run (acquiring new knowledge during
-        "sleep") and inner life generates waking thoughts instead of
-        dreams — it is flagged asleep but behaves awake.
+        set but the self-directed learner still runs (acquiring new
+        knowledge during "sleep") and inner life generates waking
+        thoughts instead of dreams — it is flagged asleep but behaves
+        awake.
         """
-        # Pause autonomous learning — no new knowledge acquisition
-        # during sleep. The learner is metronome-advanced and relies
-        # on emotion/brain-wave gating rather than a direct _is_sleeping
-        # check, so we must explicitly pause it.
-        self.learner.pause()
         # Also pause the self-directed learner. It runs inside
         # cognition.think() rather than the metronome step, but pausing
         # it is defensive — if a conversation happens during sleep,
@@ -1447,16 +1427,12 @@ class SleepMixin:
         the last sleep are retrieved from LTM and surfaced as emotional
         impressions — dream residues that color its waking thoughts and
         mood. These are NOT learning goals. Dreams produce affective
-        residue, not targets for the autonomous learner.
+        residue, not targets for learning.
 
         A human doesn't dream about goals. Goals are a waking, prefrontal
         activity. Dreams are subcognitive and affective — they leave
         emotional traces that surface as reflective thoughts ("I was
         dreaming about..."), not as items on a to-do list.
-
-        The separation:
-        - Dreams → _dream_residues (emotional impressions, reflective thoughts)
-        - Curiosity → _agency_topics (learning goals, autonomous learner)
 
         The wake is sent as the body's own arousal chemistry: orexin,
         histamine and norepinephrine impulses onto the network's wake
@@ -1565,20 +1541,18 @@ class SleepMixin:
             user_initiated=was_user_initiated,
         )
 
-        # Resume autonomous learning. Inner life was not paused during
+        # Resume inner life. It was not paused during
         # sleep (it generates dreams and advances the sleep cycle), so
         # it doesn't need resuming — but we call resume() anyway as a
         # safety net in case it was paused by a conversation during sleep.
         #
-        # The learner is delayed to model sleep inertia — the groggy
-        # period after waking when cognitive capacity is reduced.
-        # Resuming the learner immediately causes CPU stress (its body
-        # isn't ready), which triggers the regulator's throttle, creating
-        # a drowsy→active→stressed→drowsy oscillation. Giving its
-        # neurochemistry time to stabilize (adenosine drains, histamine
-        # rises) before learning starts prevents this loop. Inner life
-        # resumes immediately so it can think and converse — only
-        # autonomous learning is delayed.
+        # The self-directed learner is delayed to model sleep inertia —
+        # the groggy period after waking when cognitive capacity is
+        # reduced. Resuming it immediately can spike CPU before her
+        # neurochemistry has stabilized (adenosine drains, histamine
+        # rises), feeding the drowsy→active→stressed→drowsy oscillation.
+        # Inner life resumes immediately so it can think and converse —
+        # only self-directed inference is delayed.
         self._wake_time = time.time()
         self._last_wake_time = self._wake_time
         self.inner_life.resume()
@@ -1941,14 +1915,13 @@ class SleepMixin:
         return True
 
     def _resume_learners_after_wake(self) -> None:
-        """Resume both learners with a delay for sleep inertia.
+        """Resume the self-directed learner with a delay for sleep inertia.
 
-        The self-learner is synchronous rather than metronome-owned,
-        but resuming it with the same delay keeps the lifecycle symmetric with
+        It is synchronous rather than metronome-owned, but resuming it
+        with the same delay keeps the lifecycle symmetric with
         sleep() and prevents self-directed inference from firing
         immediately on wake (before neurochemistry has stabilized).
         """
-        self._defer(_LEARNER_WAKE_RESUME_DELAY_S, self.learner.resume)
         self._defer(_LEARNER_WAKE_RESUME_DELAY_S, self.brain.frontal.self_learner.resume)
 
     def sleep_aid(self) -> None:

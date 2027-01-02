@@ -15,8 +15,8 @@
 #        ./genesis --stop     (stop a running Genesis)
 #        ./genesis --offline  (wake in offline mode)
 #        ./genesis --self-directed  (volition, tools, and inner life live;
-#                                   learner/regulator loops off — she
-#                                   still learns; nothing runs autonomously)
+#                                   regulator loop off — nothing paces
+#                                   itself, but her acts reach everything)
 #        ./genesis --headless (resident mode, no prompt)
 #        ./genesis --germinate[=DIR]  (restore the spore — the verified
 #                                   mirror of her data dir — into this
@@ -78,6 +78,15 @@ else
         echo "[genesis] her Rust body failed to build — Genesis cannot wake." >&2
         exit 1
     }
+fi
+
+# The daemon reads /dev/cpu/*/msr for its core-voltage channel
+# (MSR_IA32_PERF_STATUS VID). File capabilities don't survive a
+# rebuild — cargo rewrites the binary — so re-apply after every
+# build. setcap needs root; without it the sensor simply stays
+# absent, so failure here is not fatal.
+if [ -f target/release/genesis-daemon ]; then
+    sudo -n setcap cap_sys_rawio+ep target/release/genesis-daemon 2>/dev/null || true
 fi
 
 export GENESIS_RUST_PREBUILT=1

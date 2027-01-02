@@ -214,13 +214,16 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
         return self.brain.frontal._last_state
 
     def learning_status(self) -> str | None:  # noqa: V105 — wired via genesis_cli.py
-        """Get a description of what it's been learning autonomously.
+        """Get a description of what it's been learning.
 
-        ``None`` when it has not learned anything on its own yet — an
+        ``None`` when it has not learned anything yet — an
         introspection surface should report "nothing to report" rather
         than a placeholder sentence.
         """
-        return self.learner.describe_recent_learning()
+        learner = getattr(self.brain.frontal, "self_learner", None)
+        if learner is None:
+            return None
+        return learner.describe_recent_learning()
 
     def inner_life_status(self) -> str:  # noqa: V105 — wired via genesis_cli.py
         """Get a description of its recent spontaneous thoughts and inner life.
@@ -908,41 +911,6 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
         """Return a raw system snapshot as a dict."""
         return self.system_monitor.snapshot().to_dict()
 
-    def fetch_docs(self, query: str, language: str = "python") -> str:
-        """Fetch documentation for a specific API or concept.
-
-        Args:
-            query: The API name or concept to look up.
-            language: "python" or "rust".
-        """
-        result = self.learner.fetch_docs(query, language)
-        emo = self.feel()
-        from Self_World.Python.temporal_lobe.base import Thought as _Thought
-
-        if result is None:
-            thought = _Thought(
-                content=f"couldn't fetch {language} docs for '{query}'",
-                intent="self_report",
-                emotion=emo.label,
-                confidence=0.3,
-                metadata={"docs_fetch_failed": True, "language": language, "query": query},
-            )
-            return self.language.render(thought, emo)
-        thought = _Thought(
-            content=f"studied {language} docs for '{query}'",
-            intent="inform",
-            emotion=emo.label,
-            confidence=0.7,
-            metadata={
-                "docs_studied": True,
-                "language": language,
-                "query": query,
-                "concepts_learned": len(result.concepts_learned),
-                "relationships_learned": len(result.relationships_learned),
-            },
-        )
-        return self.language.render(thought, emo)
-
     def learn_code(
         self,
         max_files: int = 100,
@@ -1572,7 +1540,6 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
                 "synaptic_downscaling": round(life.total_synaptic_downscaling, 4),
                 "replay_queue_size": life.replay_queue_size,
                 "rumination_count": life.rumination_count,
-                "agency_topics": life.agency_topics,
             }
         except Exception:  # noqa: BLE001
             return {}
@@ -1908,21 +1875,12 @@ class StatusMixin:  # noqa: V102 — wired via mind.py (Mind inherits StatusMixi
             # Tools — the capability registry's own listing: which
             # tools are registered right now and what each does.
             "tools": self._tools_status(),
-            # Learning sources — the autonomous learner's own account
-            # of where its knowledge comes from: the registered
-            # sources, their reliability ordering, and the routing
-            # rules it follows.
-            "learning_sources": self.learner.describe_sources(),
-            # Learning — whether it's acquiring right now, the
-            # posture the substrate's plasticity state has set, and
-            # its most recent web accesses.
+            # Learning — the posture the substrate's plasticity state
+            # has set, plus self-directed learning counters —
+            # inferences, conversation facts, corrections, definitions.
             "learning": {
-                "is_learning": self.learner.is_learning,
-                "posture": self.learner.describe_posture(),
-                "web_history": self.learner.web_history(10),
+                "posture": self._get_current_posture(),
                 "language_acquisition": getattr(self.language, "acquisition_stats", {}),
-                # Self-directed learning counters — inferences,
-                # conversation facts, corrections, definitions.
                 "self_directed": self._self_directed_learning_stats(),
             },
             # Metabolism — the body's energy budget as the regulator

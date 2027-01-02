@@ -1536,7 +1536,11 @@ impl LtmStore {
     /// archive/delete, re-encoding during bundle rebuilds. Reading a
     /// memory to maintain the shelves it sits on is not the mind
     /// remembering it, so no trace is added.
-    fn retrieve_raw(&mut self, episode_id: u64) -> Result<Episode, LtmError> {
+    ///
+    /// `pub(crate)` so the daemon's association/dream engines can
+    /// inspect episodes as maintenance reads — scanning candidates
+    /// is not the mind remembering them.
+    pub(crate) fn retrieve_raw(&mut self, episode_id: u64) -> Result<Episode, LtmError> {
         let idx = *self
             .id_to_idx
             .get(&episode_id)
@@ -2945,6 +2949,30 @@ impl LtmStore {
             let idx = *self.id_to_idx.get(&id)?;
             Some((id, &self.entries[idx]))
         })
+    }
+
+    /// Flat `(episode_id, association_hash)` scan set for the
+    /// association engine — every active, non-meta-flagged entry.
+    ///
+    /// `find_associations` runs once per source episode (and once per
+    /// dream hop), so iterating `active_entries()` per query
+    /// pointer-chases `id_to_idx` → `entries` hundreds of thousands of
+    /// times per pass. Building this Vec once per pass costs a single
+    /// O(active) walk; each query then scans ~2 MB of sequential
+    /// memory — an order of magnitude cheaper per lookup.
+    pub fn association_scan_set(&self) -> Vec<(u64, u64)> {
+        let mut out = Vec::with_capacity(self.active_ids.len());
+        for &id in &self.active_ids {
+            let Some(&idx) = self.id_to_idx.get(&id) else {
+                continue;
+            };
+            let entry = &self.entries[idx];
+            if entry.is_meta_memory() {
+                continue;
+            }
+            out.push((id, entry.association_hash));
+        }
+        out
     }
 
     /// Sync everything to disk.

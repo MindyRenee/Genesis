@@ -16,7 +16,6 @@ from Self_World.Python.genesis_client.protocol import (
     MODULE_MOTOR,
     MODULE_REASONING,
     MODULE_SENSORY,
-    PHASE_NAMES,
 )
 
 logger = logging.getLogger(__name__)
@@ -605,8 +604,6 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     def _cycle_advance_neuro(
         self,
         last_advance_mono: float,
-        last_learner_phase: str,
-        last_learner_wave: str,
     ):
         """Advance neurochemistry and read brain-wave state (cycle steps 1-2).
 
@@ -616,11 +613,7 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         core coupling: brain waves drive neurochemistry, neurochemistry
         shapes brain waves.
 
-        Also notifies the autonomous learner when state changes so it
-        can re-evaluate emotional gating without waiting on a timer.
-
-        Returns (last_advance_mono, current_brain_wave_state,
-        last_learner_phase, last_learner_wave).
+        Returns (last_advance_mono, current_brain_wave_state).
         """
         # The mind does not advance the body. It observes.
         #
@@ -661,23 +654,6 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                     core_state.inference.allostasis_load
                 )
             current_brain_wave_state = self.brain_waves(core_state)
-            # Only notify the learner when the gating-relevant
-            # state has actually changed — the daemon phase
-            # (determines emotion label) or the brain-wave
-            # dominant (delta blocks learning). Calling
-            # notify_state_change() every cycle defeated the
-            # event-driven wait and caused the learner to
-            # re-emit its skip message every second.
-            current_phase = PHASE_NAMES.get(self._effective_phase(core_state), "unknown")
-            current_wave = (
-                current_brain_wave_state.dominant.value
-                if current_brain_wave_state is not None
-                else ""
-            )
-            if current_phase != last_learner_phase or current_wave != last_learner_wave:
-                last_learner_phase = current_phase
-                last_learner_wave = current_wave
-                self.learner.notify_state_change()
             # ── Wave→chemical transduction: the return edge of the
             # loop documented above — the hypothalamus emits the
             # impulses the measured wave state commands (up peptides
@@ -690,7 +666,7 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except (OSError, ConnectionError, ValueError) as e:
             logger.debug(f"mind.metronome._cycle_advance_neuro: {e!r}")
 
-        return last_advance_mono, current_brain_wave_state, last_learner_phase, last_learner_wave
+        return last_advance_mono, current_brain_wave_state
 
     def _cycle_periodic_maintenance(self, now: float) -> None:
         """Run associate, dream, save_inference, and identity synthesis
@@ -1094,7 +1070,7 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         """Sense network connectivity (cycle step 5b).
 
         The network is a sensory channel — part of its embodiment.
-        It reads its connectivity state from the learner's source
+        It reads its connectivity state from the mind's source
         registry (which proactively probes). This updates its
         self-model so it *knows* it's offline, not just silently
         fails queries. Its awareness of being offline emerges from
@@ -1107,13 +1083,13 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         """
         if self._connectivity_gate.due(now):
             # Guarded in its own right, in addition to the loop-level
-            # guard. This block dereferences three other subsystems
-            # (`self.learner`, `self.self_model.body_model`,
+            # guard. This block dereferences other subsystems
+            # (`self._sources`, `self.self_model.body_model`,
             # `self.regulator.interoception.last_state`) that can each
             # be absent or mid-update; an escape here used to take the
             # whole cycle with it.
             try:
-                connected = not self.learner.is_offline
+                connected = not self._sources.is_offline
                 if self.self_model.body_model.network_connected != connected:
                     self.self_model.body_model.network_connected = connected
                 # Detect daemon reconnection: if the daemon was
@@ -1252,11 +1228,6 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.metronome.final_steps.inner_life: {e!r}")
 
-        try:
-            self.learner.tick(now)
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.metronome.final_steps.learner: {e!r}")
-
         # ── 11. Executive signal integration ──
         self._cycle_feed_executive()
 
@@ -1287,7 +1258,7 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
 
         Returns a tuple of all the ``last_*`` tracking variables the
         cycle loop uses to detect state changes and avoid redundant
-        work (re-spawning renice/ionice, re-emitting learner spam, etc.).
+        work (re-spawning renice/ionice, re-emitting stale events, etc.).
         """
         last_stm_count = 0
         last_body_control_sig = None
@@ -1327,16 +1298,6 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         # flag, so the slow-down/restoration each fires once per
         # transition rather than every gate cycle.
         self._thermally_throttled = False
-        # Track the previous phase and brain-wave dominant for the
-        # learner change-detection. The learner's gating depends on
-        # the emotion label (derived from the daemon phase) and the
-        # brain-wave dominant (delta blocks learning). Without this
-        # tracking, notify_state_change() was called every cycle
-        # cycle (~1 s), waking the learner from its state-gated wait
-        # and causing it to re-emit "Skipping learning — feeling
-        # drowsy/sleeping" every second — an endless spam loop.
-        last_learner_phase: str = ""
-        last_learner_wave: str = ""
         # Neurochemical time must track real time: each advance_neuro
         # step integrates the time actually elapsed since the last
         # successful advance. A fixed dt per cycle would decouple its
@@ -1352,8 +1313,6 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             last_stm_count,
             last_body_control_sig,
             last_self_priority,
-            last_learner_phase,
-            last_learner_wave,
             last_advance_mono,
         )
 
@@ -1398,8 +1357,6 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             last_stm_count,
             last_body_control_sig,
             last_self_priority,
-            last_learner_phase,
-            last_learner_wave,
             last_advance_mono,
         ) = self._cycle_init_state()
 
@@ -1429,12 +1386,8 @@ class MetronomeMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 (
                     last_advance_mono,
                     current_brain_wave_state,
-                    last_learner_phase,
-                    last_learner_wave,
                 ) = self._cycle_advance_neuro(
                     last_advance_mono,
-                    last_learner_phase,
-                    last_learner_wave,
                 )
 
                 now = time.time()

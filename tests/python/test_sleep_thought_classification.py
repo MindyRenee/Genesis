@@ -357,21 +357,16 @@ def _thought(trigger: str, **kw) -> SpontaneousThought:
     "trigger",
     ["dream", "lucid-dream", "dream-reflection"],
 )
-def test_dream_derived_triggers_are_not_learning_targets(trigger: str) -> None:
-    """Dreams and reflections *on* dreams must not seed learning."""
+def test_dream_derived_triggers(trigger: str) -> None:
+    """Dreams and reflections *on* dreams are dream-derived."""
     t = _thought(trigger)
     assert t.is_dream_derived() is True, f"{trigger} is dream-derived"
-    assert t.is_learning_target() is False, (
-        f"{trigger} would queue '{t.content}' for the autonomous learner; "
-        f"dreams produce affective impressions, not goals"
-    )
 
 
 def test_dream_flag_alone_marks_dream_derived() -> None:
     """A thought stamped is_dream is dream-derived regardless of trigger."""
     t = _thought("spontaneous", is_dream=True)
     assert t.is_dream_derived() is True
-    assert t.is_learning_target() is False
 
 
 def test_dream_metadata_marks_dream_derived() -> None:
@@ -383,32 +378,26 @@ def test_dream_metadata_marks_dream_derived() -> None:
     """
     t = _thought("spontaneous", metadata={"dream": True})
     assert t.is_dream_derived() is True
-    assert t.is_learning_target() is False
 
 
-def test_hypnagogic_is_not_a_dream_and_remains_a_learning_target() -> None:
-    """The drowsy pre-sleep state is not sleep, and must stay learnable.
+def test_hypnagogic_is_not_a_dream() -> None:
+    """The drowsy pre-sleep state is not sleep and not dream-derived.
 
     Hypnagogia happens while she is still awake — a drifting reflection
     on the day, in the gap before the first dream. Setting its is_dream
-    to True would be a second bug in the opposite direction: it would cut
-    genuine pre-sleep reflection out of the learner. This test exists to
-    stop that "fix".
+    to True would be a second bug in the opposite direction: it would
+    misclassify genuine pre-sleep reflection as dream material.
     """
     t = _thought("hypnagogic", metadata={"hypnagogic": True})
 
     assert t.is_dream is False, "hypnagogia is not a dream"
     assert t.is_dream_derived() is False
-    assert t.is_learning_target() is True, (
-        "pre-sleep reflection is waking cognition and may seed learning"
-    )
 
 
-def test_ordinary_waking_thought_is_a_learning_target() -> None:
+def test_ordinary_waking_thought_is_not_dream_derived() -> None:
     for trigger in ("spontaneous", "curiosity", "emotional", "reflect"):
         t = _thought(trigger)
         assert t.is_dream_derived() is False, trigger
-        assert t.is_learning_target() is True, trigger
 
 
 def test_classify_chain_returns_dynamics_not_vigilance(monkeypatch) -> None:
@@ -458,7 +447,6 @@ def test_note_thought_accepts_explicit_vigilance() -> None:
     assert thought is not None
     assert thought.vigilance_state is VigilanceState.NREM
     assert thought.is_dream_derived() is True
-    assert thought.is_learning_target() is False
 
 
 def test_dream_chain_walks_past_its_anchor(monkeypatch) -> None:

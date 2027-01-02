@@ -2417,9 +2417,8 @@ def _parse_cli_args() -> argparse.Namespace:
         "--self-directed",
         action="store_true",
         help="Keep volition, synchronous capabilities, and inner life "
-        "live; the learner and regulator loops stay closed — she "
-        "still learns (reactively, and bounded steps her chosen "
-        "actions invoke directly), nothing runs autonomously.",
+        "live; the regulator loop stays closed — nothing paces "
+        "itself, but her chosen acts still reach every capability.",
     )
     parser.add_argument(
         "--stop",
@@ -4477,7 +4476,7 @@ def main() -> int:
             if self_directed:
                 print(
                     "[genesis] Self-directed mode — volition, tools, and "
-                    "inner life active; learner/regulator loops off.",
+                    "inner life active; regulator loop off.",
                     file=sys.stderr,
                 )
             mind = Mind(

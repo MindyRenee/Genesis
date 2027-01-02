@@ -61,6 +61,18 @@ pub const MIN_ASSOCIATION_DISTANCE: u32 = 6;
 /// single hot memory can't dominate a pass's writes.
 const ASSOCIATION_CANDIDATE_LIMIT: usize = 20;
 
+/// How many new bridge meta-memories one associate pass may store.
+///
+/// Each `store_meta` costs several fsyncs (payload, offset, bundle
+/// superposition, index header). With up to `recent × candidates`
+/// novel pairs per pass, an unbounded burst holds the LTM/TickLoop
+/// lock pair for seconds and stalls every mind command behind it —
+/// observed as multi-second `head-of-line stall` IPC warnings. The
+/// budget paces bridge formation across passes instead: deferred
+/// pairs re-derive deterministically next pass because dedup only
+/// suppresses bridges that were actually stored.
+const MAX_NEW_BRIDGES_PER_PASS: usize = 8;
+
 /// Returns true if the episode text is a meta-memory (an association
 /// bridge or dream insight), not a real source episode.
 ///
@@ -100,6 +112,12 @@ pub struct AssociationEngine;
 impl AssociationEngine {
     /// Find associations for a specific episode.
     ///
+    /// `candidates` is the flat `(episode_id, association_hash)` scan
+    /// set from [`LtmStore::association_scan_set`], built once per
+    /// pass — scanning it is sequential memory access, not the
+    /// per-entry `id_to_idx` → `entries` pointer chase that
+    /// `active_entries()` costs on every query.
+    ///
     /// Returns a list of (episode_id, hamming_distance) pairs for
     /// memories whose SimHash is within `ASSOCIATION_THRESHOLD` bits
     /// of the query episode's hash.
@@ -110,18 +128,17 @@ impl AssociationEngine {
     /// - distances at or under `MIN_ASSOCIATION_DISTANCE` are
     ///   near-duplicates — a bridge between them is noise, not a
     ///   connection (see the constant's doc).
-    pub fn find_associations(ltm: &LtmStore, episode_hash: u64, limit: usize) -> Vec<(u64, u32)> {
+    pub fn find_associations(
+        candidates: &[(u64, u64)],
+        episode_hash: u64,
+        limit: usize,
+    ) -> Vec<(u64, u32)> {
         let mut results: Vec<(u64, u32)> = Vec::new();
 
-        // Iterate only active entries via in-memory index — O(active)
-        // instead of O(capacity) scanning all 65K slots.
-        for (_id, entry) in ltm.active_entries() {
-            if entry.is_meta_memory() {
-                continue;
-            }
-            let dist = hamming_distance(episode_hash, entry.association_hash);
+        for &(id, hash) in candidates {
+            let dist = hamming_distance(episode_hash, hash);
             if (MIN_ASSOCIATION_DISTANCE..=ASSOCIATION_THRESHOLD).contains(&dist) {
-                results.push((entry.episode_id, dist));
+                results.push((id, dist));
             }
         }
 
@@ -141,8 +158,16 @@ impl AssociationEngine {
     /// - `now_ms`: current timestamp
     pub fn associate(ltm: &mut LtmStore, recent_ids: &[u64], now_ms: u64) -> AssociationResult {
         let mut result = AssociationResult::default();
+        let mut stores_this_pass = 0usize;
 
-        for &episode_id in recent_ids {
+        // One flat scan set for the whole pass: every query below
+        // scans it sequentially instead of re-walking `active_ids`
+        // through `id_to_idx` → `entries` per source episode. The
+        // set freezes at pass start — episodes stored during the pass
+        // are meta-bridges, which could never anchor a bridge anyway.
+        let scan_set = ltm.association_scan_set();
+
+        'sources: for &episode_id in recent_ids {
             result.scanned += 1;
 
             // Cheap flag check first — a flagged meta-memory is
@@ -152,8 +177,11 @@ impl AssociationEngine {
                 continue;
             }
 
-            // Retrieve the episode to get its hash and text
-            let episode = match ltm.retrieve(episode_id) {
+            // Retrieve the episode to get its hash and text. Engine
+            // bookkeeping reads go through `retrieve_raw` — inspecting
+            // candidates is maintenance, not the mind rehearsing a
+            // memory, so it must not inflate forgetting traces.
+            let episode = match ltm.retrieve_raw(episode_id) {
                 Ok(ep) => ep,
                 Err(_) => continue,
             };
@@ -171,8 +199,11 @@ impl AssociationEngine {
             // to compensate for meta-memories that will be filtered out
             // below, so we still have enough real candidates to build
             // bridges between.
-            let associations =
-                Self::find_associations(ltm, episode.association_hash, ASSOCIATION_CANDIDATE_LIMIT);
+            let associations = Self::find_associations(
+                &scan_set,
+                episode.association_hash,
+                ASSOCIATION_CANDIDATE_LIMIT,
+            );
 
             for (assoc_id, dist) in associations {
                 if assoc_id == episode_id {
@@ -182,7 +213,9 @@ impl AssociationEngine {
                 // Don't build bridges to meta-memories — only to real
                 // source episodes. This prevents meta-memory-to-meta-memory
                 // bridges from diluting the association graph.
-                let assoc_episode = match ltm.retrieve(assoc_id) {
+                // `retrieve_raw`, not `retrieve`: candidate inspection
+                // is maintenance, not rehearsal (see above).
+                let assoc_episode = match ltm.retrieve_raw(assoc_id) {
                     Ok(ep) => ep,
                     Err(_) => continue,
                 };
@@ -236,9 +269,20 @@ impl AssociationEngine {
                     continue;
                 }
 
+                // Per-pass write budget: each store_meta pays several
+                // fsyncs under the LTM lock, so an unbounded novel-pair
+                // burst stalls every queued mind command for seconds.
+                // Exhausting the budget ends the pass early — deferred
+                // pairs re-derive next pass (dedup only covers stored
+                // bridges), closest candidates first.
+                if stores_this_pass >= MAX_NEW_BRIDGES_PER_PASS {
+                    break 'sources;
+                }
+
                 // Store the association as a meta-memory
                 let neutral_tag = [0.5f32; 12];
                 let compact_tag = [0.5, 0.0, 0.2, 0.5];
+                stores_this_pass += 1;
                 if ltm
                     .store_meta(
                         now_ms,
@@ -292,6 +336,9 @@ impl AssociationEngine {
             None => return result, // LTM is empty
         };
 
+        // One flat scan set for every hop — see associate().
+        let scan_set = ltm.association_scan_set();
+
         chain.push(start_id);
         visited.insert(start_id);
         let mut current_hash = match get_episode_hash(ltm, start_id) {
@@ -301,7 +348,7 @@ impl AssociationEngine {
 
         for _hop in 0..max_hops {
             // Find associations for the current memory
-            let associations = Self::find_associations(ltm, current_hash, 5);
+            let associations = Self::find_associations(&scan_set, current_hash, 5);
 
             if associations.is_empty() {
                 break; // Dead end
@@ -354,12 +401,15 @@ impl AssociationEngine {
                     // episodes by ID later — but sleep compression
                     // may have deleted them by then, leaving stale
                     // references that produce "episode not found" errors.
+                    // `retrieve_raw`, not `retrieve`: reading endpoints
+                    // to compose an insight is maintenance, not the
+                    // mind rehearsing those memories.
                     let start_text = ltm
-                        .retrieve(start)
+                        .retrieve_raw(start)
                         .map(|ep| truncate_text(&ep.text, 200))
                         .unwrap_or_default();
                     let end_text = ltm
-                        .retrieve(end)
+                        .retrieve_raw(end)
                         .map(|ep| truncate_text(&ep.text, 200))
                         .unwrap_or_default();
                     let insight_text = format!(

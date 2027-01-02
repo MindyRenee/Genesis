@@ -615,12 +615,6 @@ level and are referenced by this subsystem.
         — the PFC's ability to think about its own processes.
         Multi-subsystem (frontal metacognition + temporal code memory).
 
-    autonomous.py (in this package)
-        AutonomousLearner — self-directed acquisition. Picks a topic
-        from its curiosity queue or train of thought, fetches sources,
-        and integrates what it learns into the concept network. The
-        PFC's goal-directed learning drive, gated by limbic curiosity.
-
     (tools/) explorer.py
         Explorer — filesystem exploration. Genesis's ability to
         explore its own filesystem. Curiosity-driven exploration
@@ -757,11 +751,16 @@ level and are referenced by this subsystem.
         order of traversal.
 
     agency.py (in this package)
-        ActingLoop — open-ended tool use driven by volition: forms an
-        intention from current cognitive state (a curiosity question,
-        a topic from its train of thought, a place it hasn't looked),
-        plans a short chain of steps, executes them, and resolves the
-        curiosity that spawned the intention.
+        Agency — her deliberate hand on the tool registry: the
+        explicit /tool and /studio calls she issues, scope-checked
+        and journaled. Nothing here acts on its own.
+
+    math_cognition.py (in this package)
+        MathCognition — the research urge's engine, built on the
+        neuroscience of mathematical cognition: retrieval generates
+        the prediction the oracle tests, trusted facts short-circuit
+        proof (the counting→retrieving transition), prediction error
+        scales encoding, and a conflict monitor audits habits.
 
     (tools/) source_registry.py, code_analysis.py
         The remaining tool capabilities: SourceRegistry (the knowledge
@@ -813,7 +812,6 @@ __all__ = [
     "agency",
     "answer_composer",
     "assessment",
-    "autonomous",
     "code_tools",
     "composer",
     "conversation",
@@ -829,6 +827,7 @@ __all__ = [
     "improvement",
     "introspection",
     "learning",
+    "math_cognition",
     "meta_cognitive_router",
     "narrative",
     "pragmatics",

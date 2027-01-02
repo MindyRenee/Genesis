@@ -184,9 +184,7 @@ class ArchiveMemory:
                         "key": key_strs[int(i)],
                         "kind": str(kinds[int(i)]) if kinds is not None else None,
                         "score": round(score, 4),
-                        "salience": (
-                            float(sal[int(i)]) if sal is not None else None
-                        ),
+                        "salience": (float(sal[int(i)]) if sal is not None else None),
                         "born_ms": int(born[int(i)]) if born is not None else None,
                     }
                 )

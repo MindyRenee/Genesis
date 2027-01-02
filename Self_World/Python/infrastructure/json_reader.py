@@ -21,8 +21,7 @@ The mapping is deliberately honest about what JSON *is*:
 Nothing here interprets *meaning* — ``{"port": 21818`` becomes the fact
 "port relates to 21818", not "she can open sockets". The words enter her
 vocabulary through the rendered text channel in
-:meth:`AutonomousLearner.ingest_json`, the same extraction machinery
-every other source uses.
+the same extraction machinery every learned source uses.
 """
 
 from __future__ import annotations

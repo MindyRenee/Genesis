@@ -175,6 +175,13 @@ impl MentalPhase {
         !matches!(self, Self::NREM | Self::REM | Self::Overwhelmed)
     }
 
+    /// Whether this phase is sleep — NREM or REM. Sleep gates the
+    /// processes that only run while the body dreams: memory replay,
+    /// the closed eye, and suspended interoception.
+    pub const fn is_sleep(self) -> bool {
+        matches!(self, Self::NREM | Self::REM)
+    }
+
     /// Whether this phase is a "peak performance" state.
     pub const fn is_peak(self) -> bool {
         matches!(self, Self::Flow | Self::Alert)

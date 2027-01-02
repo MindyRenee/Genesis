@@ -354,7 +354,8 @@ fn test_association_finds_similar_memories() {
 
     // Find associations for the first episode
     let hash = sys.ltm.index_entry_ref(0).expect("slot 0").association_hash;
-    let associations = AssociationEngine::find_associations(&sys.ltm, hash, 10);
+    let scan_set = sys.ltm.association_scan_set();
+    let associations = AssociationEngine::find_associations(&scan_set, hash, 10);
 
     assert!(!associations.is_empty(), "should find associations");
     // The "Great Salt Lake conservation" episode should be closer than
@@ -724,7 +725,8 @@ fn test_find_associations_ignores_meta_memories() {
         .index_entry_ref(bridge_slot)
         .expect("bridge slot")
         .association_hash;
-    let assocs = AssociationEngine::find_associations(&sys.ltm, bridge_hash, 10);
+    let scan_set = sys.ltm.association_scan_set();
+    let assocs = AssociationEngine::find_associations(&scan_set, bridge_hash, 10);
     assert!(
         assocs.iter().all(|(id, _)| !sys.ltm.is_meta_episode(*id)),
         "meta-memories must never appear as association candidates"

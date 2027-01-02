@@ -118,7 +118,7 @@ def test_curiosity_shared_state_is_thread_safe() -> None:
     """'deque mutated during iteration' crashed her inner-life cycle.
 
     The Curiosity engine is shared: the inner-life thread, the
-    autonomous learner, and the conversation path all reach it
+    conversation path all reach it
     concurrently. Before the lock, one thread
     iterating `_concept_history` inside `_generate_cooccurrence_question`
     raced another thread's append in `generate_questions`, and CPython's
@@ -316,12 +316,9 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
     """
     import threading
     import time
-    from collections import Counter, deque
+    from collections import Counter
 
     import numpy as np
-
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-    from Self_World.Python.temporal_lobe.dual import DualSystemLearner
 
     errors: list[BaseException] = []
 
@@ -354,27 +351,6 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
         relations={f"rel_{i}": {"cell"} for i in range(60_000)},
     )
     semantic._schemas["neuron"] = schema
-
-    # ── AutonomousLearner.serialize_state: topics set + queues ──
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-
-    learner = AutonomousLearner.__new__(AutonomousLearner)
-    learner._topics_searched = {f"topic_{i}" for i in range(80_000)}
-    learner._pages_fetched = 0
-    learner._concepts_learned = 0
-    learner._relationships_learned = 0
-    learner._emotion_skips = 0
-    learner._posture_skips = 0
-    learner._topic_queue = deque((f"q{i}" for i in range(60_000)), maxlen=100_000)
-    learner._curiosity_queue = deque((f"c{i}" for i in range(30_000)), maxlen=50_000)
-    learner._surprise_baseline = 0.0
-    learner._predicted_reward = 0.0
-
-    class _Dual(DualSystemLearner):
-        def serialize_state(self) -> dict:
-            return {}
-
-    learner.dual_system = _Dual(ConceptNetwork())
 
     # ── CognitiveMap.save_state: anchors' episode sets, boundary set,
     #    and the places/transitions/contents/anchors dicts ──
@@ -424,11 +400,6 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
         schema.functions.add(f"newfunc_{i}")
         schema.relations[f"newrel_{i}"] = {"cell"}
 
-    def churn_learn(i: int) -> None:
-        learner._topics_searched.add(f"newtopic_{i}")
-        learner._topic_queue.append(f"newq_{i}")
-        learner._curiosity_queue.append(f"newc_{i}")
-
     def churn_map(i: int) -> None:
         anchor.episodes.add(100_000 + i)
         ctx.boundary.add((i % 256, 200 + i % 56))
@@ -446,11 +417,6 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
         threading.Thread(
             target=churn,
             args=(churn_schema, stop, "semantic"),
-            daemon=True,
-        ),
-        threading.Thread(
-            target=churn,
-            args=(churn_learn, stop, "autonomous"),
             daemon=True,
         ),
         threading.Thread(
@@ -474,7 +440,6 @@ def test_save_serializers_tolerate_concurrent_mutation() -> None:
             horn_path = Path(td) / "horn.sqlite"
             for _ in range(12):
                 semantic.to_dict()
-                learner.serialize_state()
                 cmap.save_state()
                 # Each save clears the dirty ids it wrote — re-dirty so
                 # every pass snapshots a large live set again.

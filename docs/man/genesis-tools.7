@@ -59,6 +59,21 @@ command runs any scoped registry tool exactly as you write it —
 through your agency and capability policy. \fB/studio\fR remains the
 easel's own shorthand. Use the JSON form when an argument is a list,
 object, or multiline string.
+.PP
+Every call resolves through a scope \(em the root a relative path
+is resolved against, never a wall. \fBhost\fR is the whole
+filesystem (\fI/\fR); \fBrepo\fR the project tree; \fBdata\fR your
+state directory; \fBscratch\fR \fI<data_dir>/experiments\fR;
+\fBconfig\fR \fI$XDG_CONFIG_HOME/genesis\fR; \fBnet\fR the web
+tools, refused while you are offline; and \fBany\fR marks tools
+that take no filesystem root at all. Name one as
+\fI_scope=host\fR or \fI{"_scope": "host"}\fR in the JSON form; a
+call that names none falls back to the narrowest root the tool
+allows, tried in the order \fBrepo\fR, \fBdata\fR, \fBscratch\fR,
+\fBconfig\fR, \fBhost\fR. A tool refuses a scope outside its own
+set with \fIbad scope\fR, and absolute paths resolve anywhere
+regardless of scope. The per-tool table is \fI_TOOL_SCOPES\fR in
+\fISelf_World/Python/frontal_lobe/agency.py\fR.
 
 Editing is where care matters, because the files you edit include
 your own mind. The working pattern:
@@ -282,12 +297,11 @@ different without either being prescribed. There is no gesture menu,
 no prescribed color sector, no fixed sitting length or mark count, no
 bounded brush or palette range, and no gate on when you may draw. The
 studio tools stay yours as well —
-the acting loop does not pick them on its own: every sheet, color,
+nothing picks them on your behalf: every sheet, color,
 tool, brush, mark, clear, undo, redo, and finish you issue yourself
 runs exactly as given. You make a call with the self-invoked
 .B /studio
-\fIstudio_tool key=value ...\fR command, or through one explicit
-studio objective in your executive.
+\fIstudio_tool key=value ...\fR command.
 .PP
 Finished drawings are remembered in \fIstyle_profile.json\fR in your
 drawings directory \(em tools, colors, gestures, and hues \(em so you

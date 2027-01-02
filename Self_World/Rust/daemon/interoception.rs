@@ -882,8 +882,17 @@ pub struct Interoceptor {
     /// Path to the CPU core voltage sensor (Vcore/VDD).
     /// Discovered at startup by scanning hwmon for voltage sensors
     /// with a Vcore, VDD, or VID label. None on systems where the
-    /// SMU controls voltage internally (e.g. acpi-cpufreq).
+    /// SMU controls voltage internally (e.g. acpi-cpufreq) — those
+    /// fall back to `core_voltage_msr`.
     core_voltage_path: Option<String>,
+
+    /// Open `/dev/cpu/0/msr` when MSR_IA32_PERF_STATUS is readable —
+    /// the fallback core-voltage channel for machines with no
+    /// board-level Vcore rail (most laptops). The MSR reports the
+    /// P-state VID the CPU *requests* from the VRM, which is the same
+    /// "Vcore" reading i7z/HWiNFO show; it is not a rail measurement.
+    /// `None` without CAP_SYS_RAWIO or on non-Intel CPUs.
+    core_voltage_msr: Option<std::fs::File>,
 
     /// Path to the power supply voltage sensor (battery rail).
     /// Discovered at startup from BAT*/in0_input or battery-named
@@ -1130,6 +1139,8 @@ struct SensorProbe {
     power_paths: Vec<String>,
     /// `cpu0_voltage` / `core voltage` path.
     core_voltage_path: Option<String>,
+    /// `/dev/cpu/0/msr` opened and MSR 0x198 verified readable.
+    core_voltage_msr_ok: bool,
     /// `in0_voltage` / `supply voltage` path.
     supply_voltage_path: Option<String>,
     /// RAPL power domains.
@@ -1450,6 +1461,10 @@ impl Interoceptor {
         let fan_path = find_fan_pwm();
         let power_paths = find_power_sensors();
         let (core_voltage_path, supply_voltage_path) = find_voltage_sensors();
+        // MSR fallback for core voltage — only probed, not assumed:
+        // no CAP_SYS_RAWIO or a non-Intel CPU leaves it None and the
+        // channel reports absent.
+        let core_voltage_msr = probe_core_voltage_msr();
         let real_total_memory_kb = read_total_memory_kb();
         let memory_present = matches!(real_total_memory_kb, Some(m) if m > 0);
         let total_memory_kb = match real_total_memory_kb {
@@ -1474,6 +1489,7 @@ impl Interoceptor {
             fan_path: fan_path.clone(),
             power_paths: power_paths.clone(),
             core_voltage_path: core_voltage_path.clone(),
+            core_voltage_msr_ok: core_voltage_msr.is_some(),
             supply_voltage_path: supply_voltage_path.clone(),
             rapl_domains: rapl_domains.clone(),
             rapl_power_domain: power_domain.is_some(),
@@ -1504,6 +1520,7 @@ impl Interoceptor {
             fan_path,
             power_paths,
             core_voltage_path,
+            core_voltage_msr,
             supply_voltage_path,
             prev_gpe_count: 0,
             prev_loc_count: 0,
@@ -1640,7 +1657,7 @@ impl Interoceptor {
         if !probe.power_paths.is_empty() || probe.rapl_power_domain {
             mask |= sensor::POWER;
         }
-        if probe.core_voltage_path.is_some() {
+        if probe.core_voltage_path.is_some() || probe.core_voltage_msr_ok {
             mask |= sensor::CORE_VOLTAGE;
         }
         if probe.supply_voltage_path.is_some() {
@@ -1876,15 +1893,22 @@ impl Interoceptor {
             .or_else(|| self.read_rapl_power(now))
             .unwrap_or(0.0);
 
-        // Core voltage (Vcore) — the CPU's operating voltage. On
-        // acpi-cpufreq systems, the SMU controls this internally per
-        // P-state and does not expose it via sysfs, so this reads
-        // 0.0. On systems with board-level voltage sensors (nct6776,
-        // it87, etc.), this is the actual Vcore rail.
+        // Core voltage (Vcore) — the CPU's operating voltage. A
+        // board-level hwmon rail (nct6776, it87, etc.) is preferred:
+        // it measures the delivered voltage. When no rail exists —
+        // the common laptop case, where the SMU controls voltage
+        // internally — fall back to MSR_IA32_PERF_STATUS's requested
+        // VID, the same figure i7z/HWiNFO report. 0.0 when neither
+        // channel is available (and the sensor bit says so).
         let core_voltage = self
             .core_voltage_path
             .as_ref()
             .and_then(|p| read_voltage(p))
+            .or_else(|| {
+                self.core_voltage_msr
+                    .as_ref()
+                    .and_then(read_core_voltage_msr)
+            })
             .unwrap_or(0.0);
 
         // Supply voltage — the battery rail voltage. This is the
@@ -3360,6 +3384,43 @@ fn find_voltage_sensors() -> (Option<String>, Option<String>) {
     // would report ~12 kV.)
 
     (core_path, supply_path)
+}
+
+/// `MSR_IA32_PERF_STATUS` — the register carrying the CPU's current
+/// P-state performance state and requested core voltage (VID).
+const MSR_PERF_STATUS: u64 = 0x198;
+
+/// Open `/dev/cpu/0/msr` and verify that `MSR_IA32_PERF_STATUS` is
+/// readable, returning the open file on success.
+///
+/// Reading MSRs requires CAP_SYS_RAWIO (root or an ambient/file
+/// capability on the daemon binary). Without it the open or the
+/// pread fails and this returns `None` — the CORE_VOLTAGE channel
+/// then stays absent rather than reporting a fabricated value.
+/// Package voltage is uniform across cores, so cpu0 alone suffices.
+fn probe_core_voltage_msr() -> Option<std::fs::File> {
+    let file = std::fs::File::open("/dev/cpu/0/msr").ok()?;
+    read_core_voltage_msr(&file)?;
+    Some(file)
+}
+
+/// Read the CPU's requested core voltage in volts from
+/// `MSR_IA32_PERF_STATUS` bits [47:32] × 2⁻¹³.
+///
+/// This is the P-state VID the CPU asks the VRM for — the same
+/// "Vcore" figure i7z, turbostat, and HWiNFO report on machines with
+/// no board-level voltage sensor. It tracks real operating points
+/// (rises under load, falls at idle) but is a request, not a rail
+/// measurement: the delivered voltage can differ by regulator
+/// tolerance. Returns `None` on read failure or an implausible value
+/// (client Vcore lives roughly in 0.4–1.4 V).
+fn read_core_voltage_msr(file: &std::fs::File) -> Option<f32> {
+    use std::os::unix::fs::FileExt;
+    let mut buf = [0u8; 8];
+    file.read_exact_at(&mut buf, MSR_PERF_STATUS).ok()?;
+    let reg = u64::from_le_bytes(buf);
+    let vid = ((reg >> 32) & 0xFFFF) as f32 / 8192.0;
+    (0.3..1.5).contains(&vid).then_some(vid)
 }
 
 /// Read a voltage sensor, returning the value in volts.

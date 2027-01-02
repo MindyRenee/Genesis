@@ -249,7 +249,7 @@ def language_space(
     ``with_payload=False`` skips the multi-MB payload blob — search
     and listing never need it; only :func:`language_space_entry` does.
     """
-    wanted = (
+    wanted: tuple[str, ...] = (
         "keys",
         "kinds",
         "points",

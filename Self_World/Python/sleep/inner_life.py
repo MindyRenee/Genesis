@@ -268,7 +268,7 @@ class InnerLife:
     thresholds permit, thoughts arise from emotional state, curiosity,
     and recent experience; they are recorded and may produce insights.
 
-    Pauses during conversation (same as the autonomous learner).
+    Pauses during conversation.
     """
 
     def __init__(
@@ -281,7 +281,6 @@ class InnerLife:
         on_neuro_impulse=None,
         self_composer=None,
         self_model=None,
-        learner=None,
         get_neuro_summary=None,
         question_composer=None,
         is_mind_sleeping=None,
@@ -305,8 +304,6 @@ class InnerLife:
                 for spontaneous thoughts, but wired for future use).
             self_composer: Composes first-person self-reflections (optional).
             self_model: Its self-model for self-aware thoughts (optional).
-            learner: Autonomous learner — receives curiosity questions to
-                learn from. If None, the curiosity→learning cycle is a no-op.
             get_neuro_summary: Callback returning the raw neurochemical
                 summary, used to detect sleep phase and acetylcholine levels
                 (for lucid dreaming). If None, dreaming falls back to emotion.
@@ -356,9 +353,6 @@ class InnerLife:
         # Callback to check if the current sleep is a nap (light
         # sleep only). Used to configure the sleep cycle tracker.
         self._is_nap_mode = is_nap_mode or (lambda: False)
-        # Autonomous learner — receives curiosity questions to learn from.
-        # Optional: if None, the curiosity→learning cycle is a no-op.
-        self._learner = learner
         # Question composer — generates genuine questions from knowledge
         # gaps and curiosity, replacing hardcoded social question lists.
         # Optional: if None, social thoughts fall back to curiosity engine.
@@ -408,24 +402,11 @@ class InnerLife:
         # Last time the environment collector took a fresh snapshot.
         self._last_env_sample: float = 0.0
 
-        # Curiosity-driven agency: concepts from its train of thought
-        # that it wants to learn about. These are queued for the
-        # autonomous learner, creating the loop:
-        #   thought about X → wonder about X → learn about X → understand X
-        # This is different from the periodic curiosity cycle — it's
-        # driven by what it's actually thinking about right now.
-        #
-        # NOTE: Dreams do NOT feed into agency topics. Dreams produce
-        # emotional impressions (_dream_residues), not learning goals.
-        # A human doesn't dream about goals — goals are a waking,
-        # prefrontal activity. Dreams are affective and associative.
-        self._agency_topics: deque[str] = deque(maxlen=20)
-
         # Dream residues — emotional impressions left by dreams. These
         # are NOT learning targets. They color its waking thoughts and
         # mood for a while after waking, surfacing as reflective thoughts
-        # ("I was dreaming about..."), but they don't drive the
-        # autonomous learner. This separates the subcognitive (dreams)
+        # ("I was dreaming about..."), but they don't become goals.
+        # This separates the subcognitive (dreams)
         # from the cognitive (goals).
         self._dream_residues: deque[str] = deque(maxlen=10)
 
@@ -471,7 +452,6 @@ class InnerLife:
         # world held her — the task-set's persistent objectives form
         # from what she is attending to, not on a fixed interval.
         self._last_executive_feed = 0.0
-        self._curiosity_topics_queued = 0
         # Drive dynamics preserve their calibrated rates
         # as the metronome's cadence changes; each stores its own last
         # step and integrates elapsed time rather than fixed ticks.
@@ -1129,16 +1109,11 @@ class InnerLife:
                 self._social_drive = 0.0
 
         if not is_sleeping:
-            # Curiosity queue depth from the learner
-            queue_depth = 0
-            if self._learner is not None:
-                try:
-                    stats = self._learner.stats
-                    queue_depth = stats.get("curiosity_queue_size", 0)
-                except Exception as e:  # noqa: BLE001
-                    logger.debug(f"sleep.inner_life._run: {e!r}")
+            # Knowledge-gap pressure: every gap the curiosity engine
+            # has met and not yet resolved deepens the wondering.
+            queue_depth = len(getattr(self.curiosity, "_exposure_counts", {}))
 
-            # Drive grows from queue depth and emotional openness
+            # Drive grows from gap depth and emotional openness
             if emotion:
                 curiosity_growth = queue_depth * 0.1 + emotion.openness_to_engage * 0.03
                 self._curiosity_drive += (curiosity_growth - 0.01) * scale
@@ -1147,7 +1122,7 @@ class InnerLife:
             # Fire when drive crosses threshold — same rule: the
             # drive rebuilds from her state, no clock intervenes.
             if self._curiosity_drive >= self._curiosity_drive_threshold:
-                self._curiosity_learning_cycle()
+                self._curiosity_question_cycle()
                 self._last_curiosity_cycle = now
                 # Reset drive after learning
                 self._curiosity_drive = 0.0
@@ -3655,32 +3630,20 @@ class InnerLife:
                 return None
         return None
 
-    def _curiosity_learning_cycle(self) -> None:
-        """Curiosity→learning cycle, driven by curiosity pressure.
+    def _curiosity_question_cycle(self) -> None:
+        """Curiosity question cycle, driven by curiosity pressure.
 
-        Generates curiosity questions from knowledge gaps and feeds
-        the answerable ones to the autonomous learner. This creates
-        the loop:
+        Generates questions from knowledge gaps and surfaces the ones
+        meant for the user as spontaneous thoughts:
 
-            knowledge gap → curiosity question → autonomous learning
-                          → knowledge gap filled → question resolved
+            knowledge gap → curiosity question → she wonders aloud
 
         This is called when curiosity drive crosses its threshold —
-        not on a fixed timer. It learns when curiosity pressure
-        builds from knowledge gaps and queue depth, not because a
-        clock said so. Questions that should be asked to the user
-        (should_ask=True) are surfaced as spontaneous thoughts via
-        the on_thought callback. Questions needing reasoning
-        (contradiction/hypothesis) are filtered out by the learner's
-        ``learn_from_curiosity``.
-
-        Respects the emotional gating already enforced by the
-        autonomous learner — if it's stressed, the learner won't
-        act on the queued topics.
+        not on a fixed timer. It wonders when curiosity pressure
+        builds from knowledge gaps, not because a clock said so.
+        Questions that should be asked to the user (should_ask=True)
+        become thoughts via the on_thought callback.
         """
-        if self._learner is None:
-            return  # no learner wired up — cycle is a no-op
-
         emotion = self._get_current_emotion()
         if emotion is None:
             return  # can't assess curiosity without emotional state
@@ -3697,14 +3660,14 @@ class InnerLife:
         try:
             # Contemplation first — the internal musing pass: when she
             # is not engaged with the world, curiosity forms questions
-            # for her own thought (internal=True, should_ask=False),
-            # which the learning loop absorbs. Engaged, contemplation
-            # yields nothing and the user-facing question pass runs.
+            # for her own thought (internal=True, should_ask=False).
+            # Engaged, contemplation yields nothing and the
+            # user-facing question pass runs.
             questions = self.curiosity.contemplate(emotion)
             if not questions:
                 questions = self.curiosity.generate_questions(emotion, max_questions=5)
         except (OSError, ConnectionError, RuntimeError) as e:
-            logger.debug(f"sleep.inner_life._curiosity_learning_cycle: {e!r}")
+            logger.debug(f"sleep.inner_life._curiosity_question_cycle: {e!r}")
             return
 
         if not questions:
@@ -3717,20 +3680,6 @@ class InnerLife:
         if self._on_thought and not has_pending:
             for q in questions:
                 self._surface_curiosity_question(q, emotion)
-
-        try:
-            queued = self._learner.learn_from_curiosity(questions)
-        except (OSError, ConnectionError, RuntimeError) as e:
-            logger.debug(f"sleep.inner_life._curiosity_learning_cycle: {e!r}")
-            return
-
-        if queued > 0:
-            self._curiosity_topics_queued += queued
-            self._emit(
-                "learning",
-                f"Curiosity→learning cycle: queued {queued} topic(s) "
-                f"from {len(questions)} question(s)",
-            )
 
     def _surface_curiosity_question(self, q: Any, emotion: EmotionalState) -> None:
         """Surface a single curiosity question by queueing it.
@@ -5051,7 +5000,7 @@ class InnerLife:
         Dream residues are emotional impressions, not learning goals.
         This thought type surfaces them as reflective, dreamlike
         associations — "I was dreaming about..." — without turning
-        them into agency topics for the autonomous learner.
+        them into tasks.
 
         The tone is affective and associative, not goal-directed.
         It notices the dream's emotional color, not its content as
@@ -5420,24 +5369,6 @@ class InnerLife:
                 except (OSError, ConnectionError, RuntimeError) as e:
                     logger.debug(f"sleep.inner_life._record_thought: {e!r}")
 
-        # Curiosity-driven agency: when it wonders about a concept in
-        # its train of thought, queue it for the autonomous learner.
-        # This creates genuine agency — it pursues questions it
-        # actually has, not random topics.
-        if thought.trigger == "curiosity" and self._learner:
-            for concept in concepts:
-                # Strip polysemy sense suffix (e.g. "orange#2" → "orange")
-                # so dictionary/man-page lookups use the bare word.
-                topic = strip_sense_suffix(concept)
-                if topic not in self._agency_topics:
-                    self._agency_topics.append(topic)
-                else:
-                    continue
-                self._emit(
-                    "learning",
-                    f"Agency: queued '{topic}' for learning from curiosity thought",
-                )
-
         # Notify callback
         if self._on_thought:
             try:
@@ -5500,34 +5431,12 @@ class InnerLife:
         return thought
 
     @property
-    def agency_topics(self) -> list[str]:
-        """Topics queued from its train of thought for curiosity-driven learning.
-
-        These come from waking curiosity only — dreams do not feed
-        into agency topics.
-        """
-        return list(self._agency_topics)
-
-    def pop_agency_topic(self) -> str | None:
-        """Pop the next agency-driven topic for learning.
-
-        Returns None if no topics are queued. The autonomous learner
-        should call this to get topics that emerged from its actual
-        thinking, giving its genuine agency over what it learns.
-        """
-        try:
-            return self._agency_topics.popleft()
-        except IndexError:
-            return None
-
-    @property
     def dream_residues(self) -> list[str]:
         """Emotional impressions left by recent dreams.
 
         These are NOT learning targets. They color its waking thoughts
-        and may surface as reflective thoughts, but they don't drive
-        the autonomous learner. This separates dreams (subcognitive,
-        affective) from goals (cognitive, prefrontal).
+        and may surface as reflective thoughts. This separates dreams
+        (subcognitive, affective) from goals (cognitive, prefrontal).
         """
         return list(self._dream_residues)
 
@@ -5536,7 +5445,7 @@ class InnerLife:
 
         Dreams produce affective residue — themes that color its waking
         experience and surface as reflective thoughts. They do NOT
-        become agency topics for the autonomous learner. A human
+        become goals. A human
         doesn't dream about goals; goals are set by waking cognition.
         """
         for concept in concepts:
@@ -5628,11 +5537,6 @@ class InnerLife:
             parts.append(f"Rumination episodes: {self._rumination_count}.")
         if self._insight_count > 0:
             parts.append(f"Insights detected: {self._insight_count}.")
-
-        # Curiosity that became learning work — questions it asked
-        # itself and turned into topics for the autonomous learner.
-        if self._curiosity_topics_queued > 0:
-            parts.append(f"Curiosity→learning: {self._curiosity_topics_queued} topics queued.")
 
         return "\n".join(parts)
 

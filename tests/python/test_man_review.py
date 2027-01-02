@@ -129,56 +129,6 @@ def test_owned_pages_from_docs_and_installed(tmp_path: Path) -> None:
     ]
 
 
-def test_ingest_endogenous_learns_without_fetch_bookkeeping(
-    tmp_path: Path,
-) -> None:
-    from Outer_World.Python.tools.source_registry import SourceResult
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-
-    net = ConceptNetwork()
-    learner = AutonomousLearner(network=net, curiosity=Curiosity(net, Reasoner(net)))
-    sr = SourceResult(
-        url="man:genesis(1)",
-        title="genesis(1)",
-        content=(
-            "genesis launches the organism. The daemon is the body. "
-            "The daemon owns neurochemistry and the core state. "
-            "The mind is cognition. The optic nerve is the eye. "
-            "The mind reads core state through the socket."
-        ),
-        source_name="man_pages",
-    )
-    result = learner.ingest_endogenous(sr, topic="genesis")
-    assert result is not None
-    assert result.url == "man:genesis(1)"
-    # No fetch bookkeeping — this is not outside material.
-    assert learner._pages_fetched == 0
-    assert learner._session_pages == 0
-    assert len(learner._learning_log) == 1
-
-
-def test_ingest_endogenous_skips_thin_content(tmp_path: Path) -> None:
-    from Outer_World.Python.tools.source_registry import SourceResult
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-
-    net = ConceptNetwork()
-    learner = AutonomousLearner(network=net, curiosity=Curiosity(net, Reasoner(net)))
-    sr = SourceResult(
-        url="man:genesis(1)",
-        title="genesis(1)",
-        content="too short",
-        source_name="man_pages",
-    )
-    assert learner.ingest_endogenous(sr, topic="genesis") is None
-    assert len(learner._learning_log) == 0
-
-
 class _ReviewMind(ManReviewMixin):
     """Minimal Mind-shaped holder for the mixin's review surface."""
 

@@ -27,19 +27,23 @@ System packages and native libraries for the host.
 .B cargo
 Rust crates, builds, tests, formatting, linting, and documentation.
 .PP
-Her Python venv is not a package manager, but it is where pip and uv
-install packages for her. Its layout and use are described below.
+Her Python venv is not a package manager, but it is where her Python
+packages live. Its layout and use are described below.
 .SS pip
-.B pip
-installs Python packages from PyPI. Her checkout venv includes
-.BR pip ;
-use the interpreter inside the venv so packages land in the
-environment she runs:
+pip is the PyPI-facing installer, but her checkout
+.I .venv
+carries no pip module — it is uv-managed, so
+\fB.venv/bin/python \-m pip\fR does not exist. The pip-compatible
+way into her environment is
+.BR "uv pip" ,
+run from the checkout so uv discovers
+.IR .venv :
 .nf
-\&.venv/bin/python \-m pip install \-r requirements.txt
-\&.venv/bin/python \-m pip install \-r requirements-dev.txt
-\&.venv/bin/python \-m pip install arc-agi
-\&.venv/bin/python \-m pip list
+uv pip install \-r requirements.txt
+uv pip install \-r requirements-dev.txt
+uv pip install arc-agi
+uv pip list
+uv pip freeze
 .fi
 .PP
 .IR requirements.txt
@@ -47,19 +51,17 @@ and
 .IR requirements-dev.txt
 are the pip-facing copies of
 .IR pyproject.toml ;
-keep them in sync. Use
-.BR "\-m pip"
-instead of a bare
-.B pip
-so the interpreter and the installer agree.
-.BR "uv pip"
-is an alternative that targets the same
-.IR .venv .
+keep them in sync.
 .PP
+A bare
+.B pip
+on this host is the system interpreter's installer — it targets
+system python3, not her venv, and lands in the wrong layer.
 Help: local manual
 .BR pip (1)
-(on this host, \fBman pip3\fR), \fBuv pip \-\-help\fR,
-\fBpython3 \-m pip \-\-help\fR, the official pip documentation at
+(on this host, \fBman pip3\fR) documents that system pip;
+\fBuv pip \-\-help\fR covers the venv-facing commands, the official
+pip documentation is at
 .UR https://pip.pypa.io/en/stable/
 .UE ,
 and the package index at

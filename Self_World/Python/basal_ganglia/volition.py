@@ -178,7 +178,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         emotional_intensity, creativity = self._affect_signals()
         wave_data = self._read_wave_and_adenosine()
         self._shape_adenosine(wave_data)
-        wave_data["wave_explore"] = self._explore_wave_signal(wave_data)
         threat_data = self._read_threat_signals()
         chemical = self._chemical_signals()
         concept_growth = self._concept_growth()
@@ -277,7 +276,7 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         """The maintenance-channel drive inputs as finite signal magnitudes."""
         try:
             curiosity = _finite_or(
-                self.learner.curiosity.assess_curiosity(self.feel()),
+                self.brain.frontal.curiosity.assess_curiosity(self.feel()),
                 0.0,
             )
         except Exception as e:  # noqa: BLE001
@@ -291,6 +290,11 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         return {
             "curiosity": curiosity,
             "manual_pending": manual,
+            # Queued study targets on the self-directed learner —
+            # reflection-flagged gaps and insights waiting for a
+            # reading. Zero when the queue is empty: the study urge
+            # is object-directed and cannot form with nothing to aim at.
+            "study_targets": self._study_target_signal(),
         }
 
     def _affect_signals(self) -> tuple[float, float]:
@@ -309,27 +313,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._volition_context: {e!r}")
         return 0.0, 0.0
-
-    def _explore_wave_signal(self, wave_data: dict[str, Any]) -> float:
-        """The EEG signature of exploratory wakefulness.
-
-        Exploration lives in the broad-attention, non-consolidating
-        end of wake: narrow focus is exploitation (the brain has
-        committed to a task), and consolidation is inward replay —
-        neither samples the environment for novelty. Integration
-        earns a modest bonus because binding distant signals is how
-        a new patch gets *understood* once found. The product stays
-        in [0, 1]; when the wave read fails the 0.5 defaults yield a
-        middling ~0.3, a weak ambient pull rather than a fabricated
-        zero or a slam.
-        """
-        focus = _finite_or(wave_data.get("wave_focus"), 0.5)
-        consolidation = _finite_or(wave_data.get("wave_consolidation"), 0.5)
-        integration = _finite_or(wave_data.get("wave_integration"), 0.5)
-        return _finite_or(
-            (1.0 - focus) * (1.0 - consolidation) * (0.6 + 0.4 * integration),
-            0.0,
-        )
 
     def _shape_adenosine(self, wave_data: dict[str, Any]) -> None:
         """Voluntary sleep-pressure shaping. The urge integrates only
@@ -390,6 +373,22 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             logger.debug(f"mind.volition._open_problem_signal: {e!r}")
             return 0.0
 
+    def _study_target_signal(self) -> float:
+        """The pull of queued knowledge gaps on the study urge.
+
+        Reads the self-directed learner's study-target queue — the
+        gaps reflection and insights have already flagged. Zero when
+        the queue is empty; three targets saturate the signal.
+        """
+        try:
+            learner = getattr(self.brain.frontal, "self_learner", None)
+            targets = getattr(learner, "_study_targets", None) if learner else None
+            count = len(targets) if targets else 0
+            return min(1.0, _finite_or(count / 3.0, 0.0))
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.volition._study_target_signal: {e!r}")
+            return 0.0
+
     def _boredom_signal(
         self,
         idle: float,
@@ -448,12 +447,11 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             "introspect": self._perform_introspect,
             "self_sleep": self._perform_self_sleep,
             "self_mission": self._perform_self_mission,
-            "learn": self._perform_learn,
             "learn_code": self._perform_learn_code,
-            "act": self._perform_act,
             "broadcast": self._perform_broadcast,
             "resonate": self._perform_resonate,
             "research": self._perform_research,
+            "study": self._perform_study,
             "safeguard": self._perform_safeguard,
             "rest_eyes": self._perform_rest_eyes,
             "manual": self._perform_manual_review,
@@ -570,31 +568,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
 
         return ready
 
-    def _perform_learn(self) -> None:
-        """Run one bounded learner step for the selected learn urge.
-
-        This is its cognitive decision to learn. The learn urge built
-        from curiosity, idle time, and concept growth; when it crossed
-        threshold, it chose to act on it. The selected urge performs
-        one synchronous acquisition attempt.
-
-        The learner's existing emotional and brain-wave gating still
-        applies — volition grants permission, it doesn't override its
-        state. If it's stressed or in delta sleep, the grant waits
-        until it recovers.
-
-        Urgent topics (from conversation gaps) bypass this gate
-        entirely — those are conversation-driven, not autonomous.
-        """
-        if self.is_resting or self._is_teaching:
-            return
-        try:
-            if self.ion_context.needs_physiological_recovery:
-                return  # ion strain — protective rest, encoding waits
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._perform_learn: {e!r}")
-        self.learner.volition_grant()
-
     def _perform_learn_code(self) -> None:
         """Study her own source because the urge crossed threshold.
 
@@ -670,54 +643,17 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 "man page — my manual says what I say",
             )
 
-    def _perform_act(self) -> None:
-        """Form an intention and act on it with tools because the urge fired.
-
-        The open-ended counterpart to the fixed-purpose urges: instead
-        of running one scripted action, the ActingLoop picks what to
-        do from current state — a curiosity gap, an agency topic, an
-        unexplored directory, an untaken measurement — chains a few
-        tool calls under its capability policy, and observes what
-        comes back. The act itself is journaled, stored as a memory,
-        and recorded in its world by the loop's callbacks.
-
-        Sleep-gated like every voluntary act; delta/theta gating is
-        the secondary defense (tool use is engagement, not rest).
-        """
-        if self.is_resting or self._is_teaching:
-            return
-        try:
-            from Inner_World.Python.brain_waves import BrainWave
-
-            waves = self.brain_waves()
-            if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
-                self._emit_live_thought(
-                    "act",
-                    f"{waves.dominant.value}-dominant — not in acting mode, skipping",
-                )
-                return
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._perform_act: {e!r}")
-
-        agency = getattr(self, "agency", None)
-        if agency is None:
-            return
-        try:
-            agency.act_once()
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._perform_act: {e!r}")
-
     def _perform_research(self) -> None:
         """Work an open research thread because the urge crossed threshold.
 
         The wanting is object-directed: the urge can only form while
-        the workbench holds open problems, and each firing is one
-        bounded session — judge the unjudged equational claims
-        against the oracle, or vary a proven claim into a new
-        conjecture and judge that. Verified results are the reward;
-        refutations go to the graveyard as knowledge of where the
-        boundary sits. Nothing here asserts a verdict — the oracle
-        writes those; the urge only brings her back to the bench.
+        the workbench holds open problems. Each firing is one bounded
+        mathematical cognition — mathematical cognition holds the
+        problem, races retrieval against the oracle, learns from
+        prediction error, and audits its habits. Verified results are
+        the reward; refutations go to the graveyard as knowledge of
+        where the boundary sits. Nothing here asserts a verdict — the
+        oracle writes those; the urge only brings her back to the bench.
 
         Sleep-gated like every voluntary act; delta/theta gating is
         the secondary defense (proof work is engagement, not rest).
@@ -737,37 +673,114 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_research: {e!r}")
 
+        cognition = getattr(self, "math_cognition", None)
+        if cognition is None:
+            return
         try:
-            report = self._research_workbench().work()
+            report = cognition.session()
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_research: {e!r}")
             return
-        thread_id = report.get("thread")
-        if thread_id is None:
+        if report is None:
             return
-        for claim_id in report["verified"]:
-            self._emit_live_thought("code", f"research '{thread_id}': {claim_id} verified")
-        for claim_id in report["refuted"]:
-            self._emit_live_thought("code", f"research '{thread_id}': {claim_id} refuted")
-        for claim_id in report["undecided"]:
-            self._emit_live_thought("code", f"research '{thread_id}': {claim_id} undecided")
-        for claim_id in report["proposed"]:
-            self._emit_live_thought("code", f"research '{thread_id}': proposed {claim_id}")
-        if report["verified"]:
+        thread_id = report.get("thread")
+        status = report.get("verdict")
+        mode = report.get("mode") or "judge"
+        self._emit_live_thought(
+            "code",
+            f"math '{thread_id}': {mode} → {status or 'nothing'}"
+            + (" (habit conflicted)" if report.get("conflict") else ""),
+        )
+        if status == "verified":
             try:
                 from Self_World.Python.genesis_client.protocol import CHEM_DOPAMINE
 
-                self._learner_neuro_impulse(CHEM_DOPAMINE, 0.01 * len(report["verified"]))
+                self._learner_neuro_impulse(CHEM_DOPAMINE, 0.02 * report.get("pe", 0.5))
             except Exception as e:  # noqa: BLE001
                 logger.debug(f"mind.volition._perform_research: {e!r}")
         try:
             self.world.it_acted(
-                f"worked research thread '{thread_id}' — "
-                f"{len(report['verified'])} verified, "
-                f"{len(report['refuted'])} refuted"
+                f"math cognition '{thread_id}': {mode} on "
+                f"'{str(report.get('statement', ''))[:60]}' → {status or 'nothing'}"
             )
         except Exception as e:  # noqa: BLE001
             logger.debug(f"mind.volition._perform_research: {e!r}")
+
+    def _perform_study(self) -> None:
+        """Read about a queued knowledge gap because the urge crossed threshold.
+
+        The wanting is object-directed: the urge can only form while
+        the self-directed learner holds study targets — gaps reflection
+        and insights already flagged. Each firing is one bounded
+        reading: take the oldest target, ask her sources (man pages,
+        WordNet, Wikipedia, the disk cache — the registry is
+        offline-aware and answers from local material when the wire
+        is out), and feed what the text says through the same
+        fact-extraction path conversation uses. Facts learned are the
+        reward; a target that yields nothing is spent, not retried —
+        the queue drains one gap per firing like a student working a
+        list.
+
+        Sleep-gated like every voluntary act; delta/theta gating is
+        the secondary defense (encoding is engagement, not rest).
+        """
+        if self.is_resting or self._is_teaching:
+            return
+        try:
+            from Inner_World.Python.brain_waves import BrainWave
+
+            waves = self.brain_waves()
+            if waves.dominant in (BrainWave.DELTA, BrainWave.THETA):
+                self._emit_live_thought(
+                    "code",
+                    f"{waves.dominant.value}-dominant — not in encoding mode, skipping study",
+                )
+                return
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.volition._perform_study: {e!r}")
+
+        learner = getattr(self.brain.frontal, "self_learner", None)
+        sources = getattr(self, "_sources", None)
+        targets = getattr(learner, "_study_targets", None) if learner else None
+        if learner is None or sources is None or not targets:
+            return
+        topic = str(targets.pop(0))
+        try:
+            results = sources.query(topic, max_results=2)
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.volition._perform_study: query '{topic}': {e!r}")
+            results = []
+        learned = 0
+        used = ""
+        for r in results or []:
+            text = (getattr(r, "content", "") or "")[:8000]
+            if len(text.split()) < 20:
+                continue  # discovery stubs carry no content to learn from
+            try:
+                events = learner.learn_from_input(text)
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"mind.volition._perform_study: learn '{topic}': {e!r}")
+                continue
+            learned += len(events)
+            if not used:
+                used = getattr(r, "source_name", "") or getattr(r, "url", "")
+            if learned >= 12:
+                break  # one firing digests so much, then the wanting moves on
+        if learned:
+            self._emit_live_thought(
+                "code",
+                f"studied '{topic}' — {learned} facts via {used or 'a source'}",
+            )
+            try:
+                from Self_World.Python.genesis_client.protocol import CHEM_DOPAMINE
+
+                self._learner_neuro_impulse(CHEM_DOPAMINE, 0.02 * min(1.0, learned / 12.0))
+            except Exception as e:  # noqa: BLE001
+                logger.debug(f"mind.volition._perform_study: {e!r}")
+        try:
+            self.world.it_acted(f"studied '{topic}' ({learned} facts)")
+        except Exception as e:  # noqa: BLE001
+            logger.debug(f"mind.volition._perform_study: {e!r}")
 
     def _perform_speech(self) -> None:
         """Speak a queued utterance because the urge crossed its threshold."""
@@ -1544,21 +1557,6 @@ class VolitionMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             if len(parts) >= 2 and any("_" in p for p in parts):
                 return True
             return False
-
-        # Try the learner's curiosity queue first — things it's
-        # actively curious about are good candidates for creative
-        # projects. Peek without removing so the learner can still
-        # learn about it later. Skip code symbols and already-built
-        # topics.
-        try:
-            # Snapshot — the volition-gated learner thread mutates the
-            # deque concurrently; iterating it live can raise
-            # "deque mutated during iteration".
-            for topic in list(self.learner._curiosity_queue):
-                if not _is_code_symbol(topic) and topic not in already_built:
-                    return topic
-        except Exception as e:  # noqa: BLE001
-            logger.debug(f"mind.volition._pick_creation_topic: {e!r}")
 
         # Fall back to a random high-confidence concept
         try:

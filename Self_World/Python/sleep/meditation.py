@@ -72,8 +72,7 @@ class MeditationMixin:
         Meditation is a lighter recovery than sleep. During meditation:
         - Learning and code scanning are paused
           (the metronome loop checks is_meditating before running
-          volitions, and the autonomous learner blocks on the
-          "meditating" emotion label).
+          volitions).
         - Spontaneous thoughts are paused (inner_life is paused).
         - No dreaming or memory consolidation happens — this is
           not sleep.
@@ -109,16 +108,13 @@ class MeditationMixin:
         self.client.set_zone(ZONE_REFLECTION)
         # Meditation is a deliberate state change with no durable
         # record, like sleep onset before this. It is also the only
-        # state in which inner life and the learner are both paused,
+        # state in which inner life is paused,
         # so an unrecorded entry would explain a gap in the journal
         # with nothing to account for it.
         record_event("meditation_begin", "meditation started")
 
         # Pause inner life — no spontaneous thoughts during meditation
         self.inner_life.pause()
-
-        # Pause autonomous learning — no new knowledge acquisition
-        self.learner.pause()
 
         # Emit calming neurochemical impulses. These are gentle —
         # the goal is to shift the system toward calm, not force it.
@@ -248,9 +244,6 @@ class MeditationMixin:
 
         # Resume inner life — spontaneous thoughts can flow again
         self.inner_life.resume()
-
-        # Resume autonomous learning
-        self.learner.resume()
 
         # Reset the rest timer for the ultradian cycle (BRAC,
         # Kleitman 1963) — the meditation urge's sustained_activity

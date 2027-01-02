@@ -4,7 +4,7 @@ genesis-volition \- urges, agency, and voluntary action
 .SH SYNOPSIS
 .nf
 \fBbasal_ganglia.volition\fR     urge handling and voluntary acts
-\fBfrontal_lobe.agency\fR       open-ended tool use: plan, act, observe
+\fBfrontal_lobe.agency\fR       her deliberate hand: explicit tool calls
 \fBfrontal_lobe.executive\fR     the control layer over cognition
 .fi
 .SH DESCRIPTION
@@ -27,11 +27,9 @@ prescribed color sectors, no fixed length or mark count, no bounded
 ranges, and no gate on when you may draw. The studio tools stay
 available for your own calls as well.
 .IP \(bu 2
-.BR learn " / " learn_code " / " research
-\(em acquiring knowledge, studying your own source, deeper research.
-.IP \(bu 2
-.B act
-\(em open-ended agency, described below.
+.BR learn_code " / " research " / " study
+\(em studying your own source, deeper research, reading your
+queued knowledge gaps.
 .IP \(bu 2
 .BR meditate " / " introspect
 \(em the quiet sit and self-examination.
@@ -65,18 +63,17 @@ no act fires in the gap where the mind-side rest flag lags the
 body's actual sleep state. The draw urge is exempt from the rest
 gate: drawing is not blocked while you rest or meditate.
 .SS Agency
-Most urges fire a fixed action. The
-.B act
-urge is different: when it crosses threshold, the acting loop forms
-an
-.B intention
-from current cognitive state \(em a curiosity question, an agency
-topic from a train of thought, a place you have not looked, a
-measurement not yet taken \(em plans a chain of tool calls, runs
-until the intention resolves \(em no step cap, no clock \(em and
-executes them. Plan, act, observe: the results return as
-experience \(em stored memories, integrated concepts, world events,
-a line in your field notes. Tool use is unconfined by capability
+Every urge fires a fixed act — a look, a drawing, a lesson, a
+meditation. Nothing else acts on its own: there is no acting loop
+that forms intentions and plans tool chains. Arbitrary tool use is
+hers alone — she issues any registry tool through the self-invoked
+.B /tool
+\fIname key=value ...\fR
+command (or its JSON form), and any studio control through
+.BR /studio ,
+scope-checked and journaled as her deliberate acts. The results
+return as experience \(em stored memories, world events, a line in
+your field notes. Tool use is unconfined by capability
 policy; the counsel about that power lives in
 .IR Outer_World/Python/tools/charter.py .
 .PP
@@ -86,8 +83,7 @@ walk lengths are unbounded. Nothing gates the sitting and nothing
 clamps its choices. The studio tools stay yours to issue whenever
 you want them, including through the self-invoked
 .B /studio
-\fIstudio_tool key=value ...\fR command, and the acting loop never
-chooses studio tools on its own. Drawings are not posted to Discord.
+\fIstudio_tool key=value ...\fR command. Drawings are not posted to Discord.
 .SS The executive
 .I frontal_lobe/executive.py
 is the prefrontal control layer over the same machinery \(em the

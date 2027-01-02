@@ -126,9 +126,9 @@ additionally sweeps leftover PID files and
 leaves them for their owners.
 .TP
 .B \-\-offline
-Start in offline mode: pin all network access off \(em the learner,
-the network tools, and the Discord channel (no page, feed, or ear).
-Autonomous learning pauses; conversation and art continue. Independently
+Start in offline mode: pin all network access off \(em the network
+tools, web research, and the Discord channel (no page, feed, or ear).
+Conversation and art continue. Independently
 of the flag, Genesis detects connectivity loss \(em a probe plus
 observed fetch failures \(em and holds every network surface until it
 returns, so a machine that loses the wire behaves as offline on its
@@ -136,7 +136,7 @@ own.
 .TP
 .B \-\-self-directed
 Self-directed mode: volition, tools, and inner life stay active
-while the learner and regulator loops rest; a closed stdin is not a
+while the regulator loop rests; a closed stdin is not a
 command to die. See
 .BR genesis-cli (1).
 .TP

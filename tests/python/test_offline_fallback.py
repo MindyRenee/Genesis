@@ -223,45 +223,6 @@ def test_registry_force_offline_property() -> None:
     assert registry.force_offline is False
 
 
-# ─── AutonomousLearner data_dir integration ─────────────────────────
-
-
-def test_learner_with_data_dir_gets_cache(tmp_path) -> None:
-    """An AutonomousLearner with a data_dir has a source cache."""
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-
-    net = ConceptNetwork()
-    reasoning = Reasoner(net)
-    curiosity = Curiosity(net, reasoning)
-    learner = AutonomousLearner(
-        network=net,
-        curiosity=curiosity,
-        data_dir=str(tmp_path),
-    )
-    assert learner._sources.cache is not None
-    assert learner._sources.cache.count >= 0
-
-
-def test_learner_without_data_dir_has_no_cache() -> None:
-    """An AutonomousLearner without a data_dir has no cache (backward compat)."""
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-
-    net = ConceptNetwork()
-    reasoning = Reasoner(net)
-    curiosity = Curiosity(net, reasoning)
-    learner = AutonomousLearner(
-        network=net,
-        curiosity=curiosity,
-    )
-    assert learner._sources.cache is None
-
-
 # ─── WordNet (local dictionary) ──────────────────────────────────────
 
 
@@ -354,43 +315,6 @@ def test_registry_force_offline_toggle_clears_sticky() -> None:
     _ = registry.is_offline
 
 
-def test_learner_force_offline_makes_sources_offline() -> None:
-    """An AutonomousLearner with force_offline=True has an offline registry."""
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-
-    net = ConceptNetwork()
-    reasoning = Reasoner(net)
-    curiosity = Curiosity(net, reasoning)
-    learner = AutonomousLearner(
-        network=net,
-        curiosity=curiosity,
-        force_offline=True,
-    )
-    assert learner.is_offline is True
-    assert learner._sources.force_offline is True
-
-
-def test_learner_is_offline_property() -> None:
-    """The learner's is_offline property reflects the source registry state."""
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-
-    net = ConceptNetwork()
-    reasoning = Reasoner(net)
-    curiosity = Curiosity(net, reasoning)
-    learner = AutonomousLearner(
-        network=net,
-        curiosity=curiosity,
-        force_offline=True,
-    )
-    assert learner.is_offline is True
-
-
 # ─── Probe-less registry (resident/headless mode) ────────────────────
 
 
@@ -445,26 +369,8 @@ def test_registry_probe_enabled_still_probes(monkeypatch) -> None:
     probe.assert_called()
 
 
-def test_learner_connectivity_probe_kwarg() -> None:
-    """AutonomousLearner passes connectivity_probe through to its registry."""
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-    from Self_World.Python.temporal_lobe.concepts import ConceptNetwork
-
-    net = ConceptNetwork()
-    reasoning = Reasoner(net)
-    curiosity = Curiosity(net, reasoning)
-    learner = AutonomousLearner(
-        network=net,
-        curiosity=curiosity,
-        connectivity_probe=False,
-    )
-    assert learner._sources._connectivity_probe is False
-
-
 def test_headless_mind_disables_probe() -> None:
-    """Mind(headless=True) builds its learner with the connectivity
+    """Mind(headless=True) builds its source registry with the connectivity
     probe off — a resident mind generates no synthetic socket traffic."""
     import os
     import tempfile
@@ -474,7 +380,7 @@ def test_headless_mind_disables_probe() -> None:
     data_dir = tempfile.mkdtemp(prefix="headless_probe_test_")
     mind = Mind(os.path.join(data_dir, "genesis.sock"), headless=True)
     assert mind._headless is True
-    assert mind.learner._sources._connectivity_probe is False
+    assert mind._sources._connectivity_probe is False
 
 
 def test_interactive_mind_keeps_probe() -> None:
@@ -487,4 +393,4 @@ def test_interactive_mind_keeps_probe() -> None:
     data_dir = tempfile.mkdtemp(prefix="interactive_probe_test_")
     mind = Mind(os.path.join(data_dir, "genesis.sock"))
     assert mind._headless is False
-    assert mind.learner._sources._connectivity_probe is True
+    assert mind._sources._connectivity_probe is True

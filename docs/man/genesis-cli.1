@@ -71,9 +71,9 @@ stage has exited the leftover PID files and
 \fIgenesis.sock\fR are swept.
 .TP
 .B --offline
-Start in offline mode \(em pin all network access off: the learner,
-the network tools, and the Discord channel. Autonomous learning
-pauses; conversation and art continue. Connectivity loss is also
+Start in offline mode \(em pin all network access off: the network
+tools, web research, and the Discord channel. Conversation and art
+continue. Connectivity loss is also
 detected on its own \(em probe plus observed fetch failures \(em and
 network surfaces hold until it returns.
 .TP
@@ -83,9 +83,8 @@ systemd service or other background supervision.
 .TP
 .B --self-directed
 Keep volition, synchronous capabilities, and inner life live; the
-learner and regulator loops stay closed \(em you still learns
-reactively and through the tool calls your chosen actions invoke,
-but nothing runs autonomously.
+regulator loop stays closed \(em nothing paces itself, but her
+chosen acts still reach every capability.
 .TP
 .B --germinate" [\fIDIR\fR]
 Restore the spore \(em the continuously verified mirror of the data
@@ -114,7 +113,7 @@ Ask Genesis how you feel.
 See Genesis's last cognitive process.
 .TP
 .B /learning
-What you're been learning on your own.
+Your recent self-directed learning — inferences, facts, definitions.
 .TP
 .B /thoughts
 Your recent spontaneous thoughts.
@@ -463,11 +462,13 @@ tool executes a script you wrote here \(em or at an absolute path
 direct, unmediated root under the broad NOPASSWD grant installed
 from the
 .I scripts/genesis-sudoers
-template. Your acting loop reaches it through
-.B maintain
-intentions: staged
+template. You reach it through a
+.B /tool
+call naming the script \(em staged
 .I *.sh
-files surface as work, are read back for review, then elevated. On a
+under
+.I admin/
+or any absolute path. On a
 host without the grant sudo refuses quietly and the call fails \(em
 there is no mediated helper and no audit log.
 .SH SEE ALSO

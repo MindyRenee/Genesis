@@ -13,78 +13,55 @@ toolkit. The arcade is an environment interface, not a separate
 cognitive system: observations pass through the world's perception
 path, and actions pass through its action path.
 .PP
-Genesis may choose to play through your play urge or use the registered
+Genesis may choose to play through her play urge or use the registered
 arcade tools. The
 .B /arcade
 command reports available games and remembered play.
 .SH OFFICIAL TOOLKIT
-The wrapper
-.IR Outer_World/Python/games/official.py
-(.BR OfficialGames )
-talks to the official toolkit's
+The toolkit's
 .B Arcade
-class, discovered in
-.IR Outer_World/Python/games/arcade.py .
-Genesis announces the arcade at startup without initializing the
-toolkit. The toolkit is loaded lazily when you explicitly requests
-the catalogue or enters a game; this avoids creating an empty
-official scorecard on every Genesis startup. A scorecard is
-run-scoped, while Genesis's learned per-game memory is saved in your
-local world state and can survive restarts. These are separate
-records and must not be treated as the same score.
-If the package is unavailable or the service cannot be reached, the
-arcade records the error and the rest of Genesis can continue.
+class discovers environments and opens game sessions. Genesis loads
+the toolkit lazily when the catalogue is first requested. If the
+package is unavailable or the service cannot be reached, the arcade
+records the error and the rest of Genesis can continue.
 .PP
-Install the official toolkit with:
+Install the official toolkit into her venv with:
 .nf
-\&.venv/bin/python \-m pip install arc-agi
+uv pip install arc-agi
 .fi
 .PP
-See
-.BR genesis-packages (7)
-for her package managers, venv, and where to read their manuals.
-.PP
 The official API is hosted at
-.UR https://arcprize.org
+.UR https://three.arcprize.org
 .UE .
 The toolkit source and API documentation are maintained at
 .UR https://github.com/arcprize/ARC-AGI
-.UE , with the docs at
-.UR https://docs.arcprize.org
-.UE .
-An API key can be registered at
-.UR https://arcprize.org/platform
 .UE .
 .SH OPERATION MODES
 The
 .B GENESIS_ARC_MODE
 environment variable selects the toolkit operation mode. Genesis
 defaults this variable's effective value to
-.B normal
+.B online
 when it is not set; the official toolkit itself defaults to
 .B NORMAL
 when used directly without a mode.
 .TP
-.B normal
-The toolkit's normal mode: local games plus the remote catalogue.
-Genesis downloads each game once into
-.I <data>/arcade/environment_files
-and then runs it locally, so play does not depend on the server.
-.TP
 .B online
-Remote environments only, through the official API.
+Remote environments through the official API. This is Genesis's
+default and is the mode for online scorecard activity.
+.TP
+.B normal
+The toolkit's normal mode, which can use local and remote
+environments.
 .TP
 .B offline
-Local environments only — no network at all. Only games already in
-.I <data>/arcade/environment_files
-can be opened.
+Local environments only. Only games available in the local
+environment cache can be opened.
 .TP
 .B competition
-Remote environments only with the official competition restrictions:
-only level resets, one
-.B make()
-per game, one scorecard, and no in-flight scorecard reads. Confirm the
-official rules before treating a run as a competition submission.
+The toolkit's competition mode applies its competition-specific
+remote-play and scorecard restrictions. Confirm the official rules
+before treating a run as a competition submission.
 .PP
 Set
 .B ARC_API_KEY
@@ -102,46 +79,23 @@ and
 .BR ACTION1 " through " ACTION7 .
 .B ACTION6
 is coordinate-based; Genesis selects a detected shape and passes its
-coordinates to the toolkit as
-.IR ACTION6@x,y ,
-with x as the column and y as the row, each 0 to 63 and (0,0) at the
-top-left. RESET is always available and is not part of the action
-space; after GAME_OVER, play resumes only through RESET. The official
-docs say an agent must discover which clicks matter by interacting.
-Genesis's own heuristic offers each parsed object's centre as a
-pointing target, except the dominant single-color backdrop field.
+coordinates to the toolkit. Coordinates must be within the toolkit's
+64-by-64 action coordinate range.
 .PP
 Game observations may contain multiple frames, the current state,
 available actions, completed-level count, and total win-level count.
 Genesis converts the latest frame to a grid for perception. The
 official environment remains authoritative for the actual game state.
 .SH LEARNING AND MEMORY
-Genesis keeps per-game memory in
-.IR Outer_World/Python/games/memory.py
-(\fIGameMemory\fR), saved with your world state. For each game it
-holds:
-.IP \(bu 2
-\fBaction effects\fR \(em how often each action changed the board,
-carried across levels because later levels reuse the same pieces;
-.IP \(bu 2
-\fBvalues\fR \(em a temporal-difference estimate Q(board, action)
-of how much progress follows a move (TD(0):
+Genesis keeps per-game memory in her world state. It includes action
+effect counts, board visits, action-value estimates, moves and paths
+that led to later levels. A temporal-difference update uses
 .nf
 delta = reward + gamma * max(Q(next_state, action)) - Q(state, action)
 .fi
-The delta is your reward-prediction error and reaches your dopamine
-through the world's impulse path;
-.IP \(bu 2
-\fBvisits\fR \(em how often each board signature was seen, so new
-boards are noticed and repeated ones are not chased forever;
-.IP \(bu 2
-\fBlevel paths\fR \(em the moves that led into each completed
-level, so the next level can start from what worked before.
-.PP
-Move choice blends remembered values with a count-based novelty
-bonus for untried moves. Progress rewards level-ups, wins, and new
-boards; setbacks (GAME_OVER) cost a little. The stored values are
-Genesis's learning signals, not an official ARC-AGI-3 score.
+The resulting prediction error can influence the arcade's
+neurochemical impulse path. The stored values are Genesis's learning
+signals, not an official ARC-AGI-3 score.
 .PP
 The arcade routes board perception and actions through the outer
 world, records arcade transitions through the active cognitive
@@ -176,20 +130,11 @@ the linked toolkit documentation. The toolkit API and competition
 rules can change independently of Genesis.
 .SH SEE ALSO
 .BR genesis (1),
+.BR genesis-browser (7),
 .BR genesis-cli (1),
 .BR genesis-daemon (8),
 .BR genesis-math (7),
 .BR genesis-reasoning (7),
 .BR genesis-retina (1)
-.IR docs/python/ ", " docs/rust/
-Generated pydoc and cargo doc API references \(em regenerated by
-.IR scripts/gen_docs.sh .
-.IR docs/reference/
-Project and host notes \(em
-.IR docs/reference/genesis-field-guide.md ", " docs/reference/developer-docs.md .
-.IR "man \(dqname\(dq"
-The machine's own manuals \(em Linux/Unix commands, cargo, pip,
-apt, and her installed pages. \fBman_page\fR reads the same corpus
-\fBman\fR resolves, offline.
 .SH AUTHOR
 Genesis project

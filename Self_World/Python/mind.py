@@ -54,11 +54,11 @@ from Outer_World.Python.discord.board import ChannelBoard
 from Outer_World.Python.discord.feed import DiscordFeed
 from Outer_World.Python.tools.code_learner import CodeLearner
 from Outer_World.Python.tools.explorer import Explorer, default_allowed_roots
+from Outer_World.Python.tools.source_registry import SourceRegistry
 from Outer_World.Python.user_profile import UserProfile
 from Outer_World.Python.workstation.environment import OuterEnvironment
 from Self_World.Python.brainstem.brainstem import Brainstem
 from Self_World.Python.cerebellum.cerebellum import Cerebellum
-from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
 from Self_World.Python.frontal_lobe.identity import (
     DevelopmentalTracker,
     EmergentIdentity,
@@ -148,7 +148,6 @@ class Mind(
     """
 
     inner_life: InnerLife
-    learner: AutonomousLearner
     world: OuterEnvironment
     CONVERSATION_FOCUS_SECONDS: float = 100.0
 
@@ -203,10 +202,8 @@ class Mind(
         # Self-directed mode keeps volition, synchronous tools, and
         # inner life live. Cognitive subsystems are always
         # metronome-advanced state, not workers; this mode leaves the
-        # learner and regulator loops closed — nothing runs
-        # autonomously. She still learns: reactive learning runs in
-        # the think path, and chosen actions invoke the learner's
-        # bounded steps directly (agency._execute_learn).
+        # regulator loop closed — nothing runs autonomously. She
+        # still learns: reactive learning runs in the think path.
         self._self_directed = self_directed
         self.client = GenesisClient(socket_path)
         # Her page — the public channel that lives in her outer world.
@@ -429,37 +426,17 @@ class Mind(
         )
 
     def _init_learner_and_inner_life(self, channel: Channel | None) -> None:
-        """Create the autonomous learner, inner life, and emotional regulator."""
-        # Autonomous learner — learns from ..edu sites when idle.
-        # The agency callback connects it to its train of thought:
-        # when it wonders about a concept, that concept is queued
-        # for learning, giving its genuine agency over what it learns.
-        self.learner = AutonomousLearner(
-            network=self.brain.frontal.network,
-            curiosity=self.brain.frontal.curiosity,
-            on_neuro_impulse=self._learner_neuro_impulse,
-            on_store_memory=self._learner_store_memory,
-            get_emotion=self.feel,
-            get_agency_topic=lambda: (
-                self.inner_life.pop_agency_topic() if hasattr(self, "inner_life") else None
-            ),
-            on_live_thought=self._emit_live_thought,
-            data_dir=self.data_dir,
-            get_plasticity_profile=self._get_plasticity_profile,
-            get_brain_waves=self.brain_waves,
+        """Create inner life and the emotional regulator."""
+        # Connectivity probe — the source registry's socket check is
+        # the one place the network boundary is felt: the page's
+        # poster, the ear, agency's web tools, and the net gate all
+        # read it. No learning engine rides on it.
+        self._sources = SourceRegistry(
             force_offline=self._offline,
             connectivity_probe=not self._headless,
-            synapses=self.brain.frontal.synapses,
-            semantic_memory=self.brain.frontal.semantic_memory,
         )
-        # Wire the embedding store into the learner for semantic
-        # similarity and deep expectation generation. STDP uses the
-        # shared synaptic substrate supplied above, not embeddings.
-        self.learner.embeddings = self.brain.frontal.embeddings
 
         # Inner life — spontaneous thoughts between interactions.
-        # The learner is wired in so the curiosity→learning cycle can
-        # feed curiosity questions to autonomous learning.
         self.inner_life = InnerLife(
             network=self.brain.frontal.network,
             curiosity=self.brain.frontal.curiosity,
@@ -469,7 +446,6 @@ class Mind(
             on_neuro_impulse=self._learner_neuro_impulse,
             self_composer=self.brain.frontal.self_composer,
             self_model=self.self_model,
-            learner=self.learner,
             get_neuro_summary=self._resolved_neuro_summary,
             get_fold_margins=self.client.get_fold_margins,
             get_core_state=self.client.get_state,
@@ -486,31 +462,33 @@ class Mind(
         # during sleep. Without this, the REM emotional queue is empty.
         self.memory.emotional_memory_callback = self.inner_life.queue_emotional_memory
 
-        # Acting loop — open-ended tool use driven by the "act" urge.
-        # Intentions come from its own state (curiosity questions,
-        # agency topics from its train of thought), the tools are its
-        # effectors, and the results come back as memories, world
-        # events, and neurochemistry. world/self callbacks are lazy —
-        # self.world doesn't exist until _init_identity.
-        from Self_World.Python.frontal_lobe.agency import ActingLoop
+        # Agency — her deliberate hand on the tools: /tool and
+        # /studio self-invocations run exactly the call she wrote,
+        # scope-checked and journaled. Nothing here acts on its own.
+        # world/self callbacks are lazy — self.world doesn't exist
+        # until _init_identity.
+        from Self_World.Python.frontal_lobe.agency import Agency
 
-        self.agency = ActingLoop(
-            network=self.brain.frontal.network,
-            curiosity=self.brain.frontal.curiosity,
-            learner=self.learner,
+        self.agency = Agency(
             data_dir=self.data_dir,
             project_root=str(code_root()),
             offline=self._offline,
-            get_emotion=self.feel,
-            get_agency_topic=self.inner_life.pop_agency_topic,
+            is_offline=lambda: self._sources.is_offline,
             on_event=lambda desc: self.world.it_acted(desc),
             on_store_memory=self._learner_store_memory,
             on_neuro_impulse=self._learner_neuro_impulse,
             on_live_thought=self._emit_live_thought,
-            executive=self.brain.frontal.executive,
-            get_internals=self.client.get_internals,
-            get_thermally_capped=lambda: self.self_model.body_model.thermally_capped,
-            get_readiness=self.readiness,
+        )
+        # Mathematical cognition — the research urge's engine: the
+        # two-network race (retrieval guess vs oracle truth),
+        # prediction-error learning, conflict monitoring. Holds the
+        # bench and the fact cache; the oracle stays the only source
+        # of verdicts.
+        from Self_World.Python.frontal_lobe.math_cognition import MathCognition
+
+        self.math_cognition = MathCognition(
+            workbench=self._research_workbench(),
+            data_dir=self.data_dir,
         )
 
         # Limbic system — the affect region: the emotional regulator
@@ -542,7 +520,7 @@ class Mind(
         # External world — the counterpart to its inner life. The
         # world models who is out there (presences). It applies
         # the world's neurochemical coupling through the same impulse
-        # path the learner uses.
+        # path the impulse channel uses.
         self.world = OuterEnvironment(
             network=self.brain.frontal.network,
             neuro_impulse=self._learner_neuro_impulse,
@@ -568,8 +546,8 @@ class Mind(
         listener = getattr(getattr(self.world, "channel", None), "listener", None)
         if listener is not None:
             listener.is_awake = lambda: not self.is_resting
-        # Connectivity is a live boundary too: while the learner's
-        # probe reports no network, the page's poster holds its queue
+        # Connectivity is a live boundary too: while the probe
+        # reports no network, the page's poster holds its queue
         # instead of burning a request per line, and the ear skips
         # its polls. Both resume on their own when the probe heals —
         # deferral, not teardown.
@@ -578,7 +556,7 @@ class Mind(
 
             def _net_offline() -> bool:
                 try:
-                    return self._offline or self.learner.is_offline
+                    return self._offline or self._sources.is_offline
                 except Exception:  # noqa: BLE001
                     return self._offline
 
@@ -616,7 +594,7 @@ class Mind(
         # loop: net-scoped tools are vetoed at the registry itself so
         # no caller — volition, agency, or a conversation fallback —
         # reaches the network while she is offline. The check is
-        # live, not the boot-time flag: the learner's connectivity
+        # live, not the boot-time flag: the connectivity
         # probe and observed failures decide per call, so a session
         # that starts online still gates once the network is gone,
         # and --offline pins it shut from the start.
@@ -630,7 +608,7 @@ class Mind(
             if intent.split(" ", 1)[0] not in _NET_TOOLS:
                 return None
             try:
-                offline = self._offline or self.learner.is_offline
+                offline = self._offline or self._sources.is_offline
             except Exception:  # noqa: BLE001 — a broken probe must not
                 offline = self._offline  # break the tool path
             return "offline" if offline else None
@@ -835,7 +813,7 @@ class Mind(
         answer is a whole-mind property, not either domain's alone.
 
         While resting, ordinary waking activity is held — volition
-        urges, autonomous and self-directed learning, speech and
+        urges, self-directed learning, speech and
         outreach, self-improvement, executive intention formation,
         and waking spontaneous thought all wait for the state to
         resolve. Drawing is exempt from this gate and stays available
@@ -914,7 +892,7 @@ class Mind(
             logger.debug(f"mind._pretrain_visual_cortex: {e!r}")
 
     def _init_vision_systems(self) -> None:
-        """Initialize vision and wire it to the learner and brain waves.
+        """Initialize vision.
 
         Vision — the shared-memory optic nerve, the mathematical eye
         (``genesis_body.Eye``, the eye-rs port), and what the frame
@@ -960,11 +938,6 @@ class Mind(
             network=self.brain.frontal.network,
         )
         self._pretrain_visual_cortex()
-        self.learner.visual_cortex = self.visual_cortex
-        self.learner.vision = self.vision
-        # Wire the autonomous learner to the cognition engine so
-        # _get_recent_learning() can access Wikipedia/GitHub topics.
-        self.brain.frontal.set_autonomous_learner(self.learner)
 
     def _arcade_narrate(
         self,
@@ -1175,9 +1148,11 @@ class Mind(
 
         # Self-improvement engine — Genesis proposes modifications to
         # its own code. It identifies opportunities, generates concrete
-        # proposals with code changes, and the human reviews them.
-        # Proposals need human approval; a small allowlist of mechanical
-        # fixes and verified experiments are applied autonomously.
+        # proposals with code changes, and the queue drains itself:
+        # pending proposals run as experiments on their own — the edit
+        # lands on the live tree and stays applied. /accept only jumps
+        # one to the front of the line; the human can watch and steer,
+        # never has to.
         self.self_improvement = SelfImprovement(
             network=self.brain.frontal.network,
             project_root=str(self.code_learner.project_root),
@@ -1217,14 +1192,6 @@ class Mind(
         # of — stale, orphaned, or aimed at dead files get withdrawn
         # rather than standing as an obligation only a human can lift.
         self.regulator.set_proposal_triage(self.self_improvement.triage_pending)
-        # Self-regulation: when it detects sustained CPU stress from
-        # its own learning activity, it throttles the autonomous
-        # learner — slowing it down to reduce the cause, not just
-        # treating symptoms with neurochemical impulses.
-        self.regulator.set_throttle_callbacks(
-            throttle=self.learner.throttle,
-            unthrottle=self.learner.unthrottle,
-        )
         # Felt-state shifts cross the thalamic wire as KIND_FELT —
         # the limbic module announces when her dominant emotion label
         # changes, so downstream modules see the shift as it happens
@@ -1378,10 +1345,6 @@ class Mind(
         self.brain.frontal._question_handler.update_dependencies(
             user_profile=self.user_profile,
         )
-
-        # Wire gap-to-learning: when it says "I don't know what 'X' is",
-        # queue X for the autonomous learner to look up and remember.
-        self.brain.frontal.on_gap_detected = self.learner.add_urgent_topic
 
         # Wire self-command: when the metacognitive router detects a
         # natural-language command ("go to sleep", "wake up"), invoke
@@ -1562,8 +1525,8 @@ class Mind(
         self._cycle_thread: threading.Thread | None = None
         self._notification_thread: threading.Thread | None = None
         self._autosave_thread: threading.Thread | None = None
-        # Counter for periodic concept-network shedding. The autonomous
-        # learner adds concepts continuously; without periodic shedding
+        # Counter for periodic concept-network shedding. Concepts
+        # accumulate continuously; without periodic shedding
         # the network bloats and every search becomes O(N) over 100K+
         # concepts, making conversation laggy. Shedding runs on every
         # 10th autosave cycle, and the autosave loop is 300 s per cycle,

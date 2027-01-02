@@ -746,7 +746,7 @@ def test_concept_categorized_at_creation_time() -> None:
 def test_categorize_all_catches_concepts_with_later_definitions() -> None:
     """categorize_all catches concepts that received definitions after creation.
 
-    In production, many code paths (self_directed_learning, autonomous_learner,
+    In production, many code paths (self_directed_learning,
     curriculum, introspection) set concept.properties["definition"] directly,
     bypassing add_concept. These concepts start UNKNOWN and are caught by
     categorize_all during N3 sleep or at startup.
@@ -2406,44 +2406,6 @@ def test_curiosity_engine_skips_non_world_concepts() -> None:
         assert is_world_concept(q.target_concept), (
             f"Question targets non-world concept: {q.target_concept}"
         )
-
-
-# ─── Autonomous learner topic filtering ───────────────────────────
-
-
-def test_autonomous_learner_add_topic_rejects_garbage() -> None:
-    """add_topic should reject code symbols and function words."""
-    from Self_World.Python.frontal_lobe.autonomous import AutonomousLearner
-    from Self_World.Python.frontal_lobe.reasoning import Reasoner
-    from Self_World.Python.limbic_system.curiosity import Curiosity
-
-    net = ConceptNetwork()
-    reasoning = Reasoner(net)
-    curiosity = Curiosity(net, reasoning)
-    learner = AutonomousLearner(
-        network=net,
-        curiosity=curiosity,
-        data_dir=None,
-    )
-
-    # These should be rejected
-    learner.add_topic("python:mind.deny_site")
-    learner.add_topic("and")
-    learner.add_topic("it")
-    learner.add_topic("i know the computer")
-
-    # These should be accepted
-    learner.add_topic("dopamine")
-    learner.add_topic("neural activity")
-
-    # Check the topic queue (it's a list)
-    queue = learner._topic_queue
-    assert "python:mind.deny_site" not in queue
-    assert "and" not in queue
-    assert "it" not in queue
-    assert "i know the computer" not in queue
-    assert "dopamine" in queue
-    assert "neural activity" in queue
 
 
 # ─── concept_quality: structural scoring ──────────────────────────

@@ -168,13 +168,6 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             self._running = False
             self.client.disconnect()
             raise
-        # Her manual is constitutive — ingested unconditionally at
-        # boot, through her own extraction machinery — but only now:
-        # the body is connected so the learning episodes actually
-        # store, and the restored network is in place so what she
-        # learns lands on top of it instead of being discarded by
-        # the transplant.
-        self._ingest_man_pages()
         # Learn how the previous session ended — before zone and
         # subsystems, while the wake is still fresh. An unclean stop
         # lands in the journal, the narrative, and the chemistry.
@@ -346,13 +339,12 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     def _start_autonomous_subsystems(self) -> None:
         """Open the metronome-advanced cognitive subsystems."""
         # These are state transitions, not worker spawns. Self-directed
-        # mode leaves the learner and regulator closed while volition
+        # mode leaves the regulator loop closed while volition
         # remains live; chosen actions can still invoke bounded steps
         # directly. Inner life opens in every mode — her thought stream
         # is part of being awake, not a worker loop.
         self.inner_life.start()
         if not self._self_directed:
-            self.learner.start()
             self.regulator.start()
         # Registration claimed `Starting`; the subsystems are now live,
         # so the modules are genuinely working. The metronome takes over
@@ -988,7 +980,6 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
     def _stop_subsystems(self) -> bool:
         """Close the metronome-advanced cognitive subsystems."""
         try:
-            self.learner.stop()
             self.inner_life.stop()
             self.regulator.stop()
         except KeyboardInterrupt as e:
@@ -1546,13 +1537,6 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
             )
             pending.append((self._emergent_identity, staged))
             scalar_updates.append((self, "_experience_identity_sources", sources))
-        if "autonomous_learner" in data:
-            self._stage_restoration(
-                pending,
-                self.learner,
-                lambda t, p: t.restore_state(p),
-                data["autonomous_learner"],
-            )
         feedback = getattr(self, "_action_feedback", None)
         if feedback is not None and "action_feedback" in data:
             self._stage_restoration(
@@ -1870,7 +1854,6 @@ class LifecycleMixin:  # noqa: V102 — wired: composed into Mind in mind.py
                 hpa_axis=self.regulator.hpa_axis,
                 allostatic_load=self.regulator.allostatic_load_tracker,
                 self_directed_learner=self.brain.frontal.self_learner,
-                autonomous_learner=self.learner,
                 self_improvement=self.self_improvement,
                 growth_ledger=self.growth_ledger,
                 plasticity=self.brain.frontal.plasticity,
